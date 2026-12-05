@@ -1,0 +1,754 @@
+fileFormatVersion: 2
+guid: 8271cb99531e0f141aca997a36846d11
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3752971834227732538
+    second: TangKinhCac_0
+  - first:
+      213: 1013436794865932925
+    second: TangKinhCac_1
+  - first:
+      213: 1495670592326956938
+    second: TangKinhCac_2
+  - first:
+      213: -4474680609400508481
+    second: TangKinhCac_3
+  - first:
+      213: -4595937569933676918
+    second: TangKinhCac_4
+  - first:
+      213: 1029589458716146029
+    second: TangKinhCac_5
+  - first:
+      213: 4457743915031477264
+    second: TangKinhCac_6
+  - first:
+      213: -5139997768770711160
+    second: TangKinhCac_7
+  - first:
+      213: -1979659995260328041
+    second: TangKinhCac_8
+  - first:
+      213: 1720964991973636989
+    second: TangKinhCac_9
+  - first:
+      213: -7370165887064919096
+    second: TangKinhCac_10
+  - first:
+      213: -2124096599670679095
+    second: TangKinhCac_11
+  - first:
+      213: 4738135546027263252
+    second: TangKinhCac_12
+  - first:
+      213: 2213650607534863490
+    second: TangKinhCac_13
+  - first:
+      213: -6704741864467146698
+    second: TangKinhCac_14
+  - first:
+      213: -1406132497248752521
+    second: TangKinhCac_15
+  - first:
+      213: 4702568109722912194
+    second: TangKinhCac_16
+  - first:
+      213: 2338320875650430799
+    second: TangKinhCac_17
+  - first:
+      213: -8801240640271855029
+    second: TangKinhCac_18
+  - first:
+      213: -6962672605744022004
+    second: TangKinhCac_19
+  - first:
+      213: 7268269122768094538
+    second: TangKinhCac_20
+  - first:
+      213: -5458096677053568112
+    second: TangKinhCac_21
+  - first:
+      213: 8785040128859794485
+    second: TangKinhCac_22
+  - first:
+      213: 7734373497281778018
+    second: TangKinhCac_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.061814558}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TangKinhCac_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1565
+        height: 996
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a30b037cffb351430800000000000000
+      internalID: 3752971834227732538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_1
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 935
+        width: 34
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7a5b404563701e00800000000000000
+      internalID: 1013436794865932925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_2
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 949
+        width: 19
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8775a4ba70b1c410800000000000000
+      internalID: 1495670592326956938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_3
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 969
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbfaa5191bdb6e1c0800000000000000
+      internalID: -4474680609400508481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_4
+      rect:
+        serializedVersion: 2
+        x: 904
+        y: 951
+        width: 7
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8e2b366123f730c0800000000000000
+      internalID: -4595937569933676918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_5
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 942
+        width: 31
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d69334f5826d94e00800000000000000
+      internalID: 1029589458716146029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_6
+      rect:
+        serializedVersion: 2
+        x: 1261
+        y: 934
+        width: 58
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01c3c1bf8761ddd30800000000000000
+      internalID: 4457743915031477264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_7
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 945
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8811f1e134f0ba8b0800000000000000
+      internalID: -5139997768770711160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_8
+      rect:
+        serializedVersion: 2
+        x: 567
+        y: 931
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 797e47619b5d684e0800000000000000
+      internalID: -1979659995260328041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_9
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 939
+        width: 27
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7bb879ca8812e710800000000000000
+      internalID: 1720964991973636989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_10
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 935
+        width: 31
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c33bcdac29e7b990800000000000000
+      internalID: -7370165887064919096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_11
+      rect:
+        serializedVersion: 2
+        x: 1352
+        y: 944
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c993048561b582e0800000000000000
+      internalID: -2124096599670679095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_12
+      rect:
+        serializedVersion: 2
+        x: 894
+        y: 920
+        width: 27
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4154b96ec2d31c140800000000000000
+      internalID: 4738135546027263252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_13
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 923
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28471f6cf7778be10800000000000000
+      internalID: 2213650607534863490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_14
+      rect:
+        serializedVersion: 2
+        x: 1336
+        y: 929
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 638deb92cc8f3f2a0800000000000000
+      internalID: -6704741864467146698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_15
+      rect:
+        serializedVersion: 2
+        x: 1341
+        y: 933
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77cea5a91f96c7ce0800000000000000
+      internalID: -1406132497248752521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_16
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 923
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c54d10d7c0e24140800000000000000
+      internalID: 4702568109722912194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 737
+        width: 15
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f47360c8272637020800000000000000
+      internalID: 2338320875650430799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_18
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 759
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b425dd5c446bbd580800000000000000
+      internalID: -8801240640271855029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_19
+      rect:
+        serializedVersion: 2
+        x: 1544
+        y: 732
+        width: 24
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0eb847a72e9f5f90800000000000000
+      internalID: -6962672605744022004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 654
+        width: 94
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a45488a12441ed460800000000000000
+      internalID: 7268269122768094538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_21
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 536
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09b6b7e8df1f044b0800000000000000
+      internalID: -5458096677053568112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_22
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 491
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53c6d3ab37bbae970800000000000000
+      internalID: 8785040128859794485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TangKinhCac_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 386
+        width: 5
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2611da1a7b3065b60800000000000000
+      internalID: 7734373497281778018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TangKinhCac_0: 3752971834227732538
+      TangKinhCac_1: 1013436794865932925
+      TangKinhCac_10: -7370165887064919096
+      TangKinhCac_11: -2124096599670679095
+      TangKinhCac_12: 4738135546027263252
+      TangKinhCac_13: 2213650607534863490
+      TangKinhCac_14: -6704741864467146698
+      TangKinhCac_15: -1406132497248752521
+      TangKinhCac_16: 4702568109722912194
+      TangKinhCac_17: 2338320875650430799
+      TangKinhCac_18: -8801240640271855029
+      TangKinhCac_19: -6962672605744022004
+      TangKinhCac_2: 1495670592326956938
+      TangKinhCac_20: 7268269122768094538
+      TangKinhCac_21: -5458096677053568112
+      TangKinhCac_22: 8785040128859794485
+      TangKinhCac_23: 7734373497281778018
+      TangKinhCac_3: -4474680609400508481
+      TangKinhCac_4: -4595937569933676918
+      TangKinhCac_5: 1029589458716146029
+      TangKinhCac_6: 4457743915031477264
+      TangKinhCac_7: -5139997768770711160
+      TangKinhCac_8: -1979659995260328041
+      TangKinhCac_9: 1720964991973636989
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

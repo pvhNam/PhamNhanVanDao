@@ -72,6 +72,7 @@
     <Compile Include="Assets\Scripts\World\SectMapDisplay.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
     <Compile Include="Assets\Scripts\World\FollowCamera2D.cs" />
+    <Compile Include="Assets\Scripts\World\SectDistrictDisplay.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerSpriteAnimation.cs" />
   </ItemGroup>
   <ItemGroup>

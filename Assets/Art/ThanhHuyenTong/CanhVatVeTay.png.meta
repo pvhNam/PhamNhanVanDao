@@ -1,0 +1,697 @@
+fileFormatVersion: 2
+guid: 15aa87010dd0d3a429c1898db7d88501
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1892560279995849558
+    second: CanhVatVeTay_0
+  - first:
+      213: 5697543342766130226
+    second: CanhVatVeTay_1
+  - first:
+      213: 7118057315675436954
+    second: CanhVatVeTay_2
+  - first:
+      213: -9169170444518287681
+    second: CanhVatVeTay_3
+  - first:
+      213: 7259263187188908272
+    second: CanhVatVeTay_4
+  - first:
+      213: 5872232519407903535
+    second: CanhVatVeTay_5
+  - first:
+      213: -268559252717009300
+    second: CanhVatVeTay_6
+  - first:
+      213: 5973594955253910659
+    second: CanhVatVeTay_7
+  - first:
+      213: 558786554570105551
+    second: CanhVatVeTay_8
+  - first:
+      213: -8158421994669100747
+    second: CanhVatVeTay_9
+  - first:
+      213: 3178266705194508493
+    second: CanhVatVeTay_10
+  - first:
+      213: 2191677617662649633
+    second: CanhVatVeTay_11
+  - first:
+      213: -7397696183072836397
+    second: CanhVatVeTay_12
+  - first:
+      213: -8533042487222174319
+    second: CanhVatVeTay_13
+  - first:
+      213: 7621874385826852505
+    second: CanhVatVeTay_14
+  - first:
+      213: 7129108070262911717
+    second: CanhVatVeTay_15
+  - first:
+      213: -8963164890069193274
+    second: CanhVatVeTay_16
+  - first:
+      213: 2405313498952293234
+    second: CanhVatVeTay_17
+  - first:
+      213: -4960129626258788919
+    second: CanhVatVeTay_18
+  - first:
+      213: -1017397677254768296
+    second: CanhVatVeTay_19
+  - first:
+      213: 768426476529584804
+    second: CanhVatVeTay_20
+  - first:
+      213: 2969286064665873588
+    second: CanhVatVeTay_21
+  - first:
+      213: 4794962212458795458
+    second: CanhVatVeTay_22
+  - first:
+      213: 7800256427364976831
+    second: CanhVatVeTay_23
+  - first:
+      213: -8222345424442032572
+    second: CanhVatVeTay_24
+  - first:
+      213: -2137428510903083009
+    second: CanhVatVeTay_25
+  - first:
+      213: -1670833251371266318
+    second: CanhVatVeTay_26
+  - first:
+      213: -2671118087220896888
+    second: CanhVatVeTay_27
+  - first:
+      213: -1546597476144827658
+    second: CanhVatVeTay_28
+  - first:
+      213: 6244290785855736818
+    second: CanhVatVeTay_29
+  - first:
+      213: -4828134453633004104
+    second: CanhVatVeTay_30
+  - first:
+      213: 7817148938135007656
+    second: CanhVatVeTay_31
+  - first:
+      213: -6080764451297523727
+    second: CanhVatVeTay_32
+  - first:
+      213: -8196745475145599998
+    second: CanhVatVeTay_33
+  - first:
+      213: 327796252510822283
+    second: CanhVatVeTay_34
+  - first:
+      213: -2575499032252588359
+    second: CanhVatVeTay_35
+  - first:
+      213: 2679765459210619816
+    second: CanhVatVeTay_36
+  - first:
+      213: -1996951184056348417
+    second: CanhVatVeTay_37
+  - first:
+      213: -4022562994587109940
+    second: CanhVatVeTay_38
+  - first:
+      213: 8239676787269764085
+    second: CanhVatVeTay_39
+  - first:
+      213: 6358888126963664363
+    second: CanhVatVeTay_40
+  - first:
+      213: 8215467866862813661
+    second: CanhVatVeTay_41
+  - first:
+      213: 3696559637590265231
+    second: CanhVatVeTay_42
+  - first:
+      213: 9161240376399714001
+    second: CanhVatVeTay_43
+  - first:
+      213: 8284511477188569455
+    second: CanhVatVeTay_44
+  - first:
+      213: 4507335232612953791
+    second: CanhVatVeTay_45
+  - first:
+      213: 4675680144852507425
+    second: CanhVatVeTay_46
+  - first:
+      213: -5752314921160612259
+    second: CanhVatVeTay_47
+  - first:
+      213: -9212131327644751732
+    second: CanhVatVeTay_48
+  - first:
+      213: -2619674494004892569
+    second: CanhVatVeTay_49
+  - first:
+      213: 3880802157997030378
+    second: CanhVatVeTay_50
+  - first:
+      213: 3077871640190288923
+    second: CanhVatVeTay_51
+  - first:
+      213: 552866287060974574
+    second: CanhVatVeTay_52
+  - first:
+      213: -4739176250343308023
+    second: CanhVatVeTay_53
+  - first:
+      213: -7140027415829292629
+    second: CanhVatVeTay_54
+  - first:
+      213: 3820664830924653045
+    second: CanhVatVeTay_55
+  - first:
+      213: -6678717964255329869
+    second: CanhVatVeTay_56
+  - first:
+      213: -1269429331437870220
+    second: CanhVatVeTay_57
+  - first:
+      213: -658501221192485647
+    second: CanhVatVeTay_58
+  - first:
+      213: 876470145312939587
+    second: CanhVatVeTay_59
+  - first:
+      213: 4264555256703256854
+    second: CanhVatVeTay_60
+  - first:
+      213: -7334140326615567881
+    second: CanhVatVeTay_61
+  - first:
+      213: -2270046445260128908
+    second: CanhVatVeTay_62
+  - first:
+      213: -4970719157822543559
+    second: CanhVatVeTay_63
+  - first:
+      213: -3237163028723263363
+    second: CanhVatVeTay_64
+  - first:
+      213: -340971545861693873
+    second: CanhVatVeTay_65
+  - first:
+      213: 3680412009932295218
+    second: CanhVatVeTay_66
+  - first:
+      213: -3488845904820161341
+    second: CanhVatVeTay_67
+  - first:
+      213: 5450019629186755930
+    second: CanhVatVeTay_68
+  - first:
+      213: -3308628042238508167
+    second: CanhVatVeTay_69
+  - first:
+      213: 9183180852729954307
+    second: CanhVatVeTay_70
+  - first:
+      213: -7894909350620412589
+    second: CanhVatVeTay_71
+  - first:
+      213: 5229393106480911965
+    second: CanhVatVeTay_72
+  - first:
+      213: 901883517941995209
+    second: CanhVatVeTay_73
+  - first:
+      213: 2853906666489199533
+    second: CanhVatVeTay_74
+  - first:
+      213: -3521775394446769781
+    second: CanhVatVeTay_75
+  - first:
+      213: -2125320237347735981
+    second: CanhVatVeTay_76
+  - first:
+      213: -9115301569440129287
+    second: CanhVatVeTay_77
+  - first:
+      213: -3777372871455668609
+    second: CanhVatVeTay_78
+  - first:
+      213: -1167563628945788911
+    second: CanhVatVeTay_79
+  - first:
+      213: 1914034961345393236
+    second: CanhVatVeTay_80
+  - first:
+      213: 7705285514577350875
+    second: CanhVatVeTay_81
+  - first:
+      213: 7220866797413835268
+    second: CanhVatVeTay_82
+  - first:
+      213: -1511926449448118354
+    second: CanhVatVeTay_83
+  - first:
+      213: 1268402342369266068
+    second: CanhVatVeTay_84
+  - first:
+      213: 3382617280696537543
+    second: CanhVatVeTay_85
+  - first:
+      213: -6739540839743604326
+    second: CanhVatVeTay_86
+  - first:
+      213: 4692312866553995464
+    second: CanhVatVeTay_87
+  - first:
+      213: -5079529608159009752
+    second: CanhVatVeTay_88
+  - first:
+      213: 2187103716464309106
+    second: CanhVatVeTay_89
+  - first:
+      213: -884239378913324541
+    second: CanhVatVeTay_90
+  - first:
+      213: -3982332355560738309
+    second: CanhVatVeTay_91
+  - first:
+      213: -3818733486217393290
+    second: CanhVatVeTay_92
+  - first:
+      213: 8708466173295913512
+    second: CanhVatVeTay_93
+  - first:
+      213: 9178609315121821819
+    second: CanhVatVeTay_94
+  - first:
+      213: -2880551967173796594
+    second: CanhVatVeTay_95
+  - first:
+      213: 1466756313351527156
+    second: CanhVatVeTay_96
+  - first:
+      213: 6009116515376935140
+    second: CanhVatVeTay_97
+  - first:
+      213: -7113741777879926432
+    second: CanhVatVeTay_98
+  - first:
+      213: -2721829369776350255
+    second: CanhVatVeTay_99
+  - first:
+      213: -5044620691335627245
+    second: CanhVatVeTay_100
+  - first:
+      213: -2950032457777467140
+    second: CanhVatVeTay_101
+  - first:
+      213: 1878616053098414848
+    second: CanhVatVeTay_102
+  - first:
+      213: 6218761571594111231
+    second: CanhVatVeTay_103
+  - first:
+      213: -8018187938275426098
+    second: CanhVatVeTay_104
+  - first:
+      213: 2898136408449899673
+    second: CanhVatVeTay_105
+  - first:
+      213: 4595767429427190401
+    second: CanhVatVeTay_106
+  - first:
+      213: -4170389260290771776
+    second: CanhVatVeTay_107
+  - first:
+      213: 7138852222362275753
+    second: CanhVatVeTay_108
+  - first:
+      213: -9171229477102929980
+    second: CanhVatVeTay_109
+  - first:
+      213: 9141584133521305719
+    second: CanhVatVeTay_110
+  - first:
+      213: 7614825435915585488
+    second: CanhVatVeTay_111
+  - first:
+      213: 5108030099214057914
+    second: CanhVatVeTay_112
+  - first:
+      213: -4667973313259102415
+    second: CanhVatVeTay_113
+  - first:
+      213: 5408712546556785570
+    second: CanhVatVeTay_114
+  - first:
+      213: -8740805350940448928
+    second: CanhVatVeTay_115
+  - first:
+      213: -8957576670121311955
+    second: CanhVatVeTay_116
+  - first:
+      213: -8357860717759782277
+    second: CanhVatVeTay_117
+  - first:
+      213: 2651985763884051529
+    second: CanhVatVeTay_118
+  - first:
+      213: -1953177468858627677
+    second: CanhVatVeTay_119
+  - first:
+      213: 6507623301895565819
+    second: CanhVatVeTay_120
+  - first:
+      213: 8005827553263224869
+    second: CanhVatVeTay_121
+  - first:
+      213: -2236948562402566515
+    second: CanhVatVeTay_122
+  - first:
+      213: -3855182424815427179
+    second: CanhVatVeTay_123
+  - first:
+      213: -4171207560905625349
+    second: CanhVatVeTay_124
+  - first:
+      213: -9115837175754737063
+    second: CanhVatVeTay_125
+  - first:
+      213: 6374378549086750848
+    second: CanhVatVeTay_126
+  - first:
+      213: 5843099641412344755
+    second: CanhVatVeTay_127
+  - first:
+      213: 96303792558008921
+    second: CanhVatVeTay_128
+  - first:
+      213: -8505024112660512404
+    second: CanhVatVeTay_129
+  - first:
+      213: 5347657742432074924
+    second: CanhVatVeTay_130
+  - first:
+      213: 1612702336745076453
+    second: CanhVatVeTay_131
+  - first:
+      213: 273806479083667163
+    second: CanhVatVeTay_132
+  - first:
+      213: 5273216606328197322
+    second: CanhVatVeTay_133
+  - first:
+      213: 7842985249911161426
+    second: CanhVatVeTay_134
+  - first:
+      213: -2304132476548431608
+    second: CanhVatVeTay_135
+  - first:
+      213: -8925984261232712911
+    second: CanhVatVeTay_136
+  - first:
+      213: -8594437159120231437
+    second: CanhVatVeTay_137
+  - first:
+      213: -3669227403594330694
+    second: CanhVatVeTay_138
+  - first:
+      213: 5126419310900881393
+    second: CanhVatVeTay_139
+  - first:
+      213: -1112877686282257810
+    second: CanhVatVeTay_140
+  - first:
+      213: 7647504173927502688
+    second: CanhVatVeTay_141
+  - first:
+      213: -6937691984677013667
+    second: CanhVatVeTay_142
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Painted pine
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 566
+        width: 465
+        height: 409
+      alignment: 9
+      pivot: {x: 0.5, y: 0.009779952}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c04da0cb59e5b945863c3d80ef7ff4b
+      internalID: -175075905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Ochre tree
+      rect:
+        serializedVersion: 2
+        x: 588
+        y: 577
+        width: 386
+        height: 355
+      alignment: 9
+      pivot: {x: 0.5, y: 0.011267605}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 52cd39cb4f98b0a4ca24fbae762e1cfd
+      internalID: 1467560062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mossy boulder
+      rect:
+        serializedVersion: 2
+        x: 1100
+        y: 580
+        width: 371
+        height: 201
+      alignment: 9
+      pivot: {x: 0.5, y: 0.019900497}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 654fe3adde191df4e92926d476b71072
+      internalID: 1257978770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Jade karst peaks
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 72
+        width: 476
+        height: 397
+      alignment: 9
+      pivot: {x: 0.5, y: 0.010075566}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a251a8616c84c844b8940b9ee88b3b83
+      internalID: 1510529693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Low stone shelf
+      rect:
+        serializedVersion: 2
+        x: 573
+        y: 112
+        width: 418
+        height: 190
+      alignment: 9
+      pivot: {x: 0.5, y: 0.021052632}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f316a4c8f5a9c334bba20660f57ecb55
+      internalID: 1766271556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Meadow flowers
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 110
+        width: 313
+        height: 213
+      alignment: 9
+      pivot: {x: 0.5, y: 0.018779343}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 352f64f47d6124347a0e2694ede898a7
+      internalID: -157974331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 0f0614de425de334dbf8061ac45f9950
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Jade karst peaks: 1510529693
+      Low stone shelf: 1766271556
+      Meadow flowers: -157974331
+      Mossy boulder: 1257978770
+      Ochre tree: 1467560062
+      Painted pine: -175075905
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
