@@ -8,6 +8,16 @@ Game nhập vai tu tiên 2D góc nhìn từ trên xuống, chơi đơn offline t
 2. Mở bằng phiên bản ghi trong `ProjectSettings/ProjectVersion.txt`. Bản dựng thử dùng Unity **6000.5.4f1** có sẵn trên máy. Nhóm cần thống nhất bản LTS và kiểm tra việc chuyển phiên bản trên một bản sao trước khi dùng chung.
 3. Chờ Unity nhập package. Mở `Assets/Scenes/Prototype.unity`, bấm **Play** rồi nhấp vào tab **Game**. Dùng **WASD** hoặc phím mũi tên để đi quanh sân và thử va chạm với nhà, bồn tre và viền sân.
 
+Nhân vật mẫu dùng bộ sprite 16×16 **Ninji** của **Yura Zyuzyukin (One To Zero)**, phát hành theo [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Nguồn OpenGameArt](https://opengameart.org/content/16x16-sprite-ninji)
+
+## Bản đồ Thanh Huyền Tông
+
+Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Bản đồ ngoài trời rộng **84 × 64 ô**. Bạn xuất hiện ở cổng phía nam. Đi thẳng lên chính điện, rẽ trái sang sân luyện võ hoặc rẽ phải sang tàng kinh các. Camera theo nhân vật khi di chuyển.
+
+Minimap ở góc trên bên phải đánh dấu vị trí của bạn. Bấm **M** để xem toàn bộ tông môn và bấm **M** lần nữa để tiếp tục di chuyển.
+
+Bố cục Thanh Huyền Tông được ghép trong Unity từ bộ gạch **Ninja Adventure** của **Pixel-boy / Sparklin Labs**, theo giấy phép [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Nguồn bộ gạch](https://github.com/sparklinlabs/superpowers-asset-packs/tree/master/ninja-adventure/background-elements)
+
 ## Phạm vi
 
 - **Giai đoạn A** — Project dùng chung, scene thử, mẫu dữ liệu và tiêu chí bàn giao trong [kế hoạch khởi động](PLANNING.md).
