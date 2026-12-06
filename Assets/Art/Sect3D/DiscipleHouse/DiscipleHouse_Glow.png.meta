@@ -1,0 +1,2041 @@
+fileFormatVersion: 2
+guid: 02d99f546dd271748b71177be2a798bd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6000225958593083325
+    second: DiscipleHouse_Glow_0
+  - first:
+      213: -7161766530799505434
+    second: DiscipleHouse_Glow_1
+  - first:
+      213: 2065901662598529503
+    second: DiscipleHouse_Glow_2
+  - first:
+      213: -3469776318351555539
+    second: DiscipleHouse_Glow_3
+  - first:
+      213: -8788022177736367565
+    second: DiscipleHouse_Glow_4
+  - first:
+      213: 4961796355096818184
+    second: DiscipleHouse_Glow_5
+  - first:
+      213: -6576141632973577392
+    second: DiscipleHouse_Glow_6
+  - first:
+      213: -4893736826116898027
+    second: DiscipleHouse_Glow_7
+  - first:
+      213: -687714918575743533
+    second: DiscipleHouse_Glow_8
+  - first:
+      213: -9038745430753987021
+    second: DiscipleHouse_Glow_9
+  - first:
+      213: 6852913707094371597
+    second: DiscipleHouse_Glow_10
+  - first:
+      213: -1688123250034056993
+    second: DiscipleHouse_Glow_11
+  - first:
+      213: 618427575328903259
+    second: DiscipleHouse_Glow_12
+  - first:
+      213: -6965379326501743960
+    second: DiscipleHouse_Glow_13
+  - first:
+      213: -8589611051191504678
+    second: DiscipleHouse_Glow_14
+  - first:
+      213: 7260458607583077748
+    second: DiscipleHouse_Glow_15
+  - first:
+      213: -1005392414764698483
+    second: DiscipleHouse_Glow_16
+  - first:
+      213: 6658853371816460981
+    second: DiscipleHouse_Glow_17
+  - first:
+      213: 8141893852290569394
+    second: DiscipleHouse_Glow_18
+  - first:
+      213: -1855719875266851030
+    second: DiscipleHouse_Glow_19
+  - first:
+      213: 7699397460024035295
+    second: DiscipleHouse_Glow_20
+  - first:
+      213: -683180947377543140
+    second: DiscipleHouse_Glow_21
+  - first:
+      213: -1846063545316733649
+    second: DiscipleHouse_Glow_22
+  - first:
+      213: -8949366091006796753
+    second: DiscipleHouse_Glow_23
+  - first:
+      213: -4533944287371982724
+    second: DiscipleHouse_Glow_24
+  - first:
+      213: 2248969282696093211
+    second: DiscipleHouse_Glow_25
+  - first:
+      213: -7590045217233785535
+    second: DiscipleHouse_Glow_26
+  - first:
+      213: -4251216251879280978
+    second: DiscipleHouse_Glow_27
+  - first:
+      213: 457258041379162622
+    second: DiscipleHouse_Glow_28
+  - first:
+      213: 2229178195452281796
+    second: DiscipleHouse_Glow_29
+  - first:
+      213: 4472580040145357224
+    second: DiscipleHouse_Glow_30
+  - first:
+      213: -8025541317344188889
+    second: DiscipleHouse_Glow_31
+  - first:
+      213: -715990454957668554
+    second: DiscipleHouse_Glow_32
+  - first:
+      213: 53013744326090353
+    second: DiscipleHouse_Glow_33
+  - first:
+      213: 7427700848290287469
+    second: DiscipleHouse_Glow_34
+  - first:
+      213: -2051318902453334733
+    second: DiscipleHouse_Glow_35
+  - first:
+      213: 8788751457163987709
+    second: DiscipleHouse_Glow_36
+  - first:
+      213: 2836333662341945696
+    second: DiscipleHouse_Glow_37
+  - first:
+      213: 8169477010548656777
+    second: DiscipleHouse_Glow_38
+  - first:
+      213: 5779769015441643470
+    second: DiscipleHouse_Glow_39
+  - first:
+      213: -1849812220385025450
+    second: DiscipleHouse_Glow_40
+  - first:
+      213: -7978705246973860371
+    second: DiscipleHouse_Glow_41
+  - first:
+      213: -1120167190488196826
+    second: DiscipleHouse_Glow_42
+  - first:
+      213: 6460416243654144669
+    second: DiscipleHouse_Glow_43
+  - first:
+      213: -6021051285248410037
+    second: DiscipleHouse_Glow_44
+  - first:
+      213: 5821253630166534701
+    second: DiscipleHouse_Glow_45
+  - first:
+      213: -6053559142641903255
+    second: DiscipleHouse_Glow_46
+  - first:
+      213: 1644428047718360107
+    second: DiscipleHouse_Glow_47
+  - first:
+      213: 8231921537850811459
+    second: DiscipleHouse_Glow_48
+  - first:
+      213: -8595880181496646991
+    second: DiscipleHouse_Glow_49
+  - first:
+      213: 3008685710273032289
+    second: DiscipleHouse_Glow_50
+  - first:
+      213: 1654912869223762429
+    second: DiscipleHouse_Glow_51
+  - first:
+      213: -669795671771029521
+    second: DiscipleHouse_Glow_52
+  - first:
+      213: -5424860898307480201
+    second: DiscipleHouse_Glow_53
+  - first:
+      213: -5273827333916685425
+    second: DiscipleHouse_Glow_54
+  - first:
+      213: -867459415228833133
+    second: DiscipleHouse_Glow_55
+  - first:
+      213: 4467912738649765504
+    second: DiscipleHouse_Glow_56
+  - first:
+      213: -7450001683084214606
+    second: DiscipleHouse_Glow_57
+  - first:
+      213: 709618072203259322
+    second: DiscipleHouse_Glow_58
+  - first:
+      213: 5645688169069527905
+    second: DiscipleHouse_Glow_59
+  - first:
+      213: -6005429668536924423
+    second: DiscipleHouse_Glow_60
+  - first:
+      213: 847700378797296551
+    second: DiscipleHouse_Glow_61
+  - first:
+      213: 944170050847426888
+    second: DiscipleHouse_Glow_62
+  - first:
+      213: -8851536986297751419
+    second: DiscipleHouse_Glow_63
+  - first:
+      213: -1724304683985739939
+    second: DiscipleHouse_Glow_64
+  - first:
+      213: 4342153804883594220
+    second: DiscipleHouse_Glow_65
+  - first:
+      213: -4879868951166243845
+    second: DiscipleHouse_Glow_66
+  - first:
+      213: -4697638210651342722
+    second: DiscipleHouse_Glow_67
+  - first:
+      213: 143820458700669061
+    second: DiscipleHouse_Glow_68
+  - first:
+      213: 528284451105590511
+    second: DiscipleHouse_Glow_69
+  - first:
+      213: 781454222425578942
+    second: DiscipleHouse_Glow_70
+  - first:
+      213: -2829427968638535283
+    second: DiscipleHouse_Glow_71
+  - first:
+      213: -4244819543144627944
+    second: DiscipleHouse_Glow_72
+  - first:
+      213: 3587541022971030934
+    second: DiscipleHouse_Glow_73
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.50005126, y: 0.24071047}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_0
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 222
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3484bfdf74aeabca0800000000000000
+      internalID: -6000225958593083325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_1
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6efe96fe84b4c9c90800000000000000
+      internalID: -7161766530799505434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_2
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd10314dd9e8bac10800000000000000
+      internalID: 2065901662598529503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_3
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d24c79672d0e8dfc0800000000000000
+      internalID: -3469776318351555539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_4
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 222
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 332e4c9e36caa0680800000000000000
+      internalID: -8788022177736367565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_5
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 224
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 802bf590f77dbd440800000000000000
+      internalID: 4961796355096818184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_6
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 224
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 053e3f5d60adcb4a0800000000000000
+      internalID: -6576141632973577392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_7
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 224
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5130e07e844f51cb0800000000000000
+      internalID: -4893736826116898027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_8
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 224
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3dd5e8bdceeb476f0800000000000000
+      internalID: -687714918575743533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_9
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 222
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33639b88becef8280800000000000000
+      internalID: -9038745430753987021
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_10
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0de3c355b07a1f50800000000000000
+      internalID: 6852913707094371597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_11
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd064a029d49298e0800000000000000
+      internalID: -1688123250034056993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_12
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 222
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5019ca6a98159800800000000000000
+      internalID: 618427575328903259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_13
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 222
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a2930e1860065f90800000000000000
+      internalID: -6965379326501743960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_14
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 211
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad0f5f632429bc880800000000000000
+      internalID: -8589611051191504678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_15
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 211
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 475aa63d2a452c460800000000000000
+      internalID: 7260458607583077748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_16
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 211
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d84f312fce02c02f0800000000000000
+      internalID: -1005392414764698483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_17
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 211
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b2488e8cdff86c50800000000000000
+      internalID: 6658853371816460981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_18
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 211
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b457b03251ddf070800000000000000
+      internalID: 8141893852290569394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_19
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 211
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2f46100b982f36e0800000000000000
+      internalID: -1855719875266851030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_20
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 211
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd7074d5231c9da60800000000000000
+      internalID: 7699397460024035295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_21
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 211
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c182f3a4c8ad486f0800000000000000
+      internalID: -683180947377543140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_22
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 211
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2d09948cf67166e0800000000000000
+      internalID: -1846063545316733649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_23
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 211
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2c1d9cb4f67dc380800000000000000
+      internalID: -8949366091006796753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_24
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7808c741b13411c0800000000000000
+      internalID: -4533944287371982724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_25
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 199
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1e9dd5a5a1f53f10800000000000000
+      internalID: 2248969282696093211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_26
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 188
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14da0a5b61ebaa690800000000000000
+      internalID: -7590045217233785535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_27
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eae2e53c755a005c0800000000000000
+      internalID: -4251216251879280978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_28
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 199
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef9881714c1885600800000000000000
+      internalID: 457258041379162622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_29
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c3caf012c1afee10800000000000000
+      internalID: 2229178195452281796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_30
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a9cd5a89dbc11e30800000000000000
+      internalID: 4472580040145357224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_31
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 726aa7961bc8f9090800000000000000
+      internalID: -8025541317344188889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_32
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 188
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6378da5897a4016f0800000000000000
+      internalID: -715990454957668554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_33
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 199
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17e15c638b75cb000800000000000000
+      internalID: 53013744326090353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_34
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 199
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6fc530619e741760800000000000000
+      internalID: 7427700848290287469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_35
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 199
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33d893a93504883e0800000000000000
+      internalID: -2051318902453334733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_36
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 188
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfac47fa2eae7f970800000000000000
+      internalID: 8788751457163987709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_37
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 188
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 069df58307eac5720800000000000000
+      internalID: 2836333662341945696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_38
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 188
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98a097eae00df5170800000000000000
+      internalID: 8169477010548656777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_39
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 188
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec755390c4dd53050800000000000000
+      internalID: 5779769015441643470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_40
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 188
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65226c616952456e0800000000000000
+      internalID: -1849812220385025450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_41
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 188
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de5e392d9d1f54190800000000000000
+      internalID: -7978705246973860371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_42
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 188
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62957e900ed5470f0800000000000000
+      internalID: -1120167190488196826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_43
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 188
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d923b28485208a950800000000000000
+      internalID: 6460416243654144669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_44
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 176
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4efb58c1cde07ca0800000000000000
+      internalID: -6021051285248410037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_45
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 176
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2a8785955f39c050800000000000000
+      internalID: 5821253630166534701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_46
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 176
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 969d20c68007dfba0800000000000000
+      internalID: -6053559142641903255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_47
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 177
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2421fac89e22d610800000000000000
+      internalID: 1644428047718360107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_48
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 177
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3442c7a2609ad3270800000000000000
+      internalID: 8231921537850811459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_49
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 177
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b27212948c45b880800000000000000
+      internalID: -8595880181496646991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_50
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 176
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1603e9976bff0c920800000000000000
+      internalID: 3008685710273032289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_51
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 177
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df90e488c7e67f610800000000000000
+      internalID: 1654912869223762429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_52
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 176
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fef5eff926864b6f0800000000000000
+      internalID: -669795671771029521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_53
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 176
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 775e97051c507b4b0800000000000000
+      internalID: -5424860898307480201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_54
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 165
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8b86235bf99fc6b0800000000000000
+      internalID: -5273827333916685425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_55
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 165
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 392a732024a26f3f0800000000000000
+      internalID: -867459415228833133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_56
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 165
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08679aab6f6310e30800000000000000
+      internalID: 4467912738649765504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_57
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 165
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bef3b7e0f64c9890800000000000000
+      internalID: -7450001683084214606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_58
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 165
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abd6fdf70e119d900800000000000000
+      internalID: 709618072203259322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_59
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 165
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 163c3064a73895e40800000000000000
+      internalID: 5645688169069527905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_60
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 165
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f6c34bd88d68aca0800000000000000
+      internalID: -6005429668536924423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_61
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 165
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ab4d22d003a3cb00800000000000000
+      internalID: 847700378797296551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_62
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 165
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 849c258a8ad5a1d00800000000000000
+      internalID: 944170050847426888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_63
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 165
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 588ad772206092580800000000000000
+      internalID: -8851536986297751419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_64
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 154
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5fdc72960a0218e0800000000000000
+      internalID: -1724304683985739939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_65
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 154
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ceb823c31ed624c30800000000000000
+      internalID: 4342153804883594220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_66
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 154
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfb27472b09374cb0800000000000000
+      internalID: -4879868951166243845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_67
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 154
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7833d2cfe2aeceb0800000000000000
+      internalID: -4697638210651342722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_68
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 154
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5808948f1f3fef100800000000000000
+      internalID: 143820458700669061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_69
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 154
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fecc288c8e7d45700800000000000000
+      internalID: 528284451105590511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_70
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 154
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebdd7e7997848da00800000000000000
+      internalID: 781454222425578942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_71
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 154
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d89beb3e04adbb8d0800000000000000
+      internalID: -2829427968638535283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_72
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 154
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8118a339d1f5715c0800000000000000
+      internalID: -4244819543144627944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiscipleHouse_Glow_73
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 154
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69d64538d8189c130800000000000000
+      internalID: 3587541022971030934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DiscipleHouse_Glow_0: -6000225958593083325
+      DiscipleHouse_Glow_1: -7161766530799505434
+      DiscipleHouse_Glow_10: 6852913707094371597
+      DiscipleHouse_Glow_11: -1688123250034056993
+      DiscipleHouse_Glow_12: 618427575328903259
+      DiscipleHouse_Glow_13: -6965379326501743960
+      DiscipleHouse_Glow_14: -8589611051191504678
+      DiscipleHouse_Glow_15: 7260458607583077748
+      DiscipleHouse_Glow_16: -1005392414764698483
+      DiscipleHouse_Glow_17: 6658853371816460981
+      DiscipleHouse_Glow_18: 8141893852290569394
+      DiscipleHouse_Glow_19: -1855719875266851030
+      DiscipleHouse_Glow_2: 2065901662598529503
+      DiscipleHouse_Glow_20: 7699397460024035295
+      DiscipleHouse_Glow_21: -683180947377543140
+      DiscipleHouse_Glow_22: -1846063545316733649
+      DiscipleHouse_Glow_23: -8949366091006796753
+      DiscipleHouse_Glow_24: -4533944287371982724
+      DiscipleHouse_Glow_25: 2248969282696093211
+      DiscipleHouse_Glow_26: -7590045217233785535
+      DiscipleHouse_Glow_27: -4251216251879280978
+      DiscipleHouse_Glow_28: 457258041379162622
+      DiscipleHouse_Glow_29: 2229178195452281796
+      DiscipleHouse_Glow_3: -3469776318351555539
+      DiscipleHouse_Glow_30: 4472580040145357224
+      DiscipleHouse_Glow_31: -8025541317344188889
+      DiscipleHouse_Glow_32: -715990454957668554
+      DiscipleHouse_Glow_33: 53013744326090353
+      DiscipleHouse_Glow_34: 7427700848290287469
+      DiscipleHouse_Glow_35: -2051318902453334733
+      DiscipleHouse_Glow_36: 8788751457163987709
+      DiscipleHouse_Glow_37: 2836333662341945696
+      DiscipleHouse_Glow_38: 8169477010548656777
+      DiscipleHouse_Glow_39: 5779769015441643470
+      DiscipleHouse_Glow_4: -8788022177736367565
+      DiscipleHouse_Glow_40: -1849812220385025450
+      DiscipleHouse_Glow_41: -7978705246973860371
+      DiscipleHouse_Glow_42: -1120167190488196826
+      DiscipleHouse_Glow_43: 6460416243654144669
+      DiscipleHouse_Glow_44: -6021051285248410037
+      DiscipleHouse_Glow_45: 5821253630166534701
+      DiscipleHouse_Glow_46: -6053559142641903255
+      DiscipleHouse_Glow_47: 1644428047718360107
+      DiscipleHouse_Glow_48: 8231921537850811459
+      DiscipleHouse_Glow_49: -8595880181496646991
+      DiscipleHouse_Glow_5: 4961796355096818184
+      DiscipleHouse_Glow_50: 3008685710273032289
+      DiscipleHouse_Glow_51: 1654912869223762429
+      DiscipleHouse_Glow_52: -669795671771029521
+      DiscipleHouse_Glow_53: -5424860898307480201
+      DiscipleHouse_Glow_54: -5273827333916685425
+      DiscipleHouse_Glow_55: -867459415228833133
+      DiscipleHouse_Glow_56: 4467912738649765504
+      DiscipleHouse_Glow_57: -7450001683084214606
+      DiscipleHouse_Glow_58: 709618072203259322
+      DiscipleHouse_Glow_59: 5645688169069527905
+      DiscipleHouse_Glow_6: -6576141632973577392
+      DiscipleHouse_Glow_60: -6005429668536924423
+      DiscipleHouse_Glow_61: 847700378797296551
+      DiscipleHouse_Glow_62: 944170050847426888
+      DiscipleHouse_Glow_63: -8851536986297751419
+      DiscipleHouse_Glow_64: -1724304683985739939
+      DiscipleHouse_Glow_65: 4342153804883594220
+      DiscipleHouse_Glow_66: -4879868951166243845
+      DiscipleHouse_Glow_67: -4697638210651342722
+      DiscipleHouse_Glow_68: 143820458700669061
+      DiscipleHouse_Glow_69: 528284451105590511
+      DiscipleHouse_Glow_7: -4893736826116898027
+      DiscipleHouse_Glow_70: 781454222425578942
+      DiscipleHouse_Glow_71: -2829427968638535283
+      DiscipleHouse_Glow_72: -4244819543144627944
+      DiscipleHouse_Glow_73: 3587541022971030934
+      DiscipleHouse_Glow_8: -687714918575743533
+      DiscipleHouse_Glow_9: -9038745430753987021
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

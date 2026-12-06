@@ -1,12 +1,12 @@
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
-[Bb]uild/
-[Bb]uilds/
-[Mm]emoryCaptures/
-[Rr]ecordings/
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
 .vs/
 .vscode/
 .idea/
@@ -19,3 +19,7 @@
 *.unityproj
 *.tmp
 /Unity-*.log
+
+# Python bytecode from the Blender tools
+__pycache__/
+*.pyc
