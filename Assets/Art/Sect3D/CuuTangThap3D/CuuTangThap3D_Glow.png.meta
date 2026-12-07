@@ -1,0 +1,5863 @@
+fileFormatVersion: 2
+guid: c1537b71df8192743962f281201894cd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7443886490172924783
+    second: CuuTangThap3D_Glow_0
+  - first:
+      213: -7561179998220362927
+    second: CuuTangThap3D_Glow_1
+  - first:
+      213: -2127174979965685594
+    second: CuuTangThap3D_Glow_2
+  - first:
+      213: -8249393325727265850
+    second: CuuTangThap3D_Glow_3
+  - first:
+      213: 1448489607176104814
+    second: CuuTangThap3D_Glow_4
+  - first:
+      213: 5302373584043164612
+    second: CuuTangThap3D_Glow_5
+  - first:
+      213: 4678269280366112975
+    second: CuuTangThap3D_Glow_6
+  - first:
+      213: -1910144480477279834
+    second: CuuTangThap3D_Glow_7
+  - first:
+      213: -4323953152843717685
+    second: CuuTangThap3D_Glow_8
+  - first:
+      213: -6190200877771325271
+    second: CuuTangThap3D_Glow_9
+  - first:
+      213: 8236211950883879068
+    second: CuuTangThap3D_Glow_10
+  - first:
+      213: -7727643375688255467
+    second: CuuTangThap3D_Glow_11
+  - first:
+      213: 8039099596363501131
+    second: CuuTangThap3D_Glow_12
+  - first:
+      213: 5551997066371512306
+    second: CuuTangThap3D_Glow_13
+  - first:
+      213: -2383017838556397393
+    second: CuuTangThap3D_Glow_14
+  - first:
+      213: -8873570520653021591
+    second: CuuTangThap3D_Glow_15
+  - first:
+      213: -3348680659753569994
+    second: CuuTangThap3D_Glow_16
+  - first:
+      213: -7964130825080992386
+    second: CuuTangThap3D_Glow_17
+  - first:
+      213: -5682457912088588309
+    second: CuuTangThap3D_Glow_18
+  - first:
+      213: 931554548711436910
+    second: CuuTangThap3D_Glow_19
+  - first:
+      213: -6155518146744938919
+    second: CuuTangThap3D_Glow_20
+  - first:
+      213: -597283895249024662
+    second: CuuTangThap3D_Glow_21
+  - first:
+      213: -2549570065062263384
+    second: CuuTangThap3D_Glow_22
+  - first:
+      213: 8911606617970056730
+    second: CuuTangThap3D_Glow_23
+  - first:
+      213: 494130305009408947
+    second: CuuTangThap3D_Glow_24
+  - first:
+      213: -8695854743402659216
+    second: CuuTangThap3D_Glow_25
+  - first:
+      213: 5395552125981803612
+    second: CuuTangThap3D_Glow_26
+  - first:
+      213: 2666351496442725857
+    second: CuuTangThap3D_Glow_27
+  - first:
+      213: 8842125951514999642
+    second: CuuTangThap3D_Glow_28
+  - first:
+      213: 2920675955014990640
+    second: CuuTangThap3D_Glow_29
+  - first:
+      213: -4585390033633012153
+    second: CuuTangThap3D_Glow_30
+  - first:
+      213: -8111496635161465512
+    second: CuuTangThap3D_Glow_31
+  - first:
+      213: -4354547334901007713
+    second: CuuTangThap3D_Glow_32
+  - first:
+      213: 8838920794262998669
+    second: CuuTangThap3D_Glow_33
+  - first:
+      213: -1894113399711202586
+    second: CuuTangThap3D_Glow_34
+  - first:
+      213: 6341603463916101261
+    second: CuuTangThap3D_Glow_35
+  - first:
+      213: 7479404902039538800
+    second: CuuTangThap3D_Glow_36
+  - first:
+      213: 1818343204662672199
+    second: CuuTangThap3D_Glow_37
+  - first:
+      213: 8319574560935306301
+    second: CuuTangThap3D_Glow_38
+  - first:
+      213: -2531745932821152777
+    second: CuuTangThap3D_Glow_39
+  - first:
+      213: -3878503195608956162
+    second: CuuTangThap3D_Glow_40
+  - first:
+      213: -3005109245132922254
+    second: CuuTangThap3D_Glow_41
+  - first:
+      213: 3649025370106640174
+    second: CuuTangThap3D_Glow_42
+  - first:
+      213: -5575700580054381725
+    second: CuuTangThap3D_Glow_43
+  - first:
+      213: -6793262303401024579
+    second: CuuTangThap3D_Glow_44
+  - first:
+      213: 3692894205747070298
+    second: CuuTangThap3D_Glow_45
+  - first:
+      213: 749850605677272697
+    second: CuuTangThap3D_Glow_46
+  - first:
+      213: 7790506759074064117
+    second: CuuTangThap3D_Glow_47
+  - first:
+      213: -8092334076118652883
+    second: CuuTangThap3D_Glow_48
+  - first:
+      213: 3648978078361414080
+    second: CuuTangThap3D_Glow_49
+  - first:
+      213: 7981923144994744747
+    second: CuuTangThap3D_Glow_50
+  - first:
+      213: 7243732744172689600
+    second: CuuTangThap3D_Glow_51
+  - first:
+      213: -7266253970260978469
+    second: CuuTangThap3D_Glow_52
+  - first:
+      213: 2308669642075375961
+    second: CuuTangThap3D_Glow_53
+  - first:
+      213: 7122862563676212406
+    second: CuuTangThap3D_Glow_54
+  - first:
+      213: 3349297938911598209
+    second: CuuTangThap3D_Glow_55
+  - first:
+      213: -7930288728040190070
+    second: CuuTangThap3D_Glow_56
+  - first:
+      213: 7353745775467352365
+    second: CuuTangThap3D_Glow_57
+  - first:
+      213: 4407672082421420276
+    second: CuuTangThap3D_Glow_58
+  - first:
+      213: -1307645399527026382
+    second: CuuTangThap3D_Glow_59
+  - first:
+      213: -2655831536721243686
+    second: CuuTangThap3D_Glow_60
+  - first:
+      213: -8428515480824488961
+    second: CuuTangThap3D_Glow_61
+  - first:
+      213: -3183642168547924352
+    second: CuuTangThap3D_Glow_62
+  - first:
+      213: 5929419117664527603
+    second: CuuTangThap3D_Glow_63
+  - first:
+      213: -8860013540705441323
+    second: CuuTangThap3D_Glow_64
+  - first:
+      213: -3196919764532813329
+    second: CuuTangThap3D_Glow_65
+  - first:
+      213: -545335448274247075
+    second: CuuTangThap3D_Glow_66
+  - first:
+      213: -5841380063433623371
+    second: CuuTangThap3D_Glow_67
+  - first:
+      213: -5194954096246448051
+    second: CuuTangThap3D_Glow_68
+  - first:
+      213: 1495259316559091400
+    second: CuuTangThap3D_Glow_69
+  - first:
+      213: -9143980077235327409
+    second: CuuTangThap3D_Glow_70
+  - first:
+      213: 5944686022062263457
+    second: CuuTangThap3D_Glow_71
+  - first:
+      213: 5291949765824332229
+    second: CuuTangThap3D_Glow_72
+  - first:
+      213: -4228192977728006363
+    second: CuuTangThap3D_Glow_73
+  - first:
+      213: -3665433830067919046
+    second: CuuTangThap3D_Glow_74
+  - first:
+      213: 1972716847641249444
+    second: CuuTangThap3D_Glow_75
+  - first:
+      213: 6660222397732030219
+    second: CuuTangThap3D_Glow_76
+  - first:
+      213: 1381536416064700737
+    second: CuuTangThap3D_Glow_77
+  - first:
+      213: -7151071628502349422
+    second: CuuTangThap3D_Glow_78
+  - first:
+      213: 445150490295383926
+    second: CuuTangThap3D_Glow_79
+  - first:
+      213: 3847242147334512970
+    second: CuuTangThap3D_Glow_80
+  - first:
+      213: 515397155498579751
+    second: CuuTangThap3D_Glow_81
+  - first:
+      213: 6829608717290812280
+    second: CuuTangThap3D_Glow_82
+  - first:
+      213: 8732060879205443731
+    second: CuuTangThap3D_Glow_83
+  - first:
+      213: 3164410348519237842
+    second: CuuTangThap3D_Glow_84
+  - first:
+      213: 524126823761354246
+    second: CuuTangThap3D_Glow_85
+  - first:
+      213: 1954893112030353364
+    second: CuuTangThap3D_Glow_86
+  - first:
+      213: 4210208184552967839
+    second: CuuTangThap3D_Glow_87
+  - first:
+      213: 8211292102707963466
+    second: CuuTangThap3D_Glow_88
+  - first:
+      213: 4418568176631283985
+    second: CuuTangThap3D_Glow_89
+  - first:
+      213: 8660374714367016638
+    second: CuuTangThap3D_Glow_90
+  - first:
+      213: 2676308025872419680
+    second: CuuTangThap3D_Glow_91
+  - first:
+      213: -3731972555138811201
+    second: CuuTangThap3D_Glow_92
+  - first:
+      213: 3577826786437351824
+    second: CuuTangThap3D_Glow_93
+  - first:
+      213: -4949014135865502402
+    second: CuuTangThap3D_Glow_94
+  - first:
+      213: -1271816884841752764
+    second: CuuTangThap3D_Glow_95
+  - first:
+      213: 2898965566456623701
+    second: CuuTangThap3D_Glow_96
+  - first:
+      213: 803379613454100240
+    second: CuuTangThap3D_Glow_97
+  - first:
+      213: -640742996151735259
+    second: CuuTangThap3D_Glow_98
+  - first:
+      213: 1904670559373447497
+    second: CuuTangThap3D_Glow_99
+  - first:
+      213: 2219867016347631632
+    second: CuuTangThap3D_Glow_100
+  - first:
+      213: 4536105219429692146
+    second: CuuTangThap3D_Glow_101
+  - first:
+      213: -3669092657625776287
+    second: CuuTangThap3D_Glow_102
+  - first:
+      213: 3176127703737637095
+    second: CuuTangThap3D_Glow_103
+  - first:
+      213: -7881102371879399609
+    second: CuuTangThap3D_Glow_104
+  - first:
+      213: -4426211289649139287
+    second: CuuTangThap3D_Glow_105
+  - first:
+      213: 6728871742737703171
+    second: CuuTangThap3D_Glow_106
+  - first:
+      213: 2807532507385732773
+    second: CuuTangThap3D_Glow_107
+  - first:
+      213: 9068291906224246434
+    second: CuuTangThap3D_Glow_108
+  - first:
+      213: -4032028799313086587
+    second: CuuTangThap3D_Glow_109
+  - first:
+      213: 1043674050384159951
+    second: CuuTangThap3D_Glow_110
+  - first:
+      213: -4363755720799759319
+    second: CuuTangThap3D_Glow_111
+  - first:
+      213: -1135039219734003982
+    second: CuuTangThap3D_Glow_112
+  - first:
+      213: -434028411398432139
+    second: CuuTangThap3D_Glow_113
+  - first:
+      213: 6941642102537887266
+    second: CuuTangThap3D_Glow_114
+  - first:
+      213: 6386433683483262701
+    second: CuuTangThap3D_Glow_115
+  - first:
+      213: -781457502025825307
+    second: CuuTangThap3D_Glow_116
+  - first:
+      213: 6875132578169867438
+    second: CuuTangThap3D_Glow_117
+  - first:
+      213: 7466941408038664297
+    second: CuuTangThap3D_Glow_118
+  - first:
+      213: 6324440813241133681
+    second: CuuTangThap3D_Glow_119
+  - first:
+      213: -3262239797121851243
+    second: CuuTangThap3D_Glow_120
+  - first:
+      213: 7466449306015569391
+    second: CuuTangThap3D_Glow_121
+  - first:
+      213: -8187465022314842239
+    second: CuuTangThap3D_Glow_122
+  - first:
+      213: 5863494921082743843
+    second: CuuTangThap3D_Glow_123
+  - first:
+      213: -7474156762383529876
+    second: CuuTangThap3D_Glow_124
+  - first:
+      213: 131903939725719233
+    second: CuuTangThap3D_Glow_125
+  - first:
+      213: -5545972549445393973
+    second: CuuTangThap3D_Glow_126
+  - first:
+      213: 3963899382736649586
+    second: CuuTangThap3D_Glow_127
+  - first:
+      213: -7295483677828561518
+    second: CuuTangThap3D_Glow_128
+  - first:
+      213: 1229890963257155038
+    second: CuuTangThap3D_Glow_129
+  - first:
+      213: 2017310590777356948
+    second: CuuTangThap3D_Glow_130
+  - first:
+      213: -5688577199973980296
+    second: CuuTangThap3D_Glow_131
+  - first:
+      213: -3716669165259187754
+    second: CuuTangThap3D_Glow_132
+  - first:
+      213: 2629525918275496643
+    second: CuuTangThap3D_Glow_133
+  - first:
+      213: 563191217178083453
+    second: CuuTangThap3D_Glow_134
+  - first:
+      213: -7866831911260490995
+    second: CuuTangThap3D_Glow_135
+  - first:
+      213: -2270370503188409201
+    second: CuuTangThap3D_Glow_136
+  - first:
+      213: 682263807981871034
+    second: CuuTangThap3D_Glow_137
+  - first:
+      213: -6476136519602887769
+    second: CuuTangThap3D_Glow_138
+  - first:
+      213: 6410168529706961533
+    second: CuuTangThap3D_Glow_139
+  - first:
+      213: 7793475306233392790
+    second: CuuTangThap3D_Glow_140
+  - first:
+      213: -9165366483611829306
+    second: CuuTangThap3D_Glow_141
+  - first:
+      213: 7719484547163842961
+    second: CuuTangThap3D_Glow_142
+  - first:
+      213: 7524992560094872283
+    second: CuuTangThap3D_Glow_143
+  - first:
+      213: -5295860300241421123
+    second: CuuTangThap3D_Glow_144
+  - first:
+      213: -7997163366573534287
+    second: CuuTangThap3D_Glow_145
+  - first:
+      213: -5519153337833229505
+    second: CuuTangThap3D_Glow_146
+  - first:
+      213: 3862035928353734725
+    second: CuuTangThap3D_Glow_147
+  - first:
+      213: -5934191121976105550
+    second: CuuTangThap3D_Glow_148
+  - first:
+      213: -7566046086379443651
+    second: CuuTangThap3D_Glow_149
+  - first:
+      213: 1024376051822450139
+    second: CuuTangThap3D_Glow_150
+  - first:
+      213: -1328099942276483591
+    second: CuuTangThap3D_Glow_151
+  - first:
+      213: 3533790224923417612
+    second: CuuTangThap3D_Glow_152
+  - first:
+      213: 6708052264274549791
+    second: CuuTangThap3D_Glow_153
+  - first:
+      213: -9067194691318074720
+    second: CuuTangThap3D_Glow_154
+  - first:
+      213: 6582128108811247568
+    second: CuuTangThap3D_Glow_155
+  - first:
+      213: -1836366054762281853
+    second: CuuTangThap3D_Glow_156
+  - first:
+      213: 5335546189902024112
+    second: CuuTangThap3D_Glow_157
+  - first:
+      213: 8220073613606875626
+    second: CuuTangThap3D_Glow_158
+  - first:
+      213: 3595304945293367288
+    second: CuuTangThap3D_Glow_159
+  - first:
+      213: 6908093934604143052
+    second: CuuTangThap3D_Glow_160
+  - first:
+      213: -7880712618787190028
+    second: CuuTangThap3D_Glow_161
+  - first:
+      213: 7618191161932154104
+    second: CuuTangThap3D_Glow_162
+  - first:
+      213: 6349428916230319
+    second: CuuTangThap3D_Glow_163
+  - first:
+      213: 9210608463164979855
+    second: CuuTangThap3D_Glow_164
+  - first:
+      213: 5243417496495757395
+    second: CuuTangThap3D_Glow_165
+  - first:
+      213: 3390921772698250914
+    second: CuuTangThap3D_Glow_166
+  - first:
+      213: 2774826243634571502
+    second: CuuTangThap3D_Glow_167
+  - first:
+      213: -4982049114921428997
+    second: CuuTangThap3D_Glow_168
+  - first:
+      213: -2773750723921081693
+    second: CuuTangThap3D_Glow_169
+  - first:
+      213: 6241605251651750636
+    second: CuuTangThap3D_Glow_170
+  - first:
+      213: -4986640624429587433
+    second: CuuTangThap3D_Glow_171
+  - first:
+      213: -9078337628448777492
+    second: CuuTangThap3D_Glow_172
+  - first:
+      213: 5942373785223630848
+    second: CuuTangThap3D_Glow_173
+  - first:
+      213: -1269585325977058926
+    second: CuuTangThap3D_Glow_174
+  - first:
+      213: 7032608583165439985
+    second: CuuTangThap3D_Glow_175
+  - first:
+      213: 5208550171236232741
+    second: CuuTangThap3D_Glow_176
+  - first:
+      213: -306316378916181420
+    second: CuuTangThap3D_Glow_177
+  - first:
+      213: 3746968972779259249
+    second: CuuTangThap3D_Glow_178
+  - first:
+      213: -9025951761953398665
+    second: CuuTangThap3D_Glow_179
+  - first:
+      213: -6403998751561239160
+    second: CuuTangThap3D_Glow_180
+  - first:
+      213: -4203284311586667766
+    second: CuuTangThap3D_Glow_181
+  - first:
+      213: -3420299791705029740
+    second: CuuTangThap3D_Glow_182
+  - first:
+      213: 9148358361173435926
+    second: CuuTangThap3D_Glow_183
+  - first:
+      213: -4531539669158364304
+    second: CuuTangThap3D_Glow_184
+  - first:
+      213: 4020910945259089002
+    second: CuuTangThap3D_Glow_185
+  - first:
+      213: 7551894137961198224
+    second: CuuTangThap3D_Glow_186
+  - first:
+      213: 6736173384061352200
+    second: CuuTangThap3D_Glow_187
+  - first:
+      213: 1510994239433284638
+    second: CuuTangThap3D_Glow_188
+  - first:
+      213: 3901011963584749929
+    second: CuuTangThap3D_Glow_189
+  - first:
+      213: 3265884998875852785
+    second: CuuTangThap3D_Glow_190
+  - first:
+      213: 8706983973175460054
+    second: CuuTangThap3D_Glow_191
+  - first:
+      213: 7032832150233980103
+    second: CuuTangThap3D_Glow_192
+  - first:
+      213: 4407947959154510845
+    second: CuuTangThap3D_Glow_193
+  - first:
+      213: -8389006265872182417
+    second: CuuTangThap3D_Glow_194
+  - first:
+      213: 3869790011793012516
+    second: CuuTangThap3D_Glow_195
+  - first:
+      213: 2411656818881579064
+    second: CuuTangThap3D_Glow_196
+  - first:
+      213: 8034686538043126921
+    second: CuuTangThap3D_Glow_197
+  - first:
+      213: -8830928289619434257
+    second: CuuTangThap3D_Glow_198
+  - first:
+      213: -8498848826268149070
+    second: CuuTangThap3D_Glow_199
+  - first:
+      213: 2220737847532842808
+    second: CuuTangThap3D_Glow_200
+  - first:
+      213: 8204122317112374993
+    second: CuuTangThap3D_Glow_201
+  - first:
+      213: -6482118864860626131
+    second: CuuTangThap3D_Glow_202
+  - first:
+      213: 2473122919072527363
+    second: CuuTangThap3D_Glow_203
+  - first:
+      213: -5980062393928649025
+    second: CuuTangThap3D_Glow_204
+  - first:
+      213: 1005624133614838329
+    second: CuuTangThap3D_Glow_205
+  - first:
+      213: -4404512793704258483
+    second: CuuTangThap3D_Glow_206
+  - first:
+      213: -7190773761144092261
+    second: CuuTangThap3D_Glow_207
+  - first:
+      213: -7850422321272048359
+    second: CuuTangThap3D_Glow_208
+  - first:
+      213: -8256651331540006638
+    second: CuuTangThap3D_Glow_209
+  - first:
+      213: -2985967116929596746
+    second: CuuTangThap3D_Glow_210
+  - first:
+      213: -1945816355456934964
+    second: CuuTangThap3D_Glow_211
+  - first:
+      213: -4793486671041323769
+    second: CuuTangThap3D_Glow_212
+  - first:
+      213: 3184874553977494488
+    second: CuuTangThap3D_Glow_213
+  - first:
+      213: -3812727630006689992
+    second: CuuTangThap3D_Glow_214
+  - first:
+      213: 413200720129008958
+    second: CuuTangThap3D_Glow_215
+  - first:
+      213: -8876145135912131044
+    second: CuuTangThap3D_Glow_216
+  - first:
+      213: -8357079932038156494
+    second: CuuTangThap3D_Glow_217
+  - first:
+      213: 7729859698137354435
+    second: CuuTangThap3D_Glow_218
+  - first:
+      213: -2392869161721490001
+    second: CuuTangThap3D_Glow_219
+  - first:
+      213: -5557385005690221964
+    second: CuuTangThap3D_Glow_220
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.16147295}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_0
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 1418
+        width: 16
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f63261bc25ffd4760800000000000000
+      internalID: 7443886490172924783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_1
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 1412
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15b594b3ada411790800000000000000
+      internalID: -7561179998220362927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_2
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 1412
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a0fb0040a1ca72e0800000000000000
+      internalID: -2127174979965685594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_3
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 1418
+        width: 16
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cb4c873a74448d80800000000000000
+      internalID: -8249393325727265850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_4
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 1396
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6ba3909f911a1410800000000000000
+      internalID: 1448489607176104814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_5
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 1385
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c3ce477ea0d59940800000000000000
+      internalID: 5302373584043164612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_6
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 1402
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc038dbbf1d8ce040800000000000000
+      internalID: 4678269280366112975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_7
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 1402
+        width: 16
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a98a7327bdcd75e0800000000000000
+      internalID: -1910144480477279834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_8
+      rect:
+        serializedVersion: 2
+        x: 515
+        y: 1402
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc3e15b448b3ef3c0800000000000000
+      internalID: -4323953152843717685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_9
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 1385
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a00128491df71aa0800000000000000
+      internalID: -6190200877771325271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_10
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 1396
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c98b24bc127ec4270800000000000000
+      internalID: 8236211950883879068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_11
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 1377
+        width: 48
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5187339ea45e1c490800000000000000
+      internalID: -7727643375688255467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_12
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 1299
+        width: 20
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4e8b3b6d7e909f60800000000000000
+      internalID: 8039099596363501131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_13
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 1296
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f7b5178ae7ac0d40800000000000000
+      internalID: 5551997066371512306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_14
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 1294
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa04d6fc6e1ddeed0800000000000000
+      internalID: -2383017838556397393
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_15
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 1294
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96e391b20aebad480800000000000000
+      internalID: -8873570520653021591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_16
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 1296
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 631fa299ea81781d0800000000000000
+      internalID: -3348680659753569994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_17
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 1299
+        width: 20
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7d0f4ad539b97190800000000000000
+      internalID: -7964130825080992386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_18
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 1266
+        width: 39
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bef0adac2aad321b0800000000000000
+      internalID: -5682457912088588309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_19
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 1284
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6238dc2deb8dec00800000000000000
+      internalID: 931554548711436910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_20
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1284
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95e0ccedbd4339aa0800000000000000
+      internalID: -6155518146744938919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_21
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 1284
+        width: 18
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a69ce99367506b7f0800000000000000
+      internalID: -597283895249024662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_22
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 1284
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a58ef5b88b1e9cd0800000000000000
+      internalID: -2549570065062263384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_23
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1284
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1e102ad0036cab70800000000000000
+      internalID: 8911606617970056730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_24
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 1265
+        width: 39
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bb57d6f4e08bd600800000000000000
+      internalID: 494130305009408947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_25
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 1256
+        width: 10
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 072c619fe2e125780800000000000000
+      internalID: -8695854743402659216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_26
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1268
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c54cf3c521ad0ea40800000000000000
+      internalID: 5395552125981803612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_27
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1256
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e5cccf1f88c00520800000000000000
+      internalID: 2666351496442725857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_28
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 1256
+        width: 18
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5b705f84ba85ba70800000000000000
+      internalID: 8842125951514999642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_29
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 1256
+        width: 10
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03b71b28e43588820800000000000000
+      internalID: 2920675955014990640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_30
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1268
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74610b01f0c6d50c0800000000000000
+      internalID: -4585390033633012153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_31
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1256
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85dac6079cc2e6f80800000000000000
+      internalID: -8111496635161465512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_32
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 1177
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9af991354a8193c0800000000000000
+      internalID: -4354547334901007713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_33
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 1175
+        width: 22
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8e0cdbb1a72aaa70800000000000000
+      internalID: 8838920794262998669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_34
+      rect:
+        serializedVersion: 2
+        x: 425
+        y: 1172
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e208edf5e1c6b5e0800000000000000
+      internalID: -1894113399711202586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_35
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 1172
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8e1b1d40c6e10850800000000000000
+      internalID: 6341603463916101261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_36
+      rect:
+        serializedVersion: 2
+        x: 590
+        y: 1175
+        width: 22
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07cc16d712f2cc760800000000000000
+      internalID: 7479404902039538800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_37
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 1177
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74bf9a9b28d0c3910800000000000000
+      internalID: 1818343204662672199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_38
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 1152
+        width: 23
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d34ece2fbf0157370800000000000000
+      internalID: 8319574560935306301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_39
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 1141
+        width: 16
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fbb7a4ec7e6ddcd0800000000000000
+      internalID: -2531745932821152777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_40
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 1161
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef2c28d84e9cc2ac0800000000000000
+      internalID: -3878503195608956162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_41
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 1161
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2722c943015bb46d0800000000000000
+      internalID: -3005109245132922254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_42
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 1161
+        width: 20
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e273891ad31f3a230800000000000000
+      internalID: 3649025370106640174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_43
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 1161
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36b4bef1dd12f92b0800000000000000
+      internalID: -5575700580054381725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_44
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 1161
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db3eab36deb79b1a0800000000000000
+      internalID: -6793262303401024579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_45
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 1142
+        width: 43
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5507aed6bbcf3330800000000000000
+      internalID: 3692894205747070298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_46
+      rect:
+        serializedVersion: 2
+        x: 411
+        y: 1149
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97e510a2721086a00800000000000000
+      internalID: 749850605677272697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_47
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 1132
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f6a3ea1f907d1c60800000000000000
+      internalID: 7790506759074064117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_48
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 1132
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d28a825680142bf80800000000000000
+      internalID: -8092334076118652883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_49
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 1131
+        width: 20
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c96be9aa36c3a230800000000000000
+      internalID: 3648978078361414080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_50
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 1144
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba961e17fcc75ce60800000000000000
+      internalID: 7981923144994744747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_51
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 1144
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c857484d88e68460800000000000000
+      internalID: 7243732744172689600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_52
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 1132
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd492d62384192b90800000000000000
+      internalID: -7266253970260978469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_53
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 1132
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95981afbeca0a0020800000000000000
+      internalID: 2308669642075375961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_54
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 1051
+        width: 17
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bc49db53cd79d260800000000000000
+      internalID: 7122862563676212406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_55
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 1051
+        width: 16
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18616c7eab81b7e20800000000000000
+      internalID: 3349297938911598209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_56
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 1049
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8f41e61b64f1f190800000000000000
+      internalID: -7930288728040190070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_57
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 1046
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d21d24b22d0cd0660800000000000000
+      internalID: 7353745775467352365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_58
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 1046
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f09227f7623b2d30800000000000000
+      internalID: 4407672082421420276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_59
+      rect:
+        serializedVersion: 2
+        x: 599
+        y: 1049
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2319405ff6f4adde0800000000000000
+      internalID: -1307645399527026382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_60
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 1051
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad1537ed947942bd0800000000000000
+      internalID: -2655831536721243686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_61
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 1050
+        width: 17
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffb539d83d5e70b80800000000000000
+      internalID: -8428515480824488961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_62
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 1030
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0862fbbb05e61d3d0800000000000000
+      internalID: -3183642168547924352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_63
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 1015
+        width: 32
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f4edc8a547894250800000000000000
+      internalID: 5929419117664527603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_64
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 1035
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d9e91980a8ea0580800000000000000
+      internalID: -8860013540705441323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_65
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 1035
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe1a893896242a3d0800000000000000
+      internalID: -3196919764532813329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_66
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 1035
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d526f229c449e68f0800000000000000
+      internalID: -545335448274247075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_67
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 1035
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b87df008cf3feea0800000000000000
+      internalID: -5841380063433623371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_68
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 1035
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4025c406c0d7e7b0800000000000000
+      internalID: -5194954096246448051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_69
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 1035
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c6199a1d6a30c410800000000000000
+      internalID: 1495259316559091400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_70
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 1015
+        width: 32
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4ea32f019e0a1180800000000000000
+      internalID: -9143980077235327409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_71
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 1030
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ac4046d074cf7250800000000000000
+      internalID: 5944686022062263457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_72
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 1016
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c1cb292648c07940800000000000000
+      internalID: 5291949765824332229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_73
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 1003
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52798b083e07255c0800000000000000
+      internalID: -4228192977728006363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_74
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 1016
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a372a131a53c12dc0800000000000000
+      internalID: -3665433830067919046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_75
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 1003
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a6c512658f706b10800000000000000
+      internalID: 1972716847641249444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_76
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 1016
+        width: 22
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b070bedbbfcdd6c50800000000000000
+      internalID: 6660222397732030219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_77
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 1003
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1418dcbfc043c2310800000000000000
+      internalID: 1381536416064700737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_78
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 1003
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2994ebbed3a42cc90800000000000000
+      internalID: -7151071628502349422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_79
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 1003
+        width: 12
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 677b5ad230e7d2600800000000000000
+      internalID: 445150490295383926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_80
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 1016
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a41e8c47956246530800000000000000
+      internalID: 3847242147334512970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_81
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 1003
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7275db37bfe072700800000000000000
+      internalID: 515397155498579751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_82
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 920
+        width: 26
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 873b70d81f4a7ce50800000000000000
+      internalID: 6829608717290812280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_83
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 916
+        width: 26
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 398202eea138e2970800000000000000
+      internalID: 8732060879205443731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_84
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 916
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d82f0b327e3aeb20800000000000000
+      internalID: 3164410348519237842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_85
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 920
+        width: 18
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60e9c8bb192164700800000000000000
+      internalID: 524126823761354246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_86
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 920
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d75d6c8dec212b10800000000000000
+      internalID: 1954893112030353364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_87
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 921
+        width: 18
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9ec8b6890aad6a30800000000000000
+      internalID: 4210208184552967839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_88
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 896
+        width: 26
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a46e0e089ae54f170800000000000000
+      internalID: 8211292102707963466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_89
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 883
+        width: 26
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11104f79858e15d30800000000000000
+      internalID: 4418568176631283985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_90
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 905
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebefe970be4df2870800000000000000
+      internalID: 8660374714367016638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_91
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 905
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06b07a748f7242520800000000000000
+      internalID: 2676308025872419680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_92
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 905
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbab173ebbe553cc0800000000000000
+      internalID: -3731972555138811201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_93
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 905
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 099c971918ef6a130800000000000000
+      internalID: 3577826786437351824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_94
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 905
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e35995b4dd1915bb0800000000000000
+      internalID: -4949014135865502402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_95
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 905
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 447d9a71849995ee0800000000000000
+      internalID: -1271816884841752764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_96
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 883
+        width: 18
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5527cb4c2d13b3820800000000000000
+      internalID: 2898965566456623701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_97
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 892
+        width: 9
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 017e8bf708d262b00800000000000000
+      internalID: 803379613454100240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_98
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 896
+        width: 26
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52c6e0ac3af9b17f0800000000000000
+      internalID: -640742996151735259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_99
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 884
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 941599948cfbe6a10800000000000000
+      internalID: 1904670559373447497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_100
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 871
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 010c10e3a4d8ece10800000000000000
+      internalID: 2219867016347631632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_101
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 884
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f2f6ebe9ab73fe30800000000000000
+      internalID: 4536105219429692146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_102
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 871
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16fb836eaa3c41dc0800000000000000
+      internalID: -3669092657625776287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_103
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 884
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e81f86915fd31c20800000000000000
+      internalID: 3176127703737637095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_104
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 871
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74fc3ad0623b0a290800000000000000
+      internalID: -7881102371879399609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_105
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 871
+        width: 13
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a1b3ab7840f292c0800000000000000
+      internalID: -4426211289649139287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_106
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 884
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3016b0de231c16d50800000000000000
+      internalID: 6728871742737703171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_107
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 871
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ae9616c0fb56f620800000000000000
+      internalID: 2807532507385732773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_108
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 884
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aecb0e517b09dd70800000000000000
+      internalID: 9068291906224246434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_109
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 871
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5877ccc6b2b5b08c0800000000000000
+      internalID: -4032028799313086587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_110
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 791
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc4e07ae400eb7e00800000000000000
+      internalID: 1043674050384159951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_111
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 788
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 924d627ca43d073c0800000000000000
+      internalID: -4363755720799759319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_112
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 787
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fe3e95e7d78f30f0800000000000000
+      internalID: -1135039219734003982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_113
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 786
+        width: 18
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57a5b2c95750af9f0800000000000000
+      internalID: -434028411398432139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_114
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 782
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22e9aafb6baa55060800000000000000
+      internalID: 6941642102537887266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_115
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 783
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: deefb9d299b21a850800000000000000
+      internalID: 6386433683483262701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_116
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 786
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e3cfa0da84b725f0800000000000000
+      internalID: -781457502025825307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_117
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 786
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eacc78167a0696f50800000000000000
+      internalID: 6875132578169867438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_118
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 786
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 968bcc826a7ef9760800000000000000
+      internalID: 7466941408038664297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_119
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 788
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17a683c496de4c750800000000000000
+      internalID: 6324440813241133681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_120
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 791
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 590e86840323ab2d0800000000000000
+      internalID: -3262239797121851243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_121
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 749
+        width: 56
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe5158ab5182e9760800000000000000
+      internalID: 7466449306015569391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_122
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 770
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 187fcf5f0f7406e80800000000000000
+      internalID: -8187465022314842239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_123
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 770
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32ca17980915f5150800000000000000
+      internalID: 5863494921082743843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_124
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 770
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c68cb8e3606764890800000000000000
+      internalID: -7474156762383529876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_125
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 770
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c673df2fed94d100800000000000000
+      internalID: 131903939725719233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_126
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 770
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc16d30a95fb803b0800000000000000
+      internalID: -5545972549445393973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_127
+      rect:
+        serializedVersion: 2
+        x: 534
+        y: 770
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27d7869ac79920730800000000000000
+      internalID: 3963899382736649586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_128
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 749
+        width: 38
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2954e568f3c31ca90800000000000000
+      internalID: -7295483677828561518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_129
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 766
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eddd7699053711110800000000000000
+      internalID: 1229890963257155038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_130
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 748
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 492faec4b4deefb10800000000000000
+      internalID: 2017310590777356948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_131
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 735
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8772a2e0d2d1e01b0800000000000000
+      internalID: -5688577199973980296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_132
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 748
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d91411061dbb6cc0800000000000000
+      internalID: -3716669165259187754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_133
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 734
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ca6e7e04e3fd7420800000000000000
+      internalID: 2629525918275496643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_134
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 748
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7005889d6bd0d700800000000000000
+      internalID: 563191217178083453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_135
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 735
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d037c959e0663d290800000000000000
+      internalID: -7866831911260490995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_136
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 748
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f841ee86e060e70e0800000000000000
+      internalID: -2270370503188409201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_137
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 735
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abf5ddd8153e77900800000000000000
+      internalID: 682263807981871034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_138
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 735
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a3a220c5242026a0800000000000000
+      internalID: -6476136519602887769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_139
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 748
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7a4293b05e75f850800000000000000
+      internalID: 6410168529706961533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_140
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 748
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69ee1d9df7cf72c60800000000000000
+      internalID: 7793475306233392790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_141
+      rect:
+        serializedVersion: 2
+        x: 534
+        y: 735
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cbbb0c4eb31ec080800000000000000
+      internalID: -9165366483611829306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_142
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 655
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19961dacb4e112b60800000000000000
+      internalID: 7719484547163842961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_143
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 652
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd289e14dd42e6860800000000000000
+      internalID: 7524992560094872283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_144
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 649
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbc34089d135186b0800000000000000
+      internalID: -5295860300241421123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_145
+      rect:
+        serializedVersion: 2
+        x: 647
+        y: 649
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b31e94f94e540190800000000000000
+      internalID: -7997163366573534287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_146
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 652
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f33f98de7470863b0800000000000000
+      internalID: -5519153337833229505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_147
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 655
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54002530735b89530800000000000000
+      internalID: 3862035928353734725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_148
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 634
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b566518d9485ada0800000000000000
+      internalID: -5934191121976105550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_149
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 648
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3a6e1bcb21000790800000000000000
+      internalID: -7566046086379443651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_150
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 648
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd55b4d7790573e00800000000000000
+      internalID: 1024376051822450139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_151
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 645
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f5b46a9324a19de0800000000000000
+      internalID: -1328099942276483591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_152
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 645
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0cde4b9c7b8a0130800000000000000
+      internalID: 3533790224923417612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_153
+      rect:
+        serializedVersion: 2
+        x: 628
+        y: 648
+        width: 19
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1cd6da5ef9c71d50800000000000000
+      internalID: 6708052264274549791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_154
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 634
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a2bda2e77ada2280800000000000000
+      internalID: -9067194691318074720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_155
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 629
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dfdecf24aa685b50800000000000000
+      internalID: 6582128108811247568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_156
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 619
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3840f4c7dcae386e0800000000000000
+      internalID: -1836366054762281853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_157
+      rect:
+        serializedVersion: 2
+        x: 388
+        y: 609
+        width: 11
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bd8cc3adfaab0a40800000000000000
+      internalID: 5335546189902024112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_158
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 632
+        width: 41
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae179965661931270800000000000000
+      internalID: 8220073613606875626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_159
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 632
+        width: 14
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f79a6b8cc615e130800000000000000
+      internalID: 3595304945293367288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_160
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 632
+        width: 27
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc94c1735da7edf50800000000000000
+      internalID: 6908093934604143052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_161
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 610
+        width: 11
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fa404480a512a290800000000000000
+      internalID: -7880712618787190028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_162
+      rect:
+        serializedVersion: 2
+        x: 631
+        y: 634
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f48cf5bf7049b960800000000000000
+      internalID: 7618191161932154104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_163
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 619
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa8141f95ce861000800000000000000
+      internalID: 6349428916230319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_164
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 624
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8ab72ce897a2df70800000000000000
+      internalID: 9210608463164979855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_165
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 629
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35892b7ae6c54c840800000000000000
+      internalID: 5243417496495757395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_166
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 614
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ae21dae269fe0f20800000000000000
+      internalID: 3390921772698250914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_167
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 595
+        width: 14
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee8254554c9228620800000000000000
+      internalID: 2774826243634571502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_168
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 594
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf71f8bd9b43cdab0800000000000000
+      internalID: -4982049114921428997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_169
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 594
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aa833d9968a189d0800000000000000
+      internalID: -2773750723921081693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_170
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 595
+        width: 14
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cea4aec28e2ae9650800000000000000
+      internalID: 6241605251651750636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_171
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 594
+        width: 14
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 714a75eb5c4ebcab0800000000000000
+      internalID: -4986640624429587433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_172
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 594
+        width: 15
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cea9f39a604430280800000000000000
+      internalID: -9078337628448777492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_173
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 614
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00019de397d877250800000000000000
+      internalID: 5942373785223630848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_174
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 516
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 291c6116fd6816ee0800000000000000
+      internalID: -1269585325977058926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_175
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 512
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ff60fbfe38d89160800000000000000
+      internalID: 7032608583165439985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_176
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 508
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52ee55fd8cc784840800000000000000
+      internalID: 5208550171236232741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_177
+      rect:
+        serializedVersion: 2
+        x: 667
+        y: 512
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45a21d550eebfbbf0800000000000000
+      internalID: -306316378916181420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_178
+      rect:
+        serializedVersion: 2
+        x: 678
+        y: 516
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1750beead68eff330800000000000000
+      internalID: 3746968972779259249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_179
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 493
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 770e4fca1b06db280800000000000000
+      internalID: -9025951761953398665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_180
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 506
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 885b527b01d6027a0800000000000000
+      internalID: -6403998751561239160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_181
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 506
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0387e5403feaa5c0800000000000000
+      internalID: -4203284311586667766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_182
+      rect:
+        serializedVersion: 2
+        x: 380
+        y: 503
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49344120677a880d0800000000000000
+      internalID: -3420299791705029740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_183
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 503
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 616a7bb957f75fe70800000000000000
+      internalID: 9148358361173435926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_184
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 506
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07b79361eacbc11c0800000000000000
+      internalID: -4531539669158364304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_185
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 506
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6ce5a573352dc730800000000000000
+      internalID: 4020910945259089002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_186
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 508
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0923882f4b7bdc860800000000000000
+      internalID: 7551894137961198224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_187
+      rect:
+        serializedVersion: 2
+        x: 678
+        y: 493
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 809fa66c002bb7d50800000000000000
+      internalID: 6736173384061352200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_188
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 488
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1c1513514128f410800000000000000
+      internalID: 1510994239433284638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_189
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 483
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 961a40266bd232630800000000000000
+      internalID: 3901011963584749929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_190
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 477
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ffa5436a11c25d20800000000000000
+      internalID: 3265884998875852785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_191
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 472
+        width: 11
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d08422cacb65d870800000000000000
+      internalID: 8706983973175460054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_192
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 467
+        width: 12
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cc94af3493a99160800000000000000
+      internalID: 7032832150233980103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_193
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 465
+        width: 74
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfb00d5805d2c2d30800000000000000
+      internalID: 4407947959154510845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_194
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 465
+        width: 15
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6399208f33449b80800000000000000
+      internalID: -8389006265872182417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_195
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 467
+        width: 12
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 427f640438144b530800000000000000
+      internalID: 3869790011793012516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_196
+      rect:
+        serializedVersion: 2
+        x: 636
+        y: 472
+        width: 22
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 838c599691de77120800000000000000
+      internalID: 2411656818881579064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_197
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 483
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9847ca536d0f08f60800000000000000
+      internalID: 8034686538043126921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_198
+      rect:
+        serializedVersion: 2
+        x: 667
+        y: 488
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe42944428d327580800000000000000
+      internalID: -8830928289619434257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_199
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 465
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ba9a8675060e0a80800000000000000
+      internalID: -8498848826268149070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_200
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 451
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83fe57d6e45a1de10800000000000000
+      internalID: 2220737847532842808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_201
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 465
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d67655b7c5ead170800000000000000
+      internalID: 8204122317112374993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_202
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 450
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d23cf147c33ea06a0800000000000000
+      internalID: -6482118864860626131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_203
+      rect:
+        serializedVersion: 2
+        x: 493
+        y: 450
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 304f135113c425220800000000000000
+      internalID: 2473122919072527363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_204
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 465
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb6f53bbfec820da0800000000000000
+      internalID: -5980062393928649025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_205
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 451
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9322cad42d1b4fd00800000000000000
+      internalID: 1005624133614838329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_206
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 465
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d44289243f600e2c0800000000000000
+      internalID: -4404512793704258483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_207
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 451
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b998ec2dc5d353c90800000000000000
+      internalID: -7190773761144092261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_208
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 451
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91538cbfd72bd0390800000000000000
+      internalID: -7850422321272048359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_209
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 370
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2194d4d0c5b7a6d80800000000000000
+      internalID: -8256651331540006638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_210
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 364
+        width: 20
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b20a6c3ab6bf86d0800000000000000
+      internalID: -2985967116929596746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_211
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 363
+        width: 39
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccb18d685521ff4e0800000000000000
+      internalID: -1945816355456934964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_212
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 370
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70d1309054d1a7db0800000000000000
+      internalID: -4793486671041323769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_213
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 327
+        width: 11
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8db520c5882f23c20800000000000000
+      internalID: 3184874553977494488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_214
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 363
+        width: 20
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83f5224db68761bc0800000000000000
+      internalID: -3812727630006689992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_215
+      rect:
+        serializedVersion: 2
+        x: 686
+        y: 327
+        width: 11
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e35a930addbfbb500800000000000000
+      internalID: 413200720129008958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_216
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 322
+        width: 10
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c166527d60991d480800000000000000
+      internalID: -8876145135912131044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_217
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 304
+        width: 74
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23fe15b5410b50c80800000000000000
+      internalID: -8357079932038156494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_218
+      rect:
+        serializedVersion: 2
+        x: 604
+        y: 304
+        width: 55
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c0d51fd07af54b60800000000000000
+      internalID: 7729859698137354435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_219
+      rect:
+        serializedVersion: 2
+        x: 658
+        y: 313
+        width: 20
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa59a95ec22daced0800000000000000
+      internalID: -2392869161721490001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CuuTangThap3D_Glow_220
+      rect:
+        serializedVersion: 2
+        x: 677
+        y: 322
+        width: 10
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47a80c718c330e2b0800000000000000
+      internalID: -5557385005690221964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      CuuTangThap3D_Glow_0: 7443886490172924783
+      CuuTangThap3D_Glow_1: -7561179998220362927
+      CuuTangThap3D_Glow_10: 8236211950883879068
+      CuuTangThap3D_Glow_100: 2219867016347631632
+      CuuTangThap3D_Glow_101: 4536105219429692146
+      CuuTangThap3D_Glow_102: -3669092657625776287
+      CuuTangThap3D_Glow_103: 3176127703737637095
+      CuuTangThap3D_Glow_104: -7881102371879399609
+      CuuTangThap3D_Glow_105: -4426211289649139287
+      CuuTangThap3D_Glow_106: 6728871742737703171
+      CuuTangThap3D_Glow_107: 2807532507385732773
+      CuuTangThap3D_Glow_108: 9068291906224246434
+      CuuTangThap3D_Glow_109: -4032028799313086587
+      CuuTangThap3D_Glow_11: -7727643375688255467
+      CuuTangThap3D_Glow_110: 1043674050384159951
+      CuuTangThap3D_Glow_111: -4363755720799759319
+      CuuTangThap3D_Glow_112: -1135039219734003982
+      CuuTangThap3D_Glow_113: -434028411398432139
+      CuuTangThap3D_Glow_114: 6941642102537887266
+      CuuTangThap3D_Glow_115: 6386433683483262701
+      CuuTangThap3D_Glow_116: -781457502025825307
+      CuuTangThap3D_Glow_117: 6875132578169867438
+      CuuTangThap3D_Glow_118: 7466941408038664297
+      CuuTangThap3D_Glow_119: 6324440813241133681
+      CuuTangThap3D_Glow_12: 8039099596363501131
+      CuuTangThap3D_Glow_120: -3262239797121851243
+      CuuTangThap3D_Glow_121: 7466449306015569391
+      CuuTangThap3D_Glow_122: -8187465022314842239
+      CuuTangThap3D_Glow_123: 5863494921082743843
+      CuuTangThap3D_Glow_124: -7474156762383529876
+      CuuTangThap3D_Glow_125: 131903939725719233
+      CuuTangThap3D_Glow_126: -5545972549445393973
+      CuuTangThap3D_Glow_127: 3963899382736649586
+      CuuTangThap3D_Glow_128: -7295483677828561518
+      CuuTangThap3D_Glow_129: 1229890963257155038
+      CuuTangThap3D_Glow_13: 5551997066371512306
+      CuuTangThap3D_Glow_130: 2017310590777356948
+      CuuTangThap3D_Glow_131: -5688577199973980296
+      CuuTangThap3D_Glow_132: -3716669165259187754
+      CuuTangThap3D_Glow_133: 2629525918275496643
+      CuuTangThap3D_Glow_134: 563191217178083453
+      CuuTangThap3D_Glow_135: -7866831911260490995
+      CuuTangThap3D_Glow_136: -2270370503188409201
+      CuuTangThap3D_Glow_137: 682263807981871034
+      CuuTangThap3D_Glow_138: -6476136519602887769
+      CuuTangThap3D_Glow_139: 6410168529706961533
+      CuuTangThap3D_Glow_14: -2383017838556397393
+      CuuTangThap3D_Glow_140: 7793475306233392790
+      CuuTangThap3D_Glow_141: -9165366483611829306
+      CuuTangThap3D_Glow_142: 7719484547163842961
+      CuuTangThap3D_Glow_143: 7524992560094872283
+      CuuTangThap3D_Glow_144: -5295860300241421123
+      CuuTangThap3D_Glow_145: -7997163366573534287
+      CuuTangThap3D_Glow_146: -5519153337833229505
+      CuuTangThap3D_Glow_147: 3862035928353734725
+      CuuTangThap3D_Glow_148: -5934191121976105550
+      CuuTangThap3D_Glow_149: -7566046086379443651
+      CuuTangThap3D_Glow_15: -8873570520653021591
+      CuuTangThap3D_Glow_150: 1024376051822450139
+      CuuTangThap3D_Glow_151: -1328099942276483591
+      CuuTangThap3D_Glow_152: 3533790224923417612
+      CuuTangThap3D_Glow_153: 6708052264274549791
+      CuuTangThap3D_Glow_154: -9067194691318074720
+      CuuTangThap3D_Glow_155: 6582128108811247568
+      CuuTangThap3D_Glow_156: -1836366054762281853
+      CuuTangThap3D_Glow_157: 5335546189902024112
+      CuuTangThap3D_Glow_158: 8220073613606875626
+      CuuTangThap3D_Glow_159: 3595304945293367288
+      CuuTangThap3D_Glow_16: -3348680659753569994
+      CuuTangThap3D_Glow_160: 6908093934604143052
+      CuuTangThap3D_Glow_161: -7880712618787190028
+      CuuTangThap3D_Glow_162: 7618191161932154104
+      CuuTangThap3D_Glow_163: 6349428916230319
+      CuuTangThap3D_Glow_164: 9210608463164979855
+      CuuTangThap3D_Glow_165: 5243417496495757395
+      CuuTangThap3D_Glow_166: 3390921772698250914
+      CuuTangThap3D_Glow_167: 2774826243634571502
+      CuuTangThap3D_Glow_168: -4982049114921428997
+      CuuTangThap3D_Glow_169: -2773750723921081693
+      CuuTangThap3D_Glow_17: -7964130825080992386
+      CuuTangThap3D_Glow_170: 6241605251651750636
+      CuuTangThap3D_Glow_171: -4986640624429587433
+      CuuTangThap3D_Glow_172: -9078337628448777492
+      CuuTangThap3D_Glow_173: 5942373785223630848
+      CuuTangThap3D_Glow_174: -1269585325977058926
+      CuuTangThap3D_Glow_175: 7032608583165439985
+      CuuTangThap3D_Glow_176: 5208550171236232741
+      CuuTangThap3D_Glow_177: -306316378916181420
+      CuuTangThap3D_Glow_178: 3746968972779259249
+      CuuTangThap3D_Glow_179: -9025951761953398665
+      CuuTangThap3D_Glow_18: -5682457912088588309
+      CuuTangThap3D_Glow_180: -6403998751561239160
+      CuuTangThap3D_Glow_181: -4203284311586667766
+      CuuTangThap3D_Glow_182: -3420299791705029740
+      CuuTangThap3D_Glow_183: 9148358361173435926
+      CuuTangThap3D_Glow_184: -4531539669158364304
+      CuuTangThap3D_Glow_185: 4020910945259089002
+      CuuTangThap3D_Glow_186: 7551894137961198224
+      CuuTangThap3D_Glow_187: 6736173384061352200
+      CuuTangThap3D_Glow_188: 1510994239433284638
+      CuuTangThap3D_Glow_189: 3901011963584749929
+      CuuTangThap3D_Glow_19: 931554548711436910
+      CuuTangThap3D_Glow_190: 3265884998875852785
+      CuuTangThap3D_Glow_191: 8706983973175460054
+      CuuTangThap3D_Glow_192: 7032832150233980103
+      CuuTangThap3D_Glow_193: 4407947959154510845
+      CuuTangThap3D_Glow_194: -8389006265872182417
+      CuuTangThap3D_Glow_195: 3869790011793012516
+      CuuTangThap3D_Glow_196: 2411656818881579064
+      CuuTangThap3D_Glow_197: 8034686538043126921
+      CuuTangThap3D_Glow_198: -8830928289619434257
+      CuuTangThap3D_Glow_199: -8498848826268149070
+      CuuTangThap3D_Glow_2: -2127174979965685594
+      CuuTangThap3D_Glow_20: -6155518146744938919
+      CuuTangThap3D_Glow_200: 2220737847532842808
+      CuuTangThap3D_Glow_201: 8204122317112374993
+      CuuTangThap3D_Glow_202: -6482118864860626131
+      CuuTangThap3D_Glow_203: 2473122919072527363
+      CuuTangThap3D_Glow_204: -5980062393928649025
+      CuuTangThap3D_Glow_205: 1005624133614838329
+      CuuTangThap3D_Glow_206: -4404512793704258483
+      CuuTangThap3D_Glow_207: -7190773761144092261
+      CuuTangThap3D_Glow_208: -7850422321272048359
+      CuuTangThap3D_Glow_209: -8256651331540006638
+      CuuTangThap3D_Glow_21: -597283895249024662
+      CuuTangThap3D_Glow_210: -2985967116929596746
+      CuuTangThap3D_Glow_211: -1945816355456934964
+      CuuTangThap3D_Glow_212: -4793486671041323769
+      CuuTangThap3D_Glow_213: 3184874553977494488
+      CuuTangThap3D_Glow_214: -3812727630006689992
+      CuuTangThap3D_Glow_215: 413200720129008958
+      CuuTangThap3D_Glow_216: -8876145135912131044
+      CuuTangThap3D_Glow_217: -8357079932038156494
+      CuuTangThap3D_Glow_218: 7729859698137354435
+      CuuTangThap3D_Glow_219: -2392869161721490001
+      CuuTangThap3D_Glow_22: -2549570065062263384
+      CuuTangThap3D_Glow_220: -5557385005690221964
+      CuuTangThap3D_Glow_23: 8911606617970056730
+      CuuTangThap3D_Glow_24: 494130305009408947
+      CuuTangThap3D_Glow_25: -8695854743402659216
+      CuuTangThap3D_Glow_26: 5395552125981803612
+      CuuTangThap3D_Glow_27: 2666351496442725857
+      CuuTangThap3D_Glow_28: 8842125951514999642
+      CuuTangThap3D_Glow_29: 2920675955014990640
+      CuuTangThap3D_Glow_3: -8249393325727265850
+      CuuTangThap3D_Glow_30: -4585390033633012153
+      CuuTangThap3D_Glow_31: -8111496635161465512
+      CuuTangThap3D_Glow_32: -4354547334901007713
+      CuuTangThap3D_Glow_33: 8838920794262998669
+      CuuTangThap3D_Glow_34: -1894113399711202586
+      CuuTangThap3D_Glow_35: 6341603463916101261
+      CuuTangThap3D_Glow_36: 7479404902039538800
+      CuuTangThap3D_Glow_37: 1818343204662672199
+      CuuTangThap3D_Glow_38: 8319574560935306301
+      CuuTangThap3D_Glow_39: -2531745932821152777
+      CuuTangThap3D_Glow_4: 1448489607176104814
+      CuuTangThap3D_Glow_40: -3878503195608956162
+      CuuTangThap3D_Glow_41: -3005109245132922254
+      CuuTangThap3D_Glow_42: 3649025370106640174
+      CuuTangThap3D_Glow_43: -5575700580054381725
+      CuuTangThap3D_Glow_44: -6793262303401024579
+      CuuTangThap3D_Glow_45: 3692894205747070298
+      CuuTangThap3D_Glow_46: 749850605677272697
+      CuuTangThap3D_Glow_47: 7790506759074064117
+      CuuTangThap3D_Glow_48: -8092334076118652883
+      CuuTangThap3D_Glow_49: 3648978078361414080
+      CuuTangThap3D_Glow_5: 5302373584043164612
+      CuuTangThap3D_Glow_50: 7981923144994744747
+      CuuTangThap3D_Glow_51: 7243732744172689600
+      CuuTangThap3D_Glow_52: -7266253970260978469
+      CuuTangThap3D_Glow_53: 2308669642075375961
+      CuuTangThap3D_Glow_54: 7122862563676212406
+      CuuTangThap3D_Glow_55: 3349297938911598209
+      CuuTangThap3D_Glow_56: -7930288728040190070
+      CuuTangThap3D_Glow_57: 7353745775467352365
+      CuuTangThap3D_Glow_58: 4407672082421420276
+      CuuTangThap3D_Glow_59: -1307645399527026382
+      CuuTangThap3D_Glow_6: 4678269280366112975
+      CuuTangThap3D_Glow_60: -2655831536721243686
+      CuuTangThap3D_Glow_61: -8428515480824488961
+      CuuTangThap3D_Glow_62: -3183642168547924352
+      CuuTangThap3D_Glow_63: 5929419117664527603
+      CuuTangThap3D_Glow_64: -8860013540705441323
+      CuuTangThap3D_Glow_65: -3196919764532813329
+      CuuTangThap3D_Glow_66: -545335448274247075
+      CuuTangThap3D_Glow_67: -5841380063433623371
+      CuuTangThap3D_Glow_68: -5194954096246448051
+      CuuTangThap3D_Glow_69: 1495259316559091400
+      CuuTangThap3D_Glow_7: -1910144480477279834
+      CuuTangThap3D_Glow_70: -9143980077235327409
+      CuuTangThap3D_Glow_71: 5944686022062263457
+      CuuTangThap3D_Glow_72: 5291949765824332229
+      CuuTangThap3D_Glow_73: -4228192977728006363
+      CuuTangThap3D_Glow_74: -3665433830067919046
+      CuuTangThap3D_Glow_75: 1972716847641249444
+      CuuTangThap3D_Glow_76: 6660222397732030219
+      CuuTangThap3D_Glow_77: 1381536416064700737
+      CuuTangThap3D_Glow_78: -7151071628502349422
+      CuuTangThap3D_Glow_79: 445150490295383926
+      CuuTangThap3D_Glow_8: -4323953152843717685
+      CuuTangThap3D_Glow_80: 3847242147334512970
+      CuuTangThap3D_Glow_81: 515397155498579751
+      CuuTangThap3D_Glow_82: 6829608717290812280
+      CuuTangThap3D_Glow_83: 8732060879205443731
+      CuuTangThap3D_Glow_84: 3164410348519237842
+      CuuTangThap3D_Glow_85: 524126823761354246
+      CuuTangThap3D_Glow_86: 1954893112030353364
+      CuuTangThap3D_Glow_87: 4210208184552967839
+      CuuTangThap3D_Glow_88: 8211292102707963466
+      CuuTangThap3D_Glow_89: 4418568176631283985
+      CuuTangThap3D_Glow_9: -6190200877771325271
+      CuuTangThap3D_Glow_90: 8660374714367016638
+      CuuTangThap3D_Glow_91: 2676308025872419680
+      CuuTangThap3D_Glow_92: -3731972555138811201
+      CuuTangThap3D_Glow_93: 3577826786437351824
+      CuuTangThap3D_Glow_94: -4949014135865502402
+      CuuTangThap3D_Glow_95: -1271816884841752764
+      CuuTangThap3D_Glow_96: 2898965566456623701
+      CuuTangThap3D_Glow_97: 803379613454100240
+      CuuTangThap3D_Glow_98: -640742996151735259
+      CuuTangThap3D_Glow_99: 1904670559373447497
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -16,8 +16,16 @@ namespace PhamNhanVanDao.World
         private InputAction toggleMap;
         private bool restorePlayerControls;
 
+        /// <summary>The corner minimap panel (hidden while the full map is open).</summary>
+        public GameObject Minimap => minimap;
+
         private void Awake()
         {
+            // text snapped to whole screen pixels stays sharp at any window size
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas != null)
+                canvas.pixelPerfect = true;
+
             toggleMap = new InputAction("Toggle map", InputActionType.Button, "<Keyboard>/m");
             toggleMap.performed += OnToggleMap;
         }
