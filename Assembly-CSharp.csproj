@@ -69,11 +69,23 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
     <Compile Include="Assets\Scripts\World\SectMapDisplay.cs" />
+    <Compile Include="Assets\Scripts\World\OccluderFade.cs" />
+    <Compile Include="Assets\Scripts\World\DayNightCycle.cs" />
+    <Compile Include="Assets\Scripts\World\BridgeArch.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
+    <Compile Include="Assets\Scripts\World\FortressProjection.cs" />
     <Compile Include="Assets\Scripts\World\FollowCamera2D.cs" />
+    <Compile Include="Assets\Scripts\World\SceneryArtSource.cs" />
+    <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\World\SectDistrictDisplay.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerSpriteAnimation.cs" />
+    <Compile Include="Assets\Scripts\World\OcclusionTarget.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Resources\Fortress\FortressGroundShadow.shader" />
+    <None Include="Assets\Resources\Fortress\FortressMesh.shader" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

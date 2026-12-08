@@ -12,17 +12,23 @@ Nhân vật mẫu dùng bộ sprite 16×16 **Ninji** của **Yura Zyuzyukin (One
 
 ## Bản đồ Thanh Huyền Tông
 
-Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Bản đồ ngoài trời rộng **126 × 96 ô**. Bạn xuất hiện ở cổng phía nam. Đi thẳng lên chính điện, rẽ trái sang sân luyện võ hoặc rẽ phải sang tàng kinh các. Camera theo nhân vật khi di chuyển.
+Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Camera nhìn từ phía đông nam, nghiêng khoảng 31° để thấy mái, mặt tiền và bậc thang. Nhân vật xuất hiện ở phía nam thành trì. Dùng **WASD** hoặc phím mũi tên để đi qua ba vòng Tạp Dịch, Ngoại Môn và Nội Môn. Đường chính dẫn tới Sân Triệu Tập và bậc thang lên hiên Sảnh Chính.
 
-Minimap ở góc trên bên phải đánh dấu vị trí của bạn. Bấm **M** để xem toàn bộ tông môn và bấm **M** lần nữa để tiếp tục di chuyển.
+Minimap ở góc trên bên phải hiển thị tên khu và vị trí của bạn. Bấm **M** để mở và đóng bản đồ lớn. Bấm **N** để chuyển nhanh giữa ngày và đêm.
 
-Từ sân chính điện, đi theo lối đá bên phải để đến Tháp Cửu Tầng. Chính điện, tàng kinh các, võ đường, nhà phụ và tháp dùng các sprite kiến trúc tạo riêng cho Thanh Huyền Tông.
+Vòng Ngoại Môn có khu nhà ở, khu học tập, sân luyện võ, nhà Luyện Đan, Vạn Khí Các và nhà Trưởng Lão Ngoại Môn. Vòng Nội Môn có Sân Triệu Tập, khu ở Nội Môn, khu Trưởng Lão, sân nhà Chân Truyền và Tháp Cửu Tầng cạnh hồ.
 
-Vườn linh dược nằm phía tây. Ba cầu gỗ bắc qua suối phía đông dẫn đến phố trà và hồ linh tuyền. Phía bắc có vườn hoa và đài phun nước.
+Cư xá Ngoại Môn nằm ở cánh tây bắc với nhà tập thể, nhà sinh hoạt và hành lang mái lam. Viện Nội Môn nằm ở cánh đông nam với cổng riêng, nhà mái kép, hành lang mái ngọc và vườn sen. Tường Nội Môn và Sân Triệu Tập nằm giữa hai cụm.
 
-Bản đồ lớn (phím **M**) đánh dấu sáu khu. Cổng Tông Môn ở phía nam, Ngoại Môn ở sân võ phía tây, Nội Môn quanh chính điện, Khu Nhà Ở ở tây bắc, Vạn Khí Các ở đông bắc và Phòng Luyện Đan ở bên trái chính điện. Mỗi khu có biển tên ở lối vào. Có thể đi từ sân đá vào Phòng Luyện Đan để xem lò đan và các kệ dược liệu. Tiêu đề minimap đổi theo khu đang đứng.
+Khi bấm **Play**, scene nạp các mesh từ `Assets/Resources/Fortress/ThanhTriBaVong.fbx` và bóng ngày xuất từ các mesh Blender. Texture `AncientStone.png` dùng cho đường lát đá, tường gạch, viền hồi văn và hoa sen trên Sân Triệu Tập. Minimap và bản đồ lớn lấy ảnh tổng quan từ mô hình Blender. Va chạm 2D của tường, cổng và bậc thang nằm dưới đối tượng **Thành trì • va chạm và bậc thang** trong Hierarchy.
 
-Bố cục Thanh Huyền Tông được ghép trong Unity từ bộ gạch **Ninja Adventure** của **Pixel-boy / Sparklin Labs**, theo giấy phép [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Nguồn bộ gạch](https://github.com/sparklinlabs/superpowers-asset-packs/tree/master/ninja-adventure/background-elements)
+Mở `Tools/Blender/ThanhTriBaVong.blend` để chỉnh các khối 3D. Thành trì dùng lại Chính Điện, cổng, nhà đệ tử, thư các, võ đường, Vạn Khí Các, lò đan, thạch sư và cây tùng trong bộ Blender của Khánh. Mô hình tháp của Khánh được dựng lại với sáu mặt và chín tầng. Sân Triệu Tập, bậc thang rộng và bố cục ba vòng được dựng riêng cho map này.
+
+Chi tiết của mặt cỏ dùng ảnh quét **Leafy Grass** của Charlotte Baglioni, giấy phép CC0. [Nguồn Leafy Grass trên Poly Haven](https://polyhaven.com/a/leafy_grass)
+
+**Chinese Teahouse** và **Stilt House** của Vinish.dev được dùng ở Ngoại Môn và Nội Môn theo giấy phép CC BY 4.0. Hai model đã được chỉnh tỷ lệ và đặt vào sân. Tệp GLB gốc nằm trong `Tools/Blender/References`, còn Unity dùng các mesh trong FBX và bộ texture màu đã gộp. [Nguồn model của Vinish.dev](https://vinish.dev/free-3d-models/chinese-buildings) · [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+Script `Tools/Blender/fortress.py` tái tạo bố cục từ va chạm Unity, ráp bộ mô hình trong `sect_assets.py` và `cuu_tang_thap.py`, rồi xuất FBX, ảnh tổng quan và mặt nạ bóng. Khi xuất thủ công, giữ các điểm mốc **Axis Origin**, **Axis East**, **Axis North**, **Axis Up** và lớp màu **SectColor** để Unity căn mô hình và đọc màu.
 
 ## Phạm vi
 

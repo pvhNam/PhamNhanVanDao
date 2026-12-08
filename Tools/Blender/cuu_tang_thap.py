@@ -3,6 +3,8 @@
 Run headless:
   blender -b --factory-startup -P Tools/Blender/cuu_tang_thap.py -- <out_dir> [preview|final]
 
+Append --geometry-only --hexagonal to save the six-sided Blender model for the fortress map.
+
 Writes into <out_dir>:
   CuuTangThap3D_Color.png   lit colour sprite (transparent background)
   CuuTangThap3D_Normal.png  camera-space normal map for URP 2D lights
@@ -27,6 +29,8 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else "tower_out")
 FINAL = (argv[1] if len(argv) > 1 else "preview") == "final"
+GEOMETRY_ONLY = "--geometry-only" in argv
+SIDES = 6 if "--hexagonal" in argv else 8
 os.makedirs(OUT, exist_ok=True)
 
 PPU = 128 if FINAL else 40            # sprite pixels per game unit (1 unit = 1 tile)
@@ -361,7 +365,7 @@ M = {
 # ---------------------------------------------------------------- geometry
 TOWER = []
 FACE0 = -math.pi / 2          # first face points south (-Y), towards the camera
-SEG = math.pi / 4
+SEG = math.tau / SIDES
 
 
 def add_mesh(name, verts, faces, mat, smooth=False, uvs=None):
@@ -397,11 +401,11 @@ def oct_point(apothem, k, z):
 
 
 def prism(name, apothem, z0, z1, mat, top=True):
-    verts = [oct_point(apothem, k, z0) for k in range(8)] + [oct_point(apothem, k, z1) for k in range(8)]
-    faces = [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)]
-    faces.append(tuple(range(7, -1, -1)))
+    verts = [oct_point(apothem, k, z) for z in (z0, z1) for k in range(SIDES)]
+    faces = [(k, (k + 1) % SIDES, SIDES + (k + 1) % SIDES, SIDES + k) for k in range(SIDES)]
+    faces.append(tuple(range(SIDES - 1, -1, -1)))
     if top:
-        faces.append(tuple(range(8, 16)))
+        faces.append(tuple(range(SIDES, 2 * SIDES)))
     return add_mesh(name, verts, faces, mat)
 
 
@@ -478,7 +482,7 @@ def tube(name, points, radius, mat, cyclic=False):
 def roof(name, a_in, z_in, a_out, z_eave, lift, flare, steep=2.0):
     """Octagonal roof skirt with a concave slope and upturned corners."""
     per_side, rings = 18, 12
-    n = 8 * per_side
+    n = SIDES * per_side
 
     def surface(phi, u):
         d = (phi - FACE0 + SEG / 2) % SEG - SEG / 2
@@ -511,7 +515,7 @@ def roof(name, a_in, z_in, a_out, z_eave, lift, flare, steep=2.0):
     edge = [surface(FACE0 + TAU * i / n, 1.0) for i in range(n)]
     tube(name + " fascia", [(x, y, z - 0.07) for x, y, z in edge], 0.045, M["lacquer"], cyclic=True)
     tips = []
-    for k in range(8):
+    for k in range(SIDES):
         phi = corner_angle(k)
         pts = [surface(phi, t / 10) for t in range(11)]
         pts = [(x, y, z + 0.045) for x, y, z in pts]
@@ -529,7 +533,7 @@ def roof(name, a_in, z_in, a_out, z_eave, lift, flare, steep=2.0):
 
 
 def brackets(name, apothem, z, per_side, depth=0.12):
-    for k in range(8):
+    for k in range(SIDES):
         a = face_angle(k)
         nx, ny = math.cos(a), math.sin(a)
         tx, ty = -ny, nx
@@ -545,7 +549,7 @@ def railing(name, apothem, z, height, mat_post, mat_rail, per_side=3, gap_front=
     """Posts and two rails around an octagon; optional opening on the front face."""
     side = 2 * apothem * math.tan(SEG / 2)
     rails = []
-    for k in range(8):
+    for k in range(SIDES):
         a = face_angle(k)
         nx, ny = math.cos(a), math.sin(a)
         tx, ty = -ny, nx
@@ -600,13 +604,13 @@ for i in range(TIERS):
     prism(f"storey {i} sill", a + 0.02, z0, z0 + 0.08, M["lacquer"], top=False)
     prism(f"storey {i} beam", a + 0.03, z1 - 0.12, z1, M["lacquer"], top=False)
     prism(f"storey {i} trim", a + 0.035, z1 - 0.15, z1 - 0.12, M["gold"], top=False)
-    for k in range(8):
+    for k in range(SIDES):
         cx, cy, _ = oct_point(a, k, 0)
         cylinder(f"storey {i} column {k}", (cx, cy), 0.07 if i else 0.09, z0, z1 - 0.1, M["lacquer"])
         if i == 0:
             cylinder(f"column base {k}", (cx, cy), 0.13, z0, z0 + 0.1, M["stone_light"])
     win_h = h * (0.42 if i == 0 else 0.52)
-    for k in range(8):
+    for k in range(SIDES):
         if i == 0 and k == 0:
             # front door: closed lacquered double door with gold studs and rings
             face_panel("door frame", a - 0.04, 0, z0 + 0.58, 0.86, 1.12, M["wood_dark"], out=0.004, uv=False)
@@ -625,7 +629,7 @@ for i in range(TIERS):
                 tube(f"door ring {sgn}", ring, 0.007, M["gold"], cyclic=True)
                 sphere(f"door ring boss {sgn}", (sgn * 0.035, yf, z0 + 0.555), 0.026, M["gold"], squash=0.6, rings=5, segs=10)
             continue
-        if i == 0 and k in (2, 6):
+        if i == 0 and k in (2, SIDES - 2):
             face_panel(f"roundel {k}", a - 0.04, k, z0 + 0.62, 0.42, 0.42, M["window"], out=0.006)
             continue
         width = side * (0.42 if i == 0 else 0.5)
@@ -647,7 +651,7 @@ for i in range(TIERS):
     if i == 0:
         for sgn in (-1, 1):
             # hanging lanterns at the front corners of the first storey
-            cx, cy, _ = oct_point(a + overhang * 0.55, 0 if sgn > 0 else 7, 0)
+            cx, cy, _ = oct_point(a + overhang * 0.55, 0 if sgn > 0 else SIDES - 1, 0)
             tube(f"lantern cord {sgn}", [(cx, cy, z1 + 0.05), (cx, cy, z1 - 0.18)], 0.01, M["gold"])
             sphere(f"lantern {sgn}", (cx, cy, z1 - 0.34), 0.13, M["lantern"], squash=1.25)
             cylinder(f"lantern cap {sgn}", (cx, cy), 0.08, z1 - 0.2, z1 - 0.16, M["gold"])
@@ -665,6 +669,12 @@ sphere("spire pearl", (0, 0, top + 1.42), 0.12, M["jade"])
 sphere("spire tip", (0, 0, top + 1.62), 0.06, M["gold"], squash=1.6)
 TOWER_TOP = top + 1.7
 print("tower height", round(TOWER_TOP, 2))
+if GEOMETRY_ONLY:
+    scene["tower_sides"] = SIDES
+    scene["tower_storeys"] = TIERS
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "CuuTangThapGeometry.blend"))
+    sys.exit(0)
 
 # ---------------------------------------------------------------- ground, light, camera
 gme = bpy.data.meshes.new("ground")

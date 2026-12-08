@@ -1045,4 +1045,5 @@ def main():
         K.finish(name, os.path.join(out_root, name), extra, TILES.get(name))
 
 
-main()
+if __name__ == "__main__":
+    main()
