@@ -12,23 +12,37 @@ Nhân vật mẫu dùng bộ sprite 16×16 **Ninji** của **Yura Zyuzyukin (One
 
 ## Bản đồ Thanh Huyền Tông
 
-Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Camera nhìn từ phía đông nam, nghiêng khoảng 31° để thấy mái, mặt tiền và bậc thang. Nhân vật xuất hiện ở phía nam thành trì. Dùng **WASD** hoặc phím mũi tên để đi qua ba vòng Tạp Dịch, Ngoại Môn và Nội Môn. Đường chính dẫn tới Sân Triệu Tập và bậc thang lên hiên Sảnh Chính.
+Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Tông môn dựng theo tầng núi: dưới cùng là cổng và khu Tạp Dịch lao động (nhà tranh, ruộng, cối nước, chuồng trại), rồi tới vòng tường Ngoại Môn (hai khu ở, sân luyện võ, khu học tập với tháp nước giữa hồ), tầng Nội Môn (khu ở, sân luyện võ, Đình Khí Cụ có guồng nước, Tàng Thư Các, khu Trưởng Lão) và trên cùng là Sân Triệu Tập, Nhà Luyện Đan, Sảnh Chính Thánh Điện. Hai đồi bên là Khu Chân Truyền (tây) và Tháp Truyền Thừa (đông), nối với Sân Triệu Tập bằng cầu bậc. Thác, suối, cầu vòm và núi rừng bao quanh.
 
-Minimap ở góc trên bên phải hiển thị tên khu và vị trí của bạn. Bấm **M** để mở và đóng bản đồ lớn. Bấm **N** để chuyển nhanh giữa ngày và đêm.
+Dùng **WASD** hoặc phím mũi tên để đi, giữ **Shift** để chạy khinh công. Lăn chuột hoặc bấm **+ / −** để kéo camera gần hay xa. Minimap ở góc trên bên phải hiện tên khu và vị trí của bạn. Bấm **M** để mở bản đồ lớn, rồi bấm vào một truyền tống trận hoặc phím số 1–6 để dịch chuyển. Bấm **N** để chuyển nhanh giữa ngày và đêm.
 
-Vòng Ngoại Môn có khu nhà ở, khu học tập, sân luyện võ, nhà Luyện Đan, Vạn Khí Các và nhà Trưởng Lão Ngoại Môn. Vòng Nội Môn có Sân Triệu Tập, khu ở Nội Môn, khu Trưởng Lão, sân nhà Chân Truyền và Tháp Cửu Tầng cạnh hồ.
+### Cách map được làm
 
-Cư xá Ngoại Môn nằm ở cánh tây bắc với nhà tập thể, nhà sinh hoạt và hành lang mái lam. Viện Nội Môn nằm ở cánh đông nam với cổng riêng, nhà mái kép, hành lang mái ngọc và vườn sen. Tường Nội Môn và Sân Triệu Tập nằm giữa hai cụm.
+Cả tông môn là một cảnh Blender dựng bằng script: `Tools/Blender/tong_mon.py` (ráp cảnh và xuất cho Unity), `tong_mon_layout.py` (bố cục: độ cao các tầng, tường, bậc, suối, hồ, nhà, cây, truyền tống trận) và `tong_mon_parts.py` (địa hình, vách đá, cỏ, nước, cầu, nhà tranh, tháp). Nhà cửa và đồ vật lấy từ bộ `sect_assets.py`. Camera Blender trực giao, nhìn về bắc, chúc 30°.
 
-Khi bấm **Play**, scene nạp các mesh từ `Assets/Resources/Fortress/ThanhTriBaVong.fbx` và bóng ngày xuất từ các mesh Blender. Texture `AncientStone.png` dùng cho đường lát đá, tường gạch, viền hồi văn và hoa sen trên Sân Triệu Tập. Minimap và bản đồ lớn lấy ảnh tổng quan từ mô hình Blender. Va chạm 2D của tường, cổng và bậc thang nằm dưới đối tượng **Thành trì • va chạm và bậc thang** trong Hierarchy.
+Cảnh được render thành 20 ô nền trong `Assets/Art/TongMon/Tiles`. Mỗi ô có bốn ảnh: màu (`A_`), độ sâu 16 bit (`D_`), cảnh khi bỏ nhà và cây nhưng giữ bóng (`B_`) và ánh đèn ban đêm (`L_`). Shader `TongMonBackdrop.shader` ghi độ sâu thật của từng điểm ảnh, nên nhà, tường và cây đứng trước nhân vật sẽ che nhân vật đúng chỗ. Quanh nhân vật, vật che mờ đi để thấy người phía sau. Ban đêm, nền tối theo ánh sáng chung và hiện lớp đèn. Mỗi ngọn đèn có thêm đèn 2D để soi nhân vật, và đèn có bloom.
 
-Mở `Tools/Blender/ThanhTriBaVong.blend` để chỉnh các khối 3D. Thành trì dùng lại Chính Điện, cổng, nhà đệ tử, thư các, võ đường, Vạn Khí Các, lò đan, thạch sư và cây tùng trong bộ Blender của Khánh. Mô hình tháp của Khánh được dựng lại với sáu mặt và chín tầng. Sân Triệu Tập, bậc thang rộng và bố cục ba vòng được dựng riêng cho map này.
+Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng bắc). `TongMonView.cs` đặt hình nhân vật lên màn hình ở độ cao mặt đất dưới chân, lấy từ `TongMon_Height.bytes`, nên lên bậc thang hay qua cầu thì nhân vật cao lên theo. Nhân vật cũng tối đi khi đứng trong bóng nhà, bóng cây (`TongMon_Shade.bytes`). Va chạm là các viền đi được do Blender tính sẵn, nằm dưới **Thanh Huyền Tông • va chạm** trong Hierarchy. Bản đồ phím M là ảnh nhìn thẳng từ trên xuống (`TongMon_Map.jpg`).
 
-Chi tiết của mặt cỏ dùng ảnh quét **Leafy Grass** của Charlotte Baglioni, giấy phép CC0. [Nguồn Leafy Grass trên Poly Haven](https://polyhaven.com/a/leafy_grass)
+### Dựng lại sau khi sửa cảnh
 
-**Chinese Teahouse** và **Stilt House** của Vinish.dev được dùng ở Ngoại Môn và Nội Môn theo giấy phép CC BY 4.0. Hai model đã được chỉnh tỷ lệ và đặt vào sân. Tệp GLB gốc nằm trong `Tools/Blender/References`, còn Unity dùng các mesh trong FBX và bộ texture màu đã gộp. [Nguồn model của Vinish.dev](https://vinish.dev/free-3d-models/chinese-buildings) · [Giấy phép CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+1. Sửa bố cục trong `tong_mon_layout.py` hoặc chi tiết trong `tong_mon_parts.py`. Xem nhanh bằng lệnh:
 
-Script `Tools/Blender/fortress.py` tái tạo bố cục từ va chạm Unity, ráp bộ mô hình trong `sect_assets.py` và `cuu_tang_thap.py`, rồi xuất FBX, ảnh tổng quan và mặt nạ bóng. Khi xuất thủ công, giữ các điểm mốc **Axis Origin**, **Axis East**, **Axis North**, **Axis Up** và lớp màu **SectColor** để Unity căn mô hình và đọc màu.
+   `blender -b --factory-startup -P Tools/Blender/tong_mon.py -- preview preview.png 6 16`
+
+2. Xuất dữ liệu (độ cao, va chạm, bản đồ, truyền tống trận, đèn) và ảnh nền. Lệnh `tiles` chạy khoảng một giờ trên RTX 3050:
+
+   `blender -b --factory-startup -P Tools/Blender/tong_mon.py -- data <thư mục>`
+
+   `blender -b --factory-startup -P Tools/Blender/tong_mon.py -- tiles <thư mục> 32`
+
+   Lệnh `data` báo đường đi từ chỗ xuất hiện tới từng truyền tống trận. Nó cũng ghi `_walk.png` (đỏ là chỗ bị chặn) để kiểm tra.
+3. Chép `TongMon.json`, `TongMon_Height.bytes`, `TongMon_Shade.bytes` và `TongMon_Map.jpg` vào `Assets/Art/TongMon/`, rồi chép các ảnh `A_`, `B_`, `D_`, `L_` vào `Assets/Art/TongMon/Tiles/`. Không chép `_walk.png`.
+4. Trong Unity, chọn **Tools → Phàm Nhân Vấn Đạo → Dựng Thanh Huyền Tông 3D**.
+
+Kiến trúc thành trì cũ (mô hình FBX, `FortressProjection`, `SectFortressSetup`, `fortress.py`) được chuyển sang `Logs/LuuTru_ThanhTriCu_20261209`.
+
+Thư mục `Tools/Blender/References` còn giữ ảnh **Leafy Grass** của Charlotte Baglioni (CC0, [Poly Haven](https://polyhaven.com/a/leafy_grass)) và hai model **Chinese Teahouse**, **Stilt House** của Vinish.dev ([nguồn](https://vinish.dev/free-3d-models/chinese-buildings), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Map hiện tại không dùng các tệp này.
 
 ## Phạm vi
 

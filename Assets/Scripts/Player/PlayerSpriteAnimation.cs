@@ -46,7 +46,8 @@ namespace PhamNhanVanDao.Player
                 return;
             }
 
-            float frameTime = 1f / framesPerSecond;
+            // khinh công: the legs move faster too
+            float frameTime = 1f / (framesPerSecond * (player.IsSprinting ? 1.7f : 1f));
             walkTime = (walkTime + Time.deltaTime) % (frameTime * facing.walk.Length);
             int frame = Mathf.Min((int)(walkTime / frameTime), facing.walk.Length - 1);
             spriteRenderer.sprite = facing.walk[frame];

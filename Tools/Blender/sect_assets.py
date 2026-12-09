@@ -442,6 +442,161 @@ def tea_stall():
     footprint_rect(0, 0, (W + 0.3) / 2, (D + 0.3) / 2)
 
 
+# ---------------------------------------------------------------- lotus pond retreats
+
+def bamboo_clump(p, cx, cy, count, h0, h1, seed):
+    """A clump of bamboo culms with long narrow leaves at the top."""
+    rnd = random.Random(seed)
+    culm = K.simple((0.22, 0.36, 0.08), 0.45, coat=0.3, grain=0.2, grain_scale=30, name="BambooCulm")
+    node = K.simple((0.3, 0.38, 0.14), 0.5, name="BambooNode")
+    leaf = K.leaves((0.08, 0.24, 0.04), (0.28, 0.46, 0.1), 0.5, name="BambooLeaf")
+    blobs = []
+    for i in range(count):
+        a = rnd.uniform(0, TAU)
+        r = rnd.uniform(0.0, 0.28)
+        x, y = cx + r * math.cos(a), cy + r * math.sin(a) * 0.7
+        h = rnd.uniform(h0, h1)
+        lean = (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.1, 0.12))
+        top = (x + lean[0], y + lean[1], h)
+        tube(f"{p} culm {i}", [(x, y, 0.0), (x + lean[0] * 0.4, y + lean[1] * 0.4, h * 0.5), top], 0.032, culm, taper=[1.0, 0.8, 0.6])
+        z = 0.35
+        while z < h - 0.3:
+            t = z / h
+            cyl(f"{p} node {i} {z:.2f}", (x + lean[0] * t * t, y + lean[1] * t * t), 0.038, z, z + 0.025, node, n=8)
+            z += rnd.uniform(0.32, 0.4)
+        blobs.append(((top[0], top[1], h - 0.35), (0.38, 0.3, 0.42)))
+        blobs.append(((top[0] - lean[0] * 0.3, top[1], h - 0.95), (0.3, 0.25, 0.3)))
+    leaf_cloud(p + " leaves", blobs, 260 * count, 0.17, 0.035, leaf, seed=seed, droop=0.55, shell=(0.5, 1.0), spread=0.8)
+    grass(p + " grass", (cx, cy, 0), 0.4, 40, 0.22, GRASS(), seed=seed)
+    footprint_circle(cx, cy, 0.32, 8)
+
+
+@asset("Study", 0)
+def study():
+    """Thư Phòng: a scholar's study by the east lotus pond: slate roof, lit lattice windows, a plaque over the door,
+    a veranda with a writing desk and a scroll jar, bamboo at both sides."""
+    W, D, ph = 3.2, 1.9, 0.3
+    PW, PD, cy = W + 0.8, D + 1.2, -0.3          # podium, deeper at the front for the veranda
+    box("study podium", (0, cy, ph / 2), (PW, PD, ph), K.stone_blocks())
+    box("study podium rim", (0, cy, ph - 0.035), (PW + 0.08, PD + 0.08, 0.07), K.STONE_LIGHT())
+    box("study floor", (0, cy, ph + 0.005), (PW - 0.04, PD - 0.04, 0.02), WOOD_FLOOR())
+    steps("study stairs", (0, cy - PD / 2, ph), 1.0, 0.17, ph, 3, K.STONE_LIGHT())
+    for sx in (-1, 1):
+        box(f"study stair cheek {sx}", (sx * 0.57, cy - PD / 2 - 0.255, ph / 2 - 0.02), (0.14, 0.51, ph - 0.04), K.STONE())
+    zt = hall("study", W, D, ph, 1.4, ["window", "door", "window"], sides="window", frieze=BLUE_FRIEZE())
+    slate = ((0.022, 0.025, 0.03), (0.085, 0.09, 0.1))
+    roof("study", W, D, zt, 0.95, slate, over=0.65)
+    # plaque over the door
+    yf = -D / 2
+    box("study plaque frame", (0, yf - 0.07, zt - 0.08), (0.95, 0.03, 0.3), K.GOLD())
+    box("study plaque", (0, yf - 0.085, zt - 0.08), (0.85, 0.03, 0.22), K.simple((0.06, 0.08, 0.1), 0.4, name="Plaque"))
+    for k in range(2):
+        box(f"study plaque glyph {k}", (-0.17 + k * 0.34, yf - 0.105, zt - 0.08), (0.16, 0.01, 0.16), K.GOLD())
+    # veranda: low railing at the front corners, a writing desk and a scroll jar
+    yv = cy - PD / 2 + 0.1
+    for sx in (-1, 1):
+        railing(f"study rail {sx}", [(sx * 0.62, yv), (sx * (PW / 2 - 0.1), yv), (sx * (PW / 2 - 0.1), yf - 0.05)], ph + 0.01, 0.32, 0.05)
+    desk_x, desk_y = -1.05, yf - 0.42
+    box("study desk top", (desk_x, desk_y, ph + 0.33), (0.75, 0.36, 0.04), K.DARK_WOOD())
+    for sx in (-1, 1):
+        box(f"study desk leg {sx}", (desk_x + sx * 0.33, desk_y, ph + 0.16), (0.05, 0.3, 0.32), K.LACQUER())
+    paper = K.simple((0.85, 0.8, 0.66), 0.7, name="RicePaper")
+    box("study desk paper", (desk_x + 0.05, desk_y - 0.02, ph + 0.355), (0.34, 0.22, 0.005), paper)
+    box("study ink stone", (desk_x - 0.24, desk_y + 0.04, ph + 0.37), (0.12, 0.08, 0.03), K.simple((0.04, 0.04, 0.05), 0.3, name="Ink"))
+    cyl("study brush pot", (desk_x + 0.28, desk_y + 0.08), 0.045, ph + 0.35, ph + 0.47, K.celadon(), n=10)
+    for k in range(3):
+        tube(f"study brush {k}", [(desk_x + 0.28 + (k - 1) * 0.015, desk_y + 0.08, ph + 0.45),
+                                  (desk_x + 0.28 + (k - 1) * 0.04, desk_y + 0.08, ph + 0.6)], 0.006, K.wood((0.4, 0.3, 0.12), name="BrushHandle"))
+    jar_x = 1.05
+    lathe("study scroll jar", [(0, ph + 0.01), (0.12, ph + 0.02), (0.17, ph + 0.18), (0.13, ph + 0.4), (0.15, ph + 0.44),
+                               (0, ph + 0.44)], K.celadon((0.45, 0.6, 0.62)), center=(jar_x, yf - 0.4), n=16)
+    for k, (dx, dy, lean) in enumerate(((-0.05, 0.0, -0.08), (0.04, 0.03, 0.06), (0.0, -0.04, 0.02), (0.07, -0.02, 0.12))):
+        tube(f"study scroll {k}", [(jar_x + dx, yf - 0.4 + dy, ph + 0.3), (jar_x + dx + lean, yf - 0.4 + dy, ph + 0.75)], 0.028,
+             paper)
+        sphere(f"study scroll knob {k}", (jar_x + dx + lean, yf - 0.4 + dy, ph + 0.77), 0.035, K.LACQUER(), rings=4, segs=8)
+    for sx in (-1, 1):
+        hanging_lantern(f"study lantern {sx}", sx * (W / 2 - 0.1), yf - 0.22, zt - 0.02, 0.13, drop=0.1)
+    # bamboo beside the study
+    bamboo_clump("study bamboo left", -PW / 2 - 0.55, 0.35, 8, 2.6, 3.4, seed=11)
+    bamboo_clump("study bamboo right", PW / 2 + 0.45, 0.6, 5, 2.1, 2.8, seed=12)
+    footprint_rect(0, cy, PW / 2, PD / 2)
+
+
+@asset("TeaTable", 0)
+def tea_table():
+    """Bàn trà đàm đạo: a stone tea terrace by the west lotus pond: low lacquered table with a celadon tea set and a
+    scroll, two cushions for the talkers, a red paper parasol, a floor lantern and a potted pine."""
+    box("tea deck", (0, 0, 0.06), (2.9, 2.2, 0.12), K.stone_blocks())
+    box("tea deck rim", (0, 0, 0.115), (2.96, 2.26, 0.03), K.STONE_LIGHT())
+    box("tea deck floor", (0, 0, 0.128), (2.86, 2.16, 0.01), K.paving())
+    box("tea mat", (0, -0.05, 0.138), (1.9, 1.1, 0.01), K.wood((0.42, 0.33, 0.16), 0.8, name="ReedMat"))
+    lac, z = K.LACQUER(), 0.14
+    top_z = z + 0.34
+    box("tea table top", (0, 0, top_z), (1.0, 0.6, 0.05), K.DARK_WOOD())
+    box("tea table apron", (0, 0, top_z - 0.06), (0.92, 0.52, 0.07), lac)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(f"tea table leg {sx}{sy}", (sx * 0.43, sy * 0.23, z + 0.15), (0.06, 0.06, 0.3), lac)
+    box("tea tray", (0, 0.04, top_z + 0.035), (0.5, 0.3, 0.02), K.wood((0.3, 0.15, 0.06), name="Tray"))
+    zt = top_z + 0.045
+    cel = K.celadon()
+    lathe("teapot", [(0, zt), (0.07, zt + 0.005), (0.095, zt + 0.05), (0.07, zt + 0.1), (0.03, zt + 0.115),
+                     (0.035, zt + 0.13), (0, zt + 0.135)], cel, center=(-0.08, 0.06), n=14)
+    tube("teapot spout", [(0.0, 0.06, zt + 0.04), (0.07, 0.04, zt + 0.1)], 0.012, cel)
+    tube("teapot handle", [(-0.16, 0.06, zt + 0.09), (-0.2, 0.06, zt + 0.06), (-0.16, 0.06, zt + 0.03)], 0.01, cel)
+    porcelain = K.simple((0.85, 0.82, 0.75), 0.3, name="Porcelain")
+    tea = K.simple((0.35, 0.25, 0.05), 0.1, name="Tea")
+    for i, (x, y, z0) in enumerate(((0.12, 0.0, zt), (0.17, 0.1, zt), (-0.36, -0.12, top_z + 0.025), (0.36, -0.12, top_z + 0.025))):
+        cyl(f"tea cup {i}", (x, y), 0.032, z0, z0 + 0.04, porcelain, n=10)
+        cyl(f"tea in cup {i}", (x, y), 0.026, z0 + 0.03, z0 + 0.036, tea, n=10)
+    tube("tea scroll", [(-0.05, -0.2, top_z + 0.045), (0.25, -0.2, top_z + 0.045)], 0.025, K.simple((0.85, 0.8, 0.66), 0.7, name="RicePaper"))
+    for sx in (-1, 1):
+        sphere(f"tea scroll knob {sx}", (0.1 + sx * 0.16, -0.2, top_z + 0.045), 0.03, lac, rings=4, segs=8)
+    cushion = K.cloth((0.5, 0.12, 0.06), name="Cushion")
+    for sx in (-1, 1):
+        lathe(f"tea cushion {sx}", [(0, z), (0.22, z), (0.26, z + 0.05), (0.23, z + 0.1), (0, z + 0.11)], cushion,
+              center=(sx * 0.82, -0.08), n=20)
+        lathe(f"tea cushion tuft {sx}", [(0, z + 0.105), (0.04, z + 0.11), (0, z + 0.125)], K.GOLD(), center=(sx * 0.82, -0.08), n=8)
+    # red paper parasol at the back right, leaning over the table
+    base = (1.05, 0.7)
+    cyl("parasol stand", base, 0.12, z, z + 0.12, K.STONE_LIGHT(), n=10)
+    top = (0.62, 0.42, 1.95)
+    tube("parasol pole", [(base[0], base[1], z + 0.1), top], 0.022, K.wood((0.35, 0.2, 0.08), name="Pole"))
+    paper = K.cloth((0.34, 0.035, 0.025), name="ParasolPaper")
+    zc = top[2] + 0.1
+    lathe("parasol canopy", [(0.0, zc + 0.14), (0.55, zc - 0.04), (0.98, zc - 0.26), (1.0, zc - 0.3), (0.0, zc + 0.08)],
+          paper, center=(top[0], top[1]), n=24)
+    rib = K.simple((0.1, 0.05, 0.03), 0.5, name="Rib")
+    for i in range(16):
+        a = TAU * i / 16
+        tube(f"parasol rib {i}", [(top[0], top[1], zc + 0.125), (top[0] + 0.55 * math.cos(a), top[1] + 0.55 * math.sin(a), zc - 0.03),
+                                  (top[0] + 0.99 * math.cos(a), top[1] + 0.99 * math.sin(a), zc - 0.27)], 0.008, rib)
+    sphere("parasol finial", (top[0], top[1], zc + 0.17), 0.04, K.GOLD())
+    lathe("parasol rim", [(0.985, zc - 0.31), (1.005, zc - 0.31), (1.005, zc - 0.27), (0.985, zc - 0.27)], K.GOLD(),
+          center=(top[0], top[1]), n=32, close=False)
+    # floor lantern at the front left
+    wd = K.wood((0.18, 0.08, 0.04), name="LanternPost")
+    lx, ly = -1.2, -0.8
+    glow = K.emissive((0.8, 0.7, 0.5), (1.0, 0.7, 0.35), 0.4, glow_strength=2.2, name="AndonPaper")
+    box("tea andon", (lx, ly, z + 0.32), (0.24, 0.24, 0.42), glow, bevel=0.01)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(f"tea andon frame {sx}{sy}", (lx + sx * 0.12, ly + sy * 0.12, z + 0.28), (0.03, 0.03, 0.56), wd)
+    box("tea andon top", (lx, ly, z + 0.56), (0.3, 0.3, 0.03), wd)
+    night_light((lx, ly - 0.05, z + 0.35), (1.0, 0.6, 0.28), 1.0, 2.2)
+    # potted pine at the back left
+    px, py = -1.05, 0.7
+    lathe("tea pine pot", [(0, z), (0.18, z), (0.22, z + 0.08), (0.24, z + 0.2), (0, z + 0.2)], K.celadon((0.35, 0.5, 0.48)),
+          center=(px, py), n=16)
+    pts = bend_path((px, py, z + 0.18), (px + 0.25, py, z + 0.85), 5, 0.06, 3)
+    branch("tea pine trunk", pts, 0.05, 0.025, K.bark())
+    leaf_cloud("tea pine crown", [((px + 0.28, py, z + 0.9), (0.32, 0.22, 0.14)), ((px - 0.05, py, z + 0.65), (0.22, 0.18, 0.1))],
+               700, 0.06, 0.018, K.leaves((0.04, 0.14, 0.04), (0.15, 0.3, 0.07), 0.6, name="PineNeedles"), seed=5, droop=0.1)
+    footprint_rect(0, -0.04, 1.12, 0.36)
+    footprint_circle(base[0], base[1], 0.13, 6)
+    footprint_circle(px, py, 0.24, 8)
+
+
 # ---------------------------------------------------------------- alchemy
 
 @asset("AlchemyCauldron", 0)
@@ -1016,7 +1171,261 @@ def wall_v_end():
         ob.location.y += 0.35
 
 
-TILES = {"WallH": ("x", -1.0, 1.0), "WallV": ("y", 1.0, 2.0)}
+TILES = {"WallH": ("x", -1.0, 1.0), "WallV": ("y", 1.0, 2.0), "TerraceWall": ("x", -2.0, 2.0)}
+
+
+# ---------------------------------------------------------------- terraces, Hậu Sơn, banners, teleport arrays
+
+TERRACE_H = 0.99       # top of the coping = ground of the upper terrace
+TERRACE_P = 4.0        # the wall sprite repeats every 4 units (cropped to x -2..2)
+
+
+def _period_blocks(rnd, offset, w_lo, w_hi, period=TERRACE_P):
+    """Widths that fill exactly one period starting at `offset`: [(x0, x1), ...]."""
+    xs, x = [], offset
+    end = offset + period
+    while end - x > w_hi:
+        w = rnd.uniform(w_lo, w_hi)
+        if end - x - w < w_lo:
+            w = (end - x) / 2
+        xs.append((x, x + w))
+        x += w
+    xs.append((x, end))
+    return xs
+
+
+@asset("TerraceWall", 0)
+def terrace_wall():
+    """Bậc thềm: retaining wall of a raised terrace. Coursed stone 0.9 high, battered back a little, a coping of light
+    slabs on top (level with the upper ground), a buttress on every seam, grass at the foot and over the lip.
+    Built for three periods and cropped to one, so copies laid side by side join without a seam."""
+    rnd = random.Random(7)
+    stones = [K.rock((0.31, 0.31, 0.28), moss=(0.08, 0.15, 0.04), moss_amount=0.3, scale=3.0, name="TerraceStoneA"),
+              K.rock((0.37, 0.36, 0.32), moss=(0.08, 0.15, 0.04), moss_amount=0.3, scale=3.0, name="TerraceStoneB"),
+              K.rock((0.26, 0.27, 0.25), moss=(0.07, 0.14, 0.04), moss_amount=0.35, scale=3.0, name="TerraceStoneC")]
+    coping = K.rock((0.46, 0.45, 0.41), moss=(0.1, 0.17, 0.05), moss_amount=0.2, scale=2.0, name="TerraceCoping")
+    mortar = K.simple((0.12, 0.12, 0.11), 0.95, name="TerraceMortar")
+    box("terrace backing", (0, 0.3, 0.45), (3 * TERRACE_P, 0.5, 0.9), mortar)
+    courses = [(0.0, 0.33), (0.33, 0.63), (0.63, 0.9)]
+    blocks = []
+    for k, (z0, z1) in enumerate(courses):
+        for x0, x1 in _period_blocks(rnd, -2.0 + 0.3 * k + rnd.uniform(0, 0.2), 0.45, 0.85):
+            blocks.append((x0, x1, z0, z1, 0.02 * k + rnd.uniform(-0.012, 0.012), rnd.randrange(3)))
+    slabs = _period_blocks(rnd, -1.7, 0.85, 1.25)
+    tufts = [(rnd.uniform(-2, 2), rnd.uniform(0.12, 0.2)) for _ in range(5)]
+    tops = [(rnd.uniform(-2, 2), rnd.uniform(0.6, 0.85)) for _ in range(3)]
+    for shift in (-TERRACE_P, 0.0, TERRACE_P):
+        tag = f"{shift:+.0f}"
+        for i, (x0, x1, z0, z1, inset, mi) in enumerate(blocks):
+            box(f"terrace block {tag} {i}", ((x0 + x1) / 2 + shift, inset + 0.22, (z0 + z1) / 2),
+                (x1 - x0 - 0.03, 0.44, z1 - z0 - 0.03), stones[mi], bevel=0.018)
+        for i, (x0, x1) in enumerate(slabs):
+            box(f"terrace coping {tag} {i}", ((x0 + x1) / 2 + shift, 0.22, 0.945), (x1 - x0 - 0.025, 0.56, 0.09), coping,
+                bevel=0.012)
+        # buttress on the seam: half of it shows at each end of the sprite, a whole one where two copies meet
+        bx = 2.0 + shift
+        box(f"terrace buttress {tag}", (bx, 0.05, 0.47), (0.38, 0.32, 0.94), stones[1], bevel=0.02)
+        box(f"terrace buttress cap {tag}", (bx, 0.05, 0.985), (0.46, 0.4, 0.07), coping, bevel=0.012)
+        for i, (x, r) in enumerate(tufts):
+            grass(f"terrace foot grass {tag} {i}", (x + shift, -0.06, 0), r, 22, 0.2, GRASS(), seed=60 + i)
+        for i, (x, r) in enumerate(tops):
+            grass(f"terrace lip grass {tag} {i}", (x + shift, 0.52, TERRACE_H - 0.02), r * 0.3, 18, 0.16, GRASS(), seed=70 + i)
+
+
+def stone_stairs(width):
+    """Stone steps up a terrace wall: the foot on the lower ground at y = -1.2, the top level with the coping at y = 0
+    (the wall's front line), low cheeks at both sides with a post at each end."""
+    n, run = 4, 0.3
+    rise = TERRACE_H / n
+    riser = K.stone_blocks((0.4, 0.39, 0.36), name="StairRiser")
+    tread = K.rock((0.5, 0.49, 0.45), moss=(0.1, 0.17, 0.05), moss_amount=0.15, scale=2.0, name="StairTread")
+    cheek = K.rock((0.3, 0.3, 0.28), moss=(0.08, 0.15, 0.04), moss_amount=0.35, scale=3.0, name="StairCheek")
+    inner = width - 0.44
+    for s in range(n):
+        z = rise * (s + 1)
+        y0 = -n * run + s * run
+        box(f"stair riser {s}", (0, (y0 + 0.5) / 2, z / 2), (inner, 0.5 - y0, z), riser)
+        box(f"stair tread {s}", (0, y0 + run / 2 - 0.01, z + 0.012), (inner + 0.02, run + 0.03, 0.025), tread, bevel=0.008)
+    for sx in (-1, 1):
+        x = sx * (width / 2 - 0.11)
+        for s in range(n):
+            z = rise * (s + 1) + 0.12
+            y0 = -n * run + s * run
+            box(f"stair cheek {sx} {s}", (x, (y0 + 0.5) / 2, z / 2), (0.22, 0.5 - y0, z), cheek, bevel=0.015)
+        box(f"stair post low {sx}", (x, -n * run + 0.1, 0.26), (0.26, 0.26, 0.52), cheek, bevel=0.02)
+        sphere(f"stair post low knob {sx}", (x, -n * run + 0.1, 0.56), 0.1, K.STONE_LIGHT(), squash=0.8)
+        box(f"stair post high {sx}", (x, 0.3, TERRACE_H + 0.17), (0.26, 0.26, 0.34), cheek, bevel=0.02)
+        sphere(f"stair post high knob {sx}", (x, 0.3, TERRACE_H + 0.38), 0.1, K.STONE_LIGHT(), squash=0.8)
+        grass(f"stair grass {sx}", (x + sx * 0.2, -n * run + 0.05, 0), 0.14, 24, 0.2, GRASS(), seed=80 + sx)
+
+
+@asset("StoneStairs", 0)
+def stone_stairs_wide():
+    stone_stairs(6.0)
+
+
+@asset("StoneStairsNarrow", 0)
+def stone_stairs_narrow():
+    stone_stairs(2.8)
+
+
+def falls_water():
+    m, nt, nodes, links = K.new_mat("FallsWater")
+    b = K.principled(nodes, (0.75, 0.88, 0.92), 0.12)
+    co = nodes.new("ShaderNodeTexCoord").outputs["Object"]
+    mp = nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (16.0, 1.0, 0.6)
+    links.new(co, mp.inputs["Vector"])
+    n = K.noise_tex(nodes, links, mp.outputs[0], 2.5, 5.0, 0.62)
+    links.new(K.mix_rgb(nodes, links, K.ramp(nodes, links, n, 0.35, 0.7), (0.3, 0.55, 0.62), (0.94, 0.98, 1.0)),
+              b.inputs["Base Color"])
+    b.inputs["Emission Color"].default_value = (0.55, 0.78, 0.88, 1)
+    b.inputs["Emission Strength"].default_value = 0.3
+    return K.finalize(m, nt, b)
+
+
+FALLS_TOP, FALLS_W = 3.55, 0.75   # lip of the falls (z) and half width at the lip
+
+
+@asset("Waterfall", 0)
+def waterfall():
+    """Thác nước: a mossy cliff across the head of the river, water pouring over a notch in the middle into foam at the
+    foot (the lake itself is the water tiles in front). Shrubs and grass on the ledges."""
+    rk = K.rock((0.2, 0.22, 0.2), moss=(0.06, 0.14, 0.03), moss_amount=0.5, scale=1.1, name="CliffRock")
+    rk2 = K.rock((0.26, 0.27, 0.24), moss=(0.06, 0.14, 0.03), moss_amount=0.4, scale=1.6, name="CliffRockLight")
+    masses = [((-3.2, 1.9, 2.0), (2.1, 1.25, 2.15), 31, rk), ((3.3, 2.0, 2.1), (2.2, 1.25, 2.25), 32, rk),
+              ((0.0, 2.35, 1.75), (1.6, 0.95, 1.85), 33, rk2), ((-1.55, 1.55, 1.55), (0.95, 0.75, 1.6), 34, rk2),
+              ((1.6, 1.6, 1.6), (1.0, 0.75, 1.65), 35, rk2), ((-4.6, 1.2, 0.9), (0.9, 0.7, 0.95), 36, rk),
+              ((4.7, 1.3, 1.0), (0.9, 0.7, 1.0), 37, rk)]
+    for i, (c, r, seed, mat) in enumerate(masses):
+        blob(f"cliff {i}", c, r, mat, seed=seed, rough=0.28, freq=2.0, subdiv=5, flat_bottom=0.0, stretch=0.45)
+    blob("falls lip", (0, 1.35, FALLS_TOP - 0.12), (1.0, 0.45, 0.2), rk2, seed=38, rough=0.2, subdiv=4)
+    for i, (x, y, r) in enumerate(((-1.45, 0.45, 0.5), (1.5, 0.5, 0.55), (-2.4, 0.3, 0.35), (2.5, 0.35, 0.4))):
+        blob(f"pool rock {i}", (x, y, r * 0.45), (r, r * 0.75, r * 0.6), rk2, seed=40 + i, rough=0.25, subdiv=4,
+             flat_bottom=0.0)
+    # the falling sheet: from the lip it bows out a little, then drops into the foam
+    rows, cols = 14, 6
+    verts, faces = [], []
+    for j in range(rows + 1):
+        t = j / rows
+        z = FALLS_TOP * (1 - t) ** 1.05
+        y = 1.18 - 0.85 * t + 0.12 * math.sin(math.pi * t)
+        w = FALLS_W + 0.3 * t
+        for i in range(cols + 1):
+            u = i / cols
+            x = -w + 2 * w * u
+            verts.append((x, y - 0.04 * math.sin(math.pi * u), z))
+    for j in range(rows):
+        for i in range(cols):
+            q = j * (cols + 1) + i
+            faces.append((q, q + 1, q + cols + 2, q + cols + 1))
+    sheet = K.add_mesh("falls sheet", verts, faces, falls_water(), smooth=True)
+    sheet.modifiers.new("thickness", "SOLIDIFY").thickness = 0.04
+    foam = K.simple((0.88, 0.94, 0.96), 0.6, name="Foam")
+    rnd = random.Random(5)
+    for i in range(14):
+        a = rnd.uniform(-1.2, 1.2)
+        sphere(f"foam {i}", (a, 0.32 + rnd.uniform(-0.15, 0.2), 0.04), rnd.uniform(0.16, 0.3), foam, squash=0.45, rings=6,
+               segs=10)
+    # greenery on the ledges and the cliff top
+    green = LEAF_GREEN()
+    for i, (x, y, z, r) in enumerate(((-3.4, 1.9, 4.05, 0.7), (-2.0, 2.1, 3.5, 0.45), (3.2, 2.1, 4.25, 0.75),
+                                      (2.0, 2.2, 3.6, 0.45), (-4.6, 1.2, 1.75, 0.4), (4.75, 1.3, 1.9, 0.42),
+                                      (0.0, 2.5, 3.5, 0.5))):
+        leaf_cloud(f"ledge shrub {i}", [((x, y, z), (r, r * 0.7, r * 0.55))], int(700 * r), 0.11, 0.05, green,
+                   seed=90 + i, droop=0.35)
+    for i, (x, y) in enumerate(((-3.6, 0.3), (-0.9, 0.0), (3.7, 0.35), (1.1, 0.05), (-5.0, 0.6), (5.1, 0.7))):
+        grass(f"falls grass {i}", (x, y, 0), 0.2, 28, 0.25, GRASS(), seed=100 + i)
+    footprint_poly([(-5.4, 0.55), (-1.25, 0.75), (1.25, 0.75), (5.4, 0.6), (5.4, 3.2), (-5.4, 3.2)])
+
+
+BANNER_ATTACH = (0.27, 3.08)          # where the cloth hangs from the crossbar: x, z
+CLOTH_W, CLOTH_L, CLOTH_TOP = 0.5, 2.2, 2.35
+
+
+@asset("Banner", 0)
+def banner():
+    """Cột cờ phướn: stone foot, lacquered pole, gilt finial, a crossbar for the cloth (the cloth is BannerCloth,
+    hung and swayed by Unity)."""
+    st = K.stone_blocks((0.3, 0.3, 0.28))
+    box("banner foot", (0, 0, 0.11), (0.52, 0.52, 0.22), st, bevel=0.02)
+    box("banner foot top", (0, 0, 0.25), (0.36, 0.36, 0.06), K.STONE_LIGHT())
+    cyl("banner pole", (0, 0), 0.045, 0.27, 3.42, K.LACQUER(), n=10)
+    sphere("banner finial", (0, 0, 3.52), 0.085, K.GOLD(), squash=1.5)
+    cyl("banner ring", (0, 0), 0.06, 3.0, 3.06, K.GOLD(), n=10)
+    box("banner crossbar", (0.26, 0, BANNER_ATTACH[1] + 0.03), (0.5, 0.045, 0.045), K.DARK_WOOD())
+    sphere("banner crossbar end", (0.52, 0, BANNER_ATTACH[1] + 0.03), 0.035, K.GOLD())
+    footprint_circle(0, 0, 0.26, 8)
+
+
+@asset("BannerCloth", 0)
+def banner_cloth():
+    """The hanging cloth of a phướn: crimson with gilt edges, a dark band with gilt glyphs, a swallow-tail end. Its top
+    edge is at z = CLOTH_TOP; Unity hangs it from the banner's crossbar and lets it sway."""
+    cols, rows = 4, 18
+    verts, faces = [], []
+    for j in range(rows + 1):
+        t = j / rows
+        for i in range(cols + 1):
+            u = i / cols
+            x = -CLOTH_W / 2 + CLOTH_W * u
+            z = CLOTH_TOP - CLOTH_L * t
+            if j == rows:
+                z += 0.22 * (1 - abs(2 * u - 1))       # swallow tail: the middle of the hem is cut up
+            y = 0.03 * math.sin(z * 2.4 + u * 1.3) * t
+            verts.append((x, y, z))
+    for j in range(rows):
+        for i in range(cols):
+            q = j * (cols + 1) + i
+            faces.append((q, q + cols + 1, q + cols + 2, q + 1))
+    cloth = K.add_mesh("banner cloth", verts, faces, K.cloth((0.48, 0.035, 0.03), name="BannerCrimson"), smooth=True)
+    cloth.modifiers.new("thickness", "SOLIDIFY").thickness = 0.012
+    tube("banner rod", [(-CLOTH_W / 2 - 0.03, 0, CLOTH_TOP), (CLOTH_W / 2 + 0.03, 0, CLOTH_TOP)], 0.016, K.DARK_WOOD())
+    for sx in (-1, 1):
+        x = sx * (CLOTH_W / 2 - 0.012)
+        tube(f"banner edge {sx}", [(x, -0.01, CLOTH_TOP - 0.02), (x, -0.01, CLOTH_TOP - CLOTH_L + 0.05)], 0.012, K.GOLD())
+    band_top, band_bot = CLOTH_TOP - 0.28, CLOTH_TOP - 1.45
+    panel("banner band", (0, -0.02, (band_top + band_bot) / 2), 0.22, band_top - band_bot,
+          K.simple((0.03, 0.03, 0.04), 0.5, name="BannerBand"), uv=False)
+    for k in range(3):
+        z = band_top - 0.2 - k * 0.38
+        box(f"banner glyph {k}", (0, -0.035, z), (0.12, 0.01, 0.15), K.GOLD())
+        box(f"banner glyph bar {k}", (0, -0.04, z - 0.1), (0.15, 0.01, 0.025), K.GOLD())
+    for sx in (-1, 1):
+        sphere(f"banner tassel {sx}", (sx * 0.11, -0.01, CLOTH_TOP - CLOTH_L + 0.08), 0.03, K.GOLD(), squash=1.6)
+
+
+@asset("TruyenTongTran", 0)
+def truyen_tong_tran():
+    """Truyền tống trận: an octagonal stone dais with two rings of glowing jade, eight runes between them, a glowing
+    heart and four short jade-topped posts. Lies flat (the player walks over it)."""
+    st = K.stone_blocks((0.3, 0.31, 0.3))
+    lathe("array base", [(1.38, 0.0), (1.38, 0.08), (1.3, 0.11), (0.0, 0.11)], st, n=8)
+    lathe("array top", [(1.16, 0.11), (1.16, 0.18), (1.1, 0.2), (0.0, 0.2)], K.STONE_LIGHT(), n=32)
+    rune = K.emissive((0.06, 0.3, 0.28), (0.3, 1.0, 0.88), 2.2, glow_strength=4.0, name="RuneJade")
+    for k, r in enumerate((0.98, 0.58)):
+        tube(f"array ring {k}", [(r * math.cos(TAU * i / 40), r * math.sin(TAU * i / 40), 0.2) for i in range(40)],
+             0.028, rune, cyclic=True)
+    for i in range(8):
+        a = TAU * i / 8 + TAU / 16
+        box(f"array rune {i}", (0.78 * math.cos(a), 0.78 * math.sin(a), 0.205), (0.16, 0.05, 0.02), rune, yaw=a + math.pi / 2)
+        box(f"array rune dot {i}", (0.78 * math.cos(a - TAU / 16), 0.78 * math.sin(a - TAU / 16), 0.205), (0.05, 0.05, 0.02),
+            rune)
+    lathe("array heart", [(0.24, 0.2), (0.2, 0.24), (0.0, 0.25)], rune, n=8)
+    for i in range(4):
+        a = TAU * i / 4 + TAU / 8
+        x, y = 1.26 * math.cos(a), 1.26 * math.sin(a)
+        cyl(f"array post {i}", (x, y), 0.08, 0.08, 0.36, st, n=8)
+        sphere(f"array post jade {i}", (x, y, 0.42), 0.07, rune, squash=1.3)
+    night_light((0, 0, 0.35), (0.35, 0.95, 0.88), 1.1, 2.6)
+
+
+@asset("BambooGrove", 0)
+def bamboo_grove():
+    """Rừng trúc: three clumps of bamboo for the back hill."""
+    bamboo_clump("grove a", -0.95, 0.25, 9, 3.0, 4.2, seed=21)
+    bamboo_clump("grove b", 0.9, 0.45, 7, 2.6, 3.6, seed=22)
+    bamboo_clump("grove c", 0.05, -0.45, 6, 2.2, 3.0, seed=23)
 
 
 # ---------------------------------------------------------------- CLI
