@@ -34,8 +34,9 @@ namespace PhamNhanVanDao.World
         public struct Falls
         {
             [Tooltip("Lip of the falls (world, flat maps only).")] public Vector2 top;
-            [Tooltip("Foot of the falls, where the foam is (world).")] public Vector2 bottom;
+            [Tooltip("Foot of the falls, where the foam is (world; in the 3D view a ground point).")] public Vector2 bottom;
             [Tooltip("Width of the falling water.")] public float width;
+            [Tooltip("3D view: height of the water at the foot above the ground there.")] public float level;
         }
 
         [Tooltip("Unlit sprite material for things that shine in the dark (fireflies).")]
@@ -50,7 +51,8 @@ namespace PhamNhanVanDao.World
         [SerializeField] private bool birds = true;
         [SerializeField] private Falls[] waterfalls = Array.Empty<Falls>();
 
-        private const int SmokeOrder = 8, BirdOrder = 30, FireflyOrder = 29, FishOrder = -18;
+        private const int SmokeOrder = 8, BirdOrder = 30, FireflyOrder = 29, FishOrder = -18, RippleOrder = -17;
+        private const int RippleCount = 48;
         // In the 3D view smoke starts this far toward the camera from its source, so the source never hides it.
         private const float SmokeInFront = 1.5f;
         // and the birds fly this far in front of the camera, over every roof
@@ -74,7 +76,15 @@ namespace PhamNhanVanDao.World
             public SpriteRenderer sr;
             public Pond pond;
             public Vector2 pos, target;    // ground units from the pond's centre: x east, y north
-            public float heading, speed, rest;
+            public float heading, speed, rest, nextRipple;
+        }
+
+        /// <summary>A ring spreading on the water from a fish or the foot of a falls.</summary>
+        private sealed class Ripple
+        {
+            public SpriteRenderer sr;
+            public Vector2 ground;         // map point
+            public float level, born = -100f, life, size, strength;
         }
 
         private sealed class Firefly
@@ -101,6 +111,9 @@ namespace PhamNhanVanDao.World
         private float nextFlock;
         private SpriteRenderer[][] streaks;
         private Puff[][] mist;
+        private Ripple[] ripples;
+        private int nextRippleSlot;
+        private float[] fallsRippleWait;
 
         /// <summary>Written by the map builder (editor).</summary>
         public void Configure(Material glow, Material lit, Smoke[] smokeSources, Pond[] koiPonds, Rect[] fireflyZones, Falls[] falls)
@@ -140,6 +153,7 @@ namespace PhamNhanVanDao.World
                     f.heading = (float)rnd.NextDouble() * 360f;
                     float size = (0.8f + (float)rnd.NextDouble() * 0.45f) * (upright ? 1.25f : 1f);
                     f.sr.transform.localScale = new Vector3(size, size, 1f);
+                    f.nextRipple = (float)rnd.NextDouble() * 2f;
                     fish[p * koiPerPond + k] = f;
                 }
 
@@ -157,11 +171,20 @@ namespace PhamNhanVanDao.World
                     flies[a * firefliesPerArea + k] = f;
                 }
 
+            ripples = new Ripple[RippleCount];
+            for (int k = 0; k < ripples.Length; k++)
+            {
+                ripples[k] = new Ripple { sr = NewSprite("Gợn sóng", AmbienceSprites.Ripple, RippleOrder, null) };
+                ripples[k].sr.enabled = false;
+            }
+            fallsRippleWait = new float[waterfalls.Length];
+
             streaks = new SpriteRenderer[waterfalls.Length][];
             mist = new Puff[waterfalls.Length][];
             for (int w = 0; w < waterfalls.Length; w++)
             {
-                streaks[w] = new SpriteRenderer[12];
+                // in the 3D view the backdrop shader makes the falling water flow: only mist and ripples at the foot
+                streaks[w] = new SpriteRenderer[upright ? 0 : 12];
                 for (int k = 0; k < streaks[w].Length; k++)
                 {
                     SpriteRenderer s = NewSprite("Dòng thác", AmbienceSprites.Streak, SmokeOrder, null);
@@ -183,6 +206,7 @@ namespace PhamNhanVanDao.World
             UpdateFireflies(now, dark);
             UpdateBirds(now, dt, dark);
             UpdateFalls(now, dt);
+            UpdateRipples(now);
         }
 
         // ------------------------------------------------------------------ where things show
@@ -278,6 +302,15 @@ namespace PhamNhanVanDao.World
                     f.heading = Mathf.MoveTowardsAngle(f.heading, want, 110f * dt);
                     float rad = f.heading * Mathf.Deg2Rad;
                     f.pos = KeepInWater(f.pond, f.pos + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * (f.speed * dt));
+                }
+                // a ring spreads from the fish now and then, more often while it swims
+                f.nextRipple -= dt;
+                if (f.nextRipple <= 0f)
+                {
+                    f.nextRipple = f.rest > 0f ? UnityEngine.Random.Range(2.5f, 5f) : UnityEngine.Random.Range(1.1f, 2.6f);
+                    float nose = f.heading * Mathf.Deg2Rad;
+                    Vector2 at2 = f.pond.centre + f.pos + new Vector2(Mathf.Cos(nose), Mathf.Sin(nose)) * 0.22f;
+                    SpawnRipple(at2, f.pond.level, UnityEngine.Random.Range(0.8f, 1.15f), 1.6f, 0.4f);
                 }
                 // the body wiggles a little as it swims
                 float wiggle = f.rest > 0f ? 0f : Mathf.Sin(Time.time * 9f + f.pos.x) * 6f;
@@ -424,13 +457,63 @@ namespace PhamNhanVanDao.World
             }
         }
 
-        // ------------------------------------------------------------------ waterfalls (flat maps)
+        // ------------------------------------------------------------------ ripples
+
+        private void SpawnRipple(Vector2 ground, float level, float size, float life, float strength)
+        {
+            Ripple r = ripples[nextRippleSlot];
+            nextRippleSlot = (nextRippleSlot + 1) % ripples.Length;
+            r.ground = ground;
+            r.level = level;
+            r.size = size;
+            r.life = life;
+            r.strength = strength;
+            r.born = Time.time;
+            r.sr.enabled = true;
+        }
+
+        private void UpdateRipples(float now)
+        {
+            foreach (Ripple r in ripples)
+            {
+                if (!r.sr.enabled)
+                    continue;
+                float t = (now - r.born) / r.life;
+                if (t >= 1f)
+                {
+                    r.sr.enabled = false;
+                    continue;
+                }
+                // spreads fast at first, then slows; fades as it widens
+                float grow = 1f - (1f - t) * (1f - t);
+                float size = Mathf.Lerp(0.12f, r.size, grow);
+                if (upright)
+                {
+                    r.sr.transform.SetPositionAndRotation(Place(r.ground, 0f, r.level + 0.01f, 0f),
+                        TongMonView.GroundRotation * Quaternion.Euler(90f, 0f, 0f));
+                    r.sr.transform.localScale = new Vector3(size, size, 1f);
+                }
+                else
+                {
+                    r.sr.transform.SetPositionAndRotation(Place(r.ground, 0f, r.level, 0f), Quaternion.identity);
+                    r.sr.transform.localScale = new Vector3(size, size * 0.5f, 1f);
+                }
+                r.sr.color = new Color(0.92f, 0.97f, 1f, r.strength * (1f - t) * Mathf.Clamp01(t * 8f));
+            }
+        }
+
+        // ------------------------------------------------------------------ waterfalls
 
         private void UpdateFalls(float now, float dt)
         {
             for (int w = 0; w < waterfalls.Length; w++)
             {
                 Falls f = waterfalls[w];
+                if (upright)
+                {
+                    UpdateFallsFoot(w, f, now, dt);
+                    continue;
+                }
                 float drop = f.top.y - f.bottom.y;
                 for (int k = 0; k < streaks[w].Length; k++)
                 {
@@ -462,6 +545,36 @@ namespace PhamNhanVanDao.World
                     p.sr.transform.localScale = new Vector3(size, size * 0.7f, 1f);
                     p.sr.color = new Color(0.95f, 0.98f, 1f, 0.35f * Mathf.Sin(t * Mathf.PI));
                 }
+            }
+        }
+
+        /// <summary>3D view: mist rising and rings spreading where the falling water hits the stream or pond.</summary>
+        private void UpdateFallsFoot(int w, Falls f, float now, float dt)
+        {
+            fallsRippleWait[w] -= dt;
+            if (fallsRippleWait[w] <= 0f)
+            {
+                fallsRippleWait[w] = UnityEngine.Random.Range(0.18f, 0.4f);
+                var at = new Vector2(f.bottom.x + UnityEngine.Random.Range(-0.5f, 0.5f) * f.width,
+                    f.bottom.y - UnityEngine.Random.Range(0.1f, 0.9f));
+                SpawnRipple(at, f.level, UnityEngine.Random.Range(0.9f, 1.5f), 1.3f, 0.45f);
+            }
+
+            Spawn(mist[w], now, 2.2f, 0.6f);
+            Vector3 inFront = TongMonView.TowardCamera * 0.6f;
+            foreach (Puff p in mist[w])
+            {
+                float t = (now - p.born) / p.life;
+                if (t >= 1f)
+                {
+                    p.sr.enabled = false;
+                    continue;
+                }
+                float x = p.drift * f.width * 0.9f + p.drift * t * 1.2f;
+                p.sr.transform.position = Place(f.bottom, x, f.level + 0.2f + t * 1.1f, -0.2f) + inFront;
+                float size = Mathf.Lerp(0.5f, 1.6f, t);
+                p.sr.transform.localScale = new Vector3(size, size * 0.75f, 1f);
+                p.sr.color = new Color(0.95f, 0.98f, 1f, 0.28f * Mathf.Sin(t * Mathf.PI));
             }
         }
 

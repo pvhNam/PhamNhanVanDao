@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: DongTuTruongLao
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "\u0110\xE2y l\xE0 Khu Tr\u01B0\u1EDFng L\xE3o. C\xE1c v\u1ECB tr\u01B0\u1EDFng
+      l\xE3o \u0111ang b\u1EBF quan, xin \u0111i nh\u1EB9 n\xF3i kh\u1EBD."
+  - speaker: 
+    text: "C\xE1 ch\xE9p linh trong h\u1ED3 l\xE0 c\u1EE7a \u0110\u1EA1i Tr\u01B0\u1EDFng
+      L\xE3o nu\xF4i. Ng\u01B0\u01A1i m\xE0 d\xE1m c\xE2u tr\u1ED9m th\xEC ta c\u0169ng
+      kh\xF4ng c\u1EE9u n\u1ED5i \u0111\xE2u."

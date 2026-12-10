@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: ChapPhapDeTu
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "Ch\u1EA5p Ph\xE1p \u0110\u01B0\u1EDDng tr\xF4ng coi m\xF4n quy c\u1EE7a
+      Thanh Huy\u1EC1n T\xF4ng."
+  - speaker: 
+    text: "Kh\xF4ng \u0111\u01B0\u1EE3c t\u01B0 \u0111\u1EA5u, kh\xF4ng \u0111\u01B0\u1EE3c
+      tr\u1ED9m c\u1EAFp, kh\xF4ng \u0111\u01B0\u1EE3c t\u1EF1 \xFD xu\u1ED1ng n\xFAi.
+      Ph\u1EA1m m\u1ED9t \u0111i\u1EC1u l\xE0 b\u1ECB ph\u1EBF tu vi, \u0111u\u1ED5i
+      kh\u1ECFi t\xF4ng m\xF4n."
+  - speaker: 
+    text: "S\xE2n Tri\u1EC7u T\u1EADp l\xE0 n\u01A1i t\xF4ng m\xF4n h\u1ECDp \u0111\u1EC7
+      t\u1EED. Chu\xF4ng tr\xEAn g\xE1c ph\xEDa \u0111\xF4ng vang l\xEAn th\xEC m\u1ECDi
+      ng\u01B0\u1EDDi ph\u1EA3i c\xF3 m\u1EB7t."

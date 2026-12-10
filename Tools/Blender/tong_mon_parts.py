@@ -16,6 +16,7 @@ import sect_assets as A
 from sect_kit import TAU, add_mesh, blob, box, cyl, hip_roof, lathe, leaf_cloud, sphere, tube
 
 FOOT = []          # vật cản: đa giác (x, y)
+ROCKS = []         # đá: bao lồi mặt bằng của từng khối đá — chỉ chặn đường đi, không đổi cảnh (cỏ, rải vật như cũ)
 FLOOR = []         # mặt đi được nằm trên nước hay khe: (đa giác, hàm độ cao(x, y) hoặc số)
 
 
@@ -645,10 +646,11 @@ def wood_fence(name, z, pts, closed=True):
 
 # ------------------------------------------------------------------ nước
 
-def stream(name, pts, width, z, seed=0):
-    """Suối nông trên mặt tầng: lòng suối đất ướt, mặt nước, đá cuội hai bờ."""
+def stream(name, pts, width, z, seed=0, paved=False):
+    """Suối nông trên mặt tầng: lòng suối đất ướt (suối qua sân lát thì bờ đá, z là mặt lát), mặt nước, đá cuội hai bờ."""
     pts2 = [p[:2] for p in pts]
-    bank = flat_poly(name + " lòng", ribbon(pts2, width + 0.9), z + 0.012, earth((0.16, 0.13, 0.09), name="WetBank"))
+    bed = K.stone_blocks((0.36, 0.36, 0.33), name="PondKerb") if paved else earth((0.16, 0.13, 0.09), name="WetBank")
+    bank = flat_poly(name + " lòng", ribbon(pts2, width + 0.9), z + 0.012, bed)
     flat_poly(name + " nước", ribbon(pts2, width), z + 0.035, pond_water())
     rnd = random.Random(seed)
     rk = K.rock((0.3, 0.3, 0.28), moss=(0.08, 0.16, 0.03), moss_amount=0.5, scale=3.0, name="BankRock")
@@ -657,20 +659,32 @@ def stream(name, pts, width, z, seed=0):
         for i, p in enumerate(edge):
             if rnd.random() < 0.55:
                 r = rnd.uniform(0.18, 0.42)
-                blob(f"{name} đá {sgn} {i}", (p.x + rnd.uniform(-0.2, 0.2), p.y + rnd.uniform(-0.2, 0.2), z + r * 0.3),
-                     (r, r * 0.8, r * 0.6), rk, seed=seed * 100 + i * 2 + (sgn > 0), rough=0.3, subdiv=2, flat_bottom=-r * 0.3)
+                rock_foot(blob(f"{name} đá {sgn} {i}", (p.x + rnd.uniform(-0.2, 0.2), p.y + rnd.uniform(-0.2, 0.2),
+                                                         z + r * 0.3), (r, r * 0.8, r * 0.6), rk,
+                               seed=seed * 100 + i * 2 + (sgn > 0), rough=0.3, subdiv=2, flat_bottom=-r * 0.3))
     return bank
 
 
-def pond(name, x, y, rx, ry, z, seed=0, lotus=0):
-    flat_poly(name + " bờ", ellipse(x, y, rx + 0.6, ry + 0.6, 48, 0.06, seed), z + 0.012, earth((0.16, 0.13, 0.09), name="WetBank"))
+def rock_foot(ob):
+    """Chặn đường đúng chỗ khối đá: bao lồi mặt bằng các đỉnh của nó (toạ độ lúc dựng) vào ROCKS."""
+    from mathutils.geometry import convex_hull_2d
+    pts = [v.co.xy.copy() for v in ob.data.vertices]
+    ROCKS.append([tuple(pts[i]) for i in convex_hull_2d(pts)])
+    return ob
+
+
+def pond(name, x, y, rx, ry, z, seed=0, lotus=0, paved=False):
+    """Hồ: bờ đất ướt (hồ giữa sân lát thì bờ đá), mặt nước, đá bờ, lá sen. z là mặt đặt hồ: hồ giữa sân lát thì
+    đặt lên mặt lát, nếu không lớp lát sẽ đè mất nước."""
+    bank = K.stone_blocks((0.36, 0.36, 0.33), name="PondKerb") if paved else earth((0.16, 0.13, 0.09), name="WetBank")
+    flat_poly(name + " bờ", ellipse(x, y, rx + 0.6, ry + 0.6, 48, 0.06, seed), z + 0.012, bank)
     flat_poly(name + " nước", ellipse(x, y, rx, ry, 48, 0.06, seed), z + 0.035, pond_water())
     rnd = random.Random(seed)
     rk = K.rock((0.3, 0.3, 0.28), moss=(0.08, 0.16, 0.03), moss_amount=0.5, scale=3.0, name="BankRock")
     for i, (px, py) in enumerate(ellipse(x, y, rx + 0.35, ry + 0.35, int((rx + ry) * 3), 0.06, seed)):
         r = rnd.uniform(0.2, 0.5)
-        blob(f"{name} đá {i}", (px, py, z + r * 0.25), (r, r * 0.85, r * 0.55), rk, seed=seed * 50 + i, rough=0.3, subdiv=2,
-             flat_bottom=-r * 0.25)
+        rock_foot(blob(f"{name} đá {i}", (px, py, z + r * 0.25), (r, r * 0.85, r * 0.55), rk, seed=seed * 50 + i, rough=0.3,
+                       subdiv=2, flat_bottom=-r * 0.25))
     pads = K.leaves((0.08, 0.22, 0.05), (0.18, 0.36, 0.08), 0.4, name="LotusPad")
     pink = K.cloth((0.9, 0.45, 0.55), name="LotusPetal")
     heart = K.simple((0.95, 0.8, 0.2), 0.5, name="Pollen")
@@ -934,8 +948,8 @@ def rock_cluster(seed):
     rk = K.rock((0.3, 0.3, 0.28), moss=(0.1, 0.18, 0.04), moss_amount=0.55, scale=1.6, name="FieldRock")
     for k in range(rnd.randint(2, 4)):
         r = rnd.uniform(0.25, 0.7) * (1.4 if k == 0 else 1)
-        blob(f"rock {k}", (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.4, 0.4), r * 0.35), (r, r * 0.8, r * 0.65), rk,
-             seed=seed * 10 + k, rough=0.3, subdiv=3, flat_bottom=0.0)
+        rock_foot(blob(f"rock {k}", (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.4, 0.4), r * 0.35), (r, r * 0.8, r * 0.65), rk,
+                       seed=seed * 10 + k, rough=0.3, subdiv=3, flat_bottom=0.0))
     A.grass("tuft", (0.4, -0.3, 0), 0.25, 40, 0.3, A.GRASS(), seed=seed)
 
 

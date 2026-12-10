@@ -29,6 +29,16 @@ namespace PhamNhanVanDao.Player
             facing = down;
         }
 
+        /// <summary>Quay mặt về một hướng trên mặt bằng (khi nói chuyện với ai đó); giữ nguyên tới lần đi tiếp theo.</summary>
+        public void Face(Vector2 direction)
+        {
+            if (direction.sqrMagnitude < 0.0001f)
+                return;
+            facing = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+                ? (direction.x > 0f ? right : left)
+                : (direction.y > 0f ? up : down);
+        }
+
         private void LateUpdate()
         {
             Vector2 input = player.MoveInput;

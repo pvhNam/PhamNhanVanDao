@@ -5,9 +5,10 @@ using UnityEngine;
 namespace PhamNhanVanDao.EditorTools
 {
     /// <summary>
-    /// Kiểu nhập cho ảnh nền Thanh Huyền Tông (Tools/Blender/tong_mon.py, chép vào Assets/Art/TongMon): ảnh độ sâu 16 bit
-    /// giữ nguyên R16 tuyến tính, không mipmap, lấy mẫu từng điểm; ảnh màu, ảnh sau vật che và đèn đêm nén, có mipmap để
-    /// đẩy camera xa vẫn mịn; bản đồ nhìn từ trên xuống cho phím M.
+    /// Kiểu nhập cho ảnh nền Thanh Huyền Tông (Tools/Blender/tong_mon.py, chép vào Assets/Art/TongMon): ảnh độ sâu (D_) và
+    /// số hiệu vật che (O_) 16 bit giữ nguyên R16 tuyến tính, không mipmap, lấy mẫu từng điểm (không được trộn giá trị);
+    /// ảnh màu, ảnh sau vật che và đèn đêm nén, có mipmap để đẩy camera xa vẫn mịn; mặt nạ chuyển động (M_: nước, thác,
+    /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M.
     /// </summary>
     internal sealed class TongMonImport : AssetPostprocessor
     {
@@ -24,7 +25,7 @@ namespace PhamNhanVanDao.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaSource = TextureImporterAlphaSource.None;
             importer.maxTextureSize = 2048;
-            if (name.StartsWith("D_"))
+            if (name.StartsWith("D_") || name.StartsWith("O_"))
             {
                 importer.sRGBTexture = false;
                 importer.mipmapEnabled = false;
@@ -45,6 +46,14 @@ namespace PhamNhanVanDao.EditorTools
                 // ảnh màu chính nén chất lượng cao (BC7); hai lớp phụ nén thường (DXT1) cho nhẹ bộ nhớ
                 importer.textureCompression = name.StartsWith("A_")
                     ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed;
+            }
+            else if (name.StartsWith("M_"))
+            {
+                // mặt nạ: giá trị, không phải màu; nén DXT1 đủ (shader chỉ cần vùng mờ dần)
+                importer.sRGBTexture = false;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Compressed;
             }
             else if (name == "TongMon_Map")
             {

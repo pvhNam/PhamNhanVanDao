@@ -118,8 +118,9 @@ WALLS = [
 
 # Tường rào thấp quanh các khu: tên, z, đường đi (có chừa cổng)
 LOW_WALLS = [
-    ("Rào Khu ở Ngoại Môn tây", Z1, [(-47, -33.4), (-53.0, -33.4), (-61.8, -24.6), (-61.8, -11.2), (-40.2, -11.2), (-40.2, -33.4), (-43.0, -33.4)]),
-    ("Rào Khu ở Ngoại Môn đông", Z1, mirror([(-47, -33.4), (-53.0, -33.4), (-61.8, -24.6), (-61.8, -11.2), (-40.2, -11.2), (-40.2, -33.4), (-43.0, -33.4)])),
+    # cổng ở mặt trong (x = ±40.2, y −22.5): phía nam sát tường thành, chừa cổng ở đó thì không lọt người
+    ("Rào Khu ở Ngoại Môn tây", Z1, [(-40.2, -21.2), (-40.2, -11.2), (-61.8, -11.2), (-61.8, -24.6), (-53.0, -33.4), (-40.2, -33.4), (-40.2, -23.8)]),
+    ("Rào Khu ở Ngoại Môn đông", Z1, mirror([(-40.2, -21.2), (-40.2, -11.2), (-61.8, -11.2), (-61.8, -24.6), (-53.0, -33.4), (-40.2, -33.4), (-40.2, -23.8)])),
     ("Rào Khu ở Nội Môn", Z2, [(-36.5, 3.0), (-47.8, 3.0), (-47.8, 17.3), (-28.7, 17.3), (-28.7, 3.0), (-33.5, 3.0)]),
     ("Rào Khu Trưởng Lão", Z2, [(39.5, 5.7), (33.7, 5.7), (33.7, 21.3), (48.8, 21.3), (48.8, 5.7), (42.5, 5.7)]),
 ]
@@ -141,6 +142,9 @@ GATES = [
     ("Cổng Tạp Dịch", 0.0, -62.0, 0, 1.45),
     ("Cổng Ngoại Môn", 0.0, -34.6, 0, 1.4),
     ("Cổng Nội Môn", 0.0, -6.6, 0, 1.4),
+    # cổng nhỏ vào hai khu ở Ngoại Môn, mở ra phía trong (sân luyện võ, khu học tập); tường rào ăn vào hai trụ
+    ("Cổng Khu ở Ngoại Môn tây", -40.2, -22.5, 90, 0.6),
+    ("Cổng Khu ở Ngoại Môn đông", 40.2, -22.5, -90, 0.6),
 ]
 
 
@@ -219,8 +223,9 @@ PLACEMENTS = [
     ("StoneLantern", 6.0, 6.5, 0, 1.4), ("StoneLantern", -6.0, 6.5, 0, 1.4),
     # --- Tầng 1: Ngoại Môn
     ("MartialHall", -22.0, -13.6, 0, 1.25),              # võ đường Ngoại Môn
-    ("TrainingPost", -31.5, -31.0, 0, 1.3), ("TrainingPost", -28.5, -31.0, 0, 1.3), ("TrainingPost", -15.5, -31.0, 0, 1.3),
-    ("TrainingPost", -12.5, -31.0, 0, 1.3), ("TrainingPost", -31.5, -20.5, 0, 1.3), ("TrainingPost", -12.5, -20.5, 0, 1.3),
+    # hàng mộc nhân phía nam lùi khỏi tường thành (y −29.5): gần hơn thì chân mộc nhân khuất sau lỗ châu mai
+    ("TrainingPost", -31.5, -29.5, 0, 1.3), ("TrainingPost", -28.5, -29.5, 0, 1.3), ("TrainingPost", -15.5, -29.5, 0, 1.3),
+    ("TrainingPost", -12.5, -29.5, 0, 1.3), ("TrainingPost", -31.5, -20.5, 0, 1.3), ("TrainingPost", -12.5, -20.5, 0, 1.3),
     ("Library", 17.5, -14.0, 0, 1.3),                    # Khu Học Tập Ngoại Môn
     ("Study", 15.0, -27.5, 0, 1.15),
     ("StoneLantern", 6.0, -33.0, 0, 1.4), ("StoneLantern", -6.0, -33.0, 0, 1.4),
@@ -310,7 +315,7 @@ TREES = [
 # Truyền tống trận (phím số đi theo thứ tự này): tên, x, y
 ARRAYS = [
     ("Cổng Tạp Dịch", 11.0, -55.0),
-    ("Ngoại Môn", 10.0, -31.5),
+    ("Ngoại Môn", 10.0, -28.5),       # lùi vào trong sân: sát tường thành nam thì tường che mất người đứng trên trận
     ("Nội Môn", 12.0, 0.5),
     ("Sân Triệu Tập", -11.0, 21.5),
     ("Khu Chân Truyền", -46.0, 41.5),

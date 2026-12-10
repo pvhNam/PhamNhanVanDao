@@ -8,6 +8,11 @@ colour pipeline as cuu_tang_thap.py, so it sits in the same world as the Blender
 
 Run headless:
   blender -b --factory-startup -P Tools/Blender/nhan_vat_ninji.py -- <out_dir> [preview|final]
+NPCs (same body, another palette, standing pose only, one PNG per direction):
+  blender -b --factory-startup -P Tools/Blender/nhan_vat_ninji.py -- <out_dir> final --palette=chap_su --idle --name=ChapSu
+  palettes: ninji (the hero), chap_su, su_huynh, truong_lao and the area keepers in PALETTES. With --idle the sheets have only the idle column
+  (rows down/up/left/right) and are named <name>_Color.png, <name>_Normal.png, <name>.json.
+  NPC sheets go in Assets/Art/Sect3D/NPC (their .meta files cut the four idle sprites, pivot at the feet).
 
 Writes into <out_dir>:
   Ninji3D_Color.png    sprite sheet, rows down/up/left/right, columns idle + 8 run frames,
@@ -32,6 +37,10 @@ from mathutils import Matrix, Vector
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else "ninji_out")
 FINAL = (argv[1] if len(argv) > 1 else "preview") == "final"
+OPTS = {a[2:].split("=", 1)[0]: (a.split("=", 1)[1] if "=" in a else True) for a in argv if a.startswith("--")}
+NAME = OPTS.get("name", "Ninji3D")
+PALETTE = OPTS.get("palette", "ninji")
+IDLE_ONLY = bool(OPTS.get("idle", False))
 os.makedirs(OUT, exist_ok=True)
 TMP = os.path.join(OUT, "_frames")
 os.makedirs(TMP, exist_ok=True)
@@ -204,18 +213,66 @@ def mat_cloth(name, color, trim=None, trim_from=0.88, sheen=0.5, weave=0.1):
     return finalize(m, nt, b, nrm)
 
 
+# palette of Ninji.png (sRGB) taken to linear and toned for the sun: teal 38C4C4, red E82818,
+# orange F8A850, greys 595652 / 333232, white FFF6F6
+COLORS = {
+    "hair": (0.04, 0.5, 0.49), "band": (0.62, 0.022, 0.01), "plate": (0.95, 0.46, 0.13),
+    "mask": (0.14, 0.133, 0.125), "suit": (0.17, 0.162, 0.152), "trousers": (0.06, 0.058, 0.055),
+    "glove": (0.92, 0.4, 0.1), "eye": (0.95, 0.92, 0.92), "eye_glow": 0.6,
+}
+SKIN = (0.58, 0.36, 0.24)
+DARK_EYE = (0.03, 0.025, 0.025)
+# sect NPCs: the mask becomes the face (skin) with dark eyes, the gloves bare hands
+PALETTES = {
+    "ninji": {},
+    # outer-court steward (Tap Dich): brown work clothes, bronze plate
+    "chap_su": {"hair": (0.02, 0.018, 0.016), "band": (0.24, 0.13, 0.05), "plate": (0.5, 0.36, 0.14),
+                "mask": SKIN, "suit": (0.26, 0.15, 0.07), "trousers": (0.08, 0.06, 0.045), "glove": SKIN,
+                "eye": DARK_EYE, "eye_glow": 0.0},
+    # outer-sect senior brother: sect blue, silver plate
+    "su_huynh": {"hair": (0.015, 0.015, 0.02), "band": (0.05, 0.16, 0.42), "plate": (0.72, 0.74, 0.76),
+                 "mask": SKIN, "suit": (0.06, 0.2, 0.46), "trousers": (0.03, 0.04, 0.08), "glove": SKIN,
+                 "eye": DARK_EYE, "eye_glow": 0.0},
+    # elder: silver hair, white robe, purple sash, gold plate
+    "truong_lao": {"hair": (0.66, 0.66, 0.68), "band": (0.26, 0.07, 0.36), "plate": (0.9, 0.62, 0.18),
+                   "mask": SKIN, "suit": (0.72, 0.7, 0.66), "trousers": (0.22, 0.08, 0.3), "glove": SKIN,
+                   "eye": DARK_EYE, "eye_glow": 0.0},
+}
+
+
+def _npc(hair, band, plate, suit, trousers):
+    return {"hair": hair, "band": band, "plate": plate, "mask": SKIN, "suit": suit, "trousers": trousers,
+            "glove": SKIN, "eye": DARK_EYE, "eye_glow": 0.0}
+
+
+BLACK_HAIR, GREY_HAIR = (0.015, 0.015, 0.02), (0.5, 0.5, 0.52)
+GOLD, SILVER, BRONZE = (0.9, 0.62, 0.18), (0.72, 0.74, 0.76), (0.5, 0.36, 0.14)
+PALETTES.update({
+    # người trông coi các khu (NpcSetup.cs)
+    "giao_dau": _npc(BLACK_HAIR, (0.4, 0.03, 0.02), SILVER, (0.03, 0.22, 0.18), (0.02, 0.05, 0.045)),     # võ đường Nội Môn
+    "khi_cu": _npc((0.05, 0.03, 0.02), (0.18, 0.1, 0.05), (0.75, 0.38, 0.18), (0.09, 0.09, 0.1), (0.12, 0.07, 0.04)),
+    "thu_cac": _npc(GREY_HAIR, (0.05, 0.15, 0.08), (0.25, 0.6, 0.4), (0.14, 0.2, 0.1), (0.05, 0.07, 0.04)),  # Tàng Thư Các
+    "dong_tu": _npc(BLACK_HAIR, (0.3, 0.6, 0.25), GOLD, (0.45, 0.62, 0.4), (0.1, 0.16, 0.08)),          # Khu Trưởng Lão
+    "dan_su": _npc(BLACK_HAIR, (0.8, 0.55, 0.12), GOLD, (0.6, 0.12, 0.04), (0.15, 0.04, 0.02)),         # Nhà Luyện Đan
+    "chap_phap": _npc(BLACK_HAIR, (0.62, 0.02, 0.01), GOLD, (0.025, 0.025, 0.03), (0.04, 0.01, 0.01)),
+    "chan_truyen": _npc(BLACK_HAIR, (0.85, 0.6, 0.15), (0.8, 0.85, 0.82), (0.6, 0.72, 0.82), (0.08, 0.12, 0.25)),
+    "thu_thap": _npc((0.62, 0.62, 0.65), (0.02, 0.02, 0.025), SILVER, (0.12, 0.04, 0.18), (0.04, 0.02, 0.05)),
+    "giao_tap": _npc(BLACK_HAIR, (0.02, 0.05, 0.2), SILVER, (0.05, 0.28, 0.36), (0.02, 0.06, 0.08)),     # Khu Học Tập
+    "quan_su": _npc((0.03, 0.02, 0.02), (0.24, 0.13, 0.05), BRONZE, (0.18, 0.2, 0.26), (0.06, 0.06, 0.08)),
+    "lao_tra": _npc((0.62, 0.6, 0.58), (0.5, 0.4, 0.25), (0.3, 0.18, 0.08), (0.42, 0.32, 0.18), (0.12, 0.09, 0.06)),
+    "gac_cong": _npc(BLACK_HAIR, (0.05, 0.16, 0.42), SILVER, (0.1, 0.12, 0.14), (0.03, 0.04, 0.07)),
+})
+P = {**COLORS, **PALETTES[PALETTE]}
 M = {
-    # palette of Ninji.png (sRGB) taken to linear and toned for the sun: teal 38C4C4, red E82818,
-    # orange F8A850, greys 595652 / 333232, white FFF6F6
-    "hair": mat_cloth("TealHair", (0.04, 0.5, 0.49), sheen=0.0, weave=0.06),
-    "band": mat_cloth("RedBand", (0.62, 0.022, 0.01), sheen=0.3, weave=0.12),
-    "plate": mat_plain("OrangePlate", (0.95, 0.46, 0.13), 0.3, metal=0.7),
-    "mask": mat_cloth("GreyMask", (0.14, 0.133, 0.125), sheen=0.3, weave=0.08),
-    "suit": mat_cloth("GreySuit", (0.17, 0.162, 0.152), sheen=0.35, weave=0.12),
-    "trousers": mat_cloth("DarkTrousers", (0.06, 0.058, 0.055), weave=0.12),
+    "hair": mat_cloth("Hair", P["hair"], sheen=0.0, weave=0.06),
+    "band": mat_cloth("Band", P["band"], sheen=0.3, weave=0.12),
+    "plate": mat_plain("Plate", P["plate"], 0.3, metal=0.7),
+    "mask": mat_cloth("Mask", P["mask"], sheen=0.3, weave=0.08),
+    "suit": mat_cloth("Suit", P["suit"], sheen=0.35, weave=0.12),
+    "trousers": mat_cloth("Trousers", P["trousers"], weave=0.12),
     "boot": mat_plain("Boots", (0.022, 0.022, 0.022), 0.5, coat=0.2),
-    "glove": mat_cloth("OrangeGloves", (0.92, 0.4, 0.1), sheen=0.2, weave=0.06),
-    "eye": mat_glow("EyeWhite", (0.95, 0.92, 0.92), 0.6),
+    "glove": mat_cloth("Gloves", P["glove"], sheen=0.2, weave=0.06),
+    "eye": mat_glow("Eyes", P["eye"], P["eye_glow"]),
     "ground": mat_plain("Ground", (0.33, 0.33, 0.3), 0.85),
 }
 
@@ -524,7 +581,7 @@ def pose_run(k):
 
 
 DIRECTIONS = [("down", 0.0), ("up", math.pi), ("left", -math.pi / 2), ("right", math.pi / 2)]
-FRAMES = [("idle", None)] + [(f"run_{k}", k) for k in range(RUN_FRAMES)]
+FRAMES = [("idle", None)] + ([] if IDLE_ONLY else [(f"run_{k}", k) for k in range(RUN_FRAMES)])
 
 
 def apply_frame(direction_angle, frame):
@@ -690,8 +747,8 @@ for r, (dname, angle) in enumerate(DIRECTIONS):
         render(path, "OPEN_EXR")
         normal_sheet[r * RES_Y:(r + 1) * RES_Y, c * RES_X:(c + 1) * RES_X] = normal_from_exr(path)
 
-write_png(os.path.join(OUT, "Ninji3D_Color.png"), color_sheet)
-write_png(os.path.join(OUT, "Ninji3D_Normal.png"), normal_sheet)
+write_png(os.path.join(OUT, f"{NAME}_Color.png"), color_sheet)
+write_png(os.path.join(OUT, f"{NAME}_Normal.png"), normal_sheet)
 
 meta = {
     "ppu": PPU,
@@ -702,7 +759,7 @@ meta = {
     "runFrames": RUN_FRAMES,
     "frames": frames_meta,
 }
-with open(os.path.join(OUT, "Ninji3D.json"), "w", encoding="utf-8") as fh:
+with open(os.path.join(OUT, f"{NAME}.json"), "w", encoding="utf-8") as fh:
     json.dump(meta, fh, indent=2)
 if FINAL:
     for f in os.listdir(TMP):

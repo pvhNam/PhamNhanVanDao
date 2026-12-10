@@ -1,7 +1,10 @@
 // Nền Thanh Huyền Tông: một ô ảnh render từ Blender (Tools/Blender/tong_mon.py) trên một tấm phẳng.
 // Mỗi điểm ảnh ghi lại độ sâu thật của cảnh (ảnh độ sâu 16 bit), nên nhân vật và sprite đứng sau nhà, tường, cây
-// bị che đúng chỗ. Quanh nhân vật, vật nằm trước nhân vật mờ đi thành lớp B (cảnh khi không có vật che, vẫn giữ
-// bóng đổ) và không che nữa. Ban đêm: màu nhân với ánh sáng chung (DayNightCycle) cộng lớp đèn đêm.
+// bị che đúng chỗ. Mỗi điểm ảnh còn mang số hiệu vật che (ảnh O 16 bit): khi một vật che nhân vật, TongMonBackdrop
+// ghi độ mờ của vật đó vào bảng _TongMonFade, cả vật mờ đi thành lớp B (cảnh phía sau khi bỏ vật che) và thôi che.
+// Ban đêm: màu nhân với ánh sáng chung (DayNightCycle) cộng lớp đèn đêm.
+// Chuyển động (mặt nạ M: R mặt nước, G thác 1 / bọt chân thác 0,5, B lá): lá đung đưa theo từng đợt gió, nước gợn và
+// lấp lánh, thác chảy thành vệt xuống, bọt chân thác sôi. Chỉ lệch chỗ lấy màu; độ sâu, số hiệu vẫn đọc ở chỗ cũ.
 // Toạ độ thế giới: x = u, y = v của ảnh, z = độ sâu d (càng lớn càng xa camera).
 Shader "PhamNhanVanDao/Tong Mon Backdrop"
 {
@@ -10,7 +13,10 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
         [MainTexture] _MainTex ("Màu (A)", 2D) = "white" {}
         _BehindTex ("Sau vật che (B)", 2D) = "white" {}
         _DepthTex ("Độ sâu 16 bit", 2D) = "white" {}
+        _IdTex ("Số hiệu vật che 16 bit", 2D) = "black" {}
         _LampTex ("Đèn đêm", 2D) = "black" {}
+        _MotionTex ("Mặt nạ chuyển động (M)", 2D) = "black" {}
+        _Area ("Vùng ô ảnh (u, v, rộng, cao)", Vector) = (0, 0, 32, 32)
         _DepthHalf ("Nửa dải độ sâu", Float) = 128
     }
     SubShader
@@ -32,20 +38,96 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
             SAMPLER(sampler_MainTex);
             TEXTURE2D(_BehindTex);
             TEXTURE2D(_DepthTex);
+            TEXTURE2D(_IdTex);
             SAMPLER(sampler_point_clamp);
             TEXTURE2D(_LampTex);
+            TEXTURE2D(_MotionTex);
             SAMPLER(sampler_linear_clamp);
+            // độ mờ của từng vật che: số hiệu n ở điểm (n mod 256, n / 256), 0 = rõ, 1 = mờ hẳn
+            TEXTURE2D(_TongMonFade);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
+                float4 _Area;
                 float _DepthHalf;
             CBUFFER_END
 
             // rgb: ánh sáng chung (màu × cường độ của Global Light 2D); a: độ tối (0 ngày, 1 đêm)
             float4 _TongMonSky;
-            // xy: chân nhân vật trên màn hình (u, v); z: độ sâu chân; w: bán kính vùng nhìn xuyên (0 = tắt)
-            float4 _TongMonHero;
-            // x: độ sáng lớp đèn đêm; y: độ mờ của vật che quanh nhân vật (0..1)
+            // x: độ sáng lớp đèn đêm; y: vật che mờ tới mức này (0..1); z: 1 khi bảng độ mờ đã có
             float4 _TongMonLook;
+            // x: lá đung đưa xa nhất, y: nước gợn lệch xa nhất (đơn vị màn hình), z: tốc độ thác chảy, w: 1 khi bật
+            float4 _TongMonMotion;
+
+            float Hash(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float Noise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + 1.0), f.x), f.y);
+            }
+
+            float3 Motion(float2 uv)
+            {
+                return SAMPLE_TEXTURE2D(_MotionTex, sampler_linear_clamp, uv).rgb;
+            }
+
+            // Lệch chỗ lấy màu (đơn vị màn hình) và phần sáng thêm (lấp lánh, bọt) ở điểm p của màn hình.
+            float2 Animate(float2 uv, float2 p, out float3 extra, out float foamOut)
+            {
+                extra = 0.0;
+                foamOut = 0.0;
+                float3 m = Motion(uv);
+                float t = _Time.y;
+                float2 offset = 0.0;
+
+                // lá: từng cụm lệch pha, gió thổi thành đợt trôi qua bản đồ từ tây sang đông
+                if (m.b > 0.01)
+                {
+                    float gust = 0.55 + 0.45 * sin(t * 0.55 - p.x * 0.06 + sin(t * 0.21 + p.y * 0.03) * 1.5);
+                    float sway = sin(t * 1.8 + p.x * 0.45 + p.y * 0.3) * 0.7 + sin(t * 3.9 + p.x * 1.9 - p.y * 1.3) * 0.3;
+                    offset += m.b * _TongMonMotion.x * gust * float2(sway, 0.3 * sin(t * 2.4 + p.x * 0.8 + p.y * 0.7));
+                }
+
+                // mặt nước: sóng nhỏ chéo nhau trôi chậm (mặt nước nằm nghiêng 30°: sóng co lại theo chiều dọc)
+                float water = m.r;
+                if (water > 0.01)
+                {
+                    float2 q = p * float2(1.0, 2.0);
+                    float w1 = sin(q.x * 3.1 + q.y * 1.7 + t * 1.6);
+                    float w2 = sin(-q.x * 2.3 + q.y * 2.9 + t * 1.25);
+                    float w3 = sin(q.x * 7.0 - q.y * 5.0 + t * 2.7);
+                    offset += water * _TongMonMotion.y * float2(w1 + 0.5 * w3, 0.5 * (w2 + 0.5 * w3));
+                    float sparkle = pow(saturate((w1 + w2 + w3) / 3.0), 5.0);
+                    extra += water * sparkle * 0.22;
+                }
+
+                // thác: vệt nước sáng tối trôi xuống, mép rung nhẹ; bọt chân thác sôi lên
+                float sheet = saturate((m.g - 0.65) * 4.0);
+                float foam = saturate(1.0 - abs(m.g - 0.5) * 5.0);
+                if (sheet > 0.01)
+                {
+                    float fall = t * _TongMonMotion.z;
+                    float n = Noise(float2(p.x * 9.0, p.y * 1.3 + fall * 1.3)) * 0.65 +
+                              Noise(float2(p.x * 23.0, p.y * 3.0 + fall * 3.0)) * 0.35;
+                    offset.x += sheet * 0.012 * sin(p.y * 9.0 + t * 11.0);
+                    offset.y += sheet * 0.04 * (n - 0.5);
+                    extra += sheet * ((n - 0.5) * 0.35 + pow(n, 4.0) * 0.45);
+                }
+                if (foam > 0.01)
+                {
+                    float boil = Noise(p * 7.0 + float2(0.0, t * 2.2)) * 0.6 + Noise(p * 15.0 - float2(t * 1.3, t * 3.1)) * 0.4;
+                    offset += foam * 0.02 * float2(boil - 0.5, Noise(p * 5.0 + t) - 0.5);
+                    foamOut = foam * smoothstep(0.35, 0.85, boil);
+                }
+                return offset * _TongMonMotion.w;
+            }
 
             struct Attributes
             {
@@ -74,29 +156,46 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
             {
                 float encoded = SAMPLE_TEXTURE2D(_DepthTex, sampler_point_clamp, input.uv).r;
                 float d = encoded * 2.0 * _DepthHalf - _DepthHalf;
-                half3 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
 
-                // Nhìn xuyên: trong vòng quanh thân nhân vật, phần cao hơn bàn chân, chỗ nào vật nằm trước nhân vật
-                // thì hiện lớp B và không che nhân vật nữa.
-                float see = 0.0;
-                if (_TongMonHero.w > 0.0)
+                // Vật che đang mờ: hiện cảnh phía sau và không che nhân vật nữa (cả vật, không chỉ quanh nhân vật).
+                float fade = 0.0;
+                if (_TongMonLook.z > 0.5)
                 {
-                    float2 chest = _TongMonHero.xy + float2(0.0, 0.8);
-                    float2 rel = (input.screen - chest) * float2(1.0, 0.8);
-                    float ring = 1.0 - smoothstep(_TongMonHero.w * 0.65, _TongMonHero.w, length(rel));
-                    float above = smoothstep(-0.1, 0.2, input.screen.y - _TongMonHero.y);
-                    float front = step(d, _TongMonHero.z - 0.3) * step(encoded, 0.9999);
-                    see = ring * above * front;
-                    half3 behind = SAMPLE_TEXTURE2D(_BehindTex, sampler_MainTex, input.uv).rgb;
-                    color = lerp(color, behind, see * _TongMonLook.y);
+                    uint id = (uint)round(SAMPLE_TEXTURE2D(_IdTex, sampler_point_clamp, input.uv).r * 65535.0);
+                    fade = id > 0u ? LOAD_TEXTURE2D(_TongMonFade, uint2(id & 255u, id >> 8)).r : 0.0;
                 }
 
-                half3 lamps = SAMPLE_TEXTURE2D(_LampTex, sampler_linear_clamp, input.uv).rgb;
+                // chuyển động: lấy màu lệch đi một chút; điểm lệch tới phải cùng loại (lá với lá, nước với nước), nếu
+                // không bờ, nền sau sẽ bị kéo vào trong vùng lá, vùng nước; vật đang mờ thì đứng yên (cảnh sau nó không lắc)
+                float2 uv = input.uv;
+                float3 extra = 0.0;
+                float foam = 0.0;
+                if (_TongMonMotion.w > 0.5)
+                {
+                    float3 here = Motion(input.uv);
+                    float2 shift = Animate(input.uv, input.screen, extra, foam) / _Area.zw;
+                    float3 there = Motion(input.uv + shift);
+                    float keep = max(max(smoothstep(0.15, 0.5, min(here.b, there.b) / max(here.b, 0.01)),
+                                         smoothstep(0.15, 0.5, there.r * step(0.01, here.r))),
+                                     step(0.01, here.g) * step(0.01, there.g));
+                    uv += shift * keep * (1.0 - fade);
+                }
+                half3 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
+                color = color * (1.0 + extra) + extra * 0.15;
+                color = lerp(color, half3(0.93, 0.96, 0.97), foam * 0.55);
+
+                if (fade > 0.0)
+                {
+                    half3 behind = SAMPLE_TEXTURE2D(_BehindTex, sampler_MainTex, uv).rgb;
+                    color = lerp(color, behind, fade * _TongMonLook.y);
+                }
+
+                half3 lamps = SAMPLE_TEXTURE2D(_LampTex, sampler_linear_clamp, uv).rgb;
                 color = color * _TongMonSky.rgb + lamps * (_TongMonLook.x * _TongMonSky.a);
 
                 float4 clip = TransformWorldToHClip(float3(input.screen, d));
                 depth = clip.z / clip.w;
-                if (see > 0.5 || encoded > 0.9999)
+                if (fade > 0.02 || encoded > 0.9999)
                 {
                     #if UNITY_REVERSED_Z
                         depth = 0.0;

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: TruongLaoThuThap
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "Th\xE1p Truy\u1EC1n Th\u1EEBa gi\u1EEF di v\u1EADt v\xE0 truy\u1EC1n th\u1EEBa
+      c\u1EE7a c\xE1c \u0111\u1EDDi t\u1ED5 s\u01B0."
+  - speaker: 
+    text: "Ng\u1ECDn th\xE1p t\u1EF1 ch\u1ECDn ng\u01B0\u1EDDi. K\u1EBB kh\xF4ng
+      \u0111\u1EE7 duy\xEAn c\xF3 \u0111\u1EE9ng tr\u01B0\u1EDBc c\u1EEDa c\u1EA3
+      \u0111\u1EDDi c\u0169ng kh\xF4ng th\u1EA5y l\u1ED1i v\xE0o."
+  - speaker: 
+    text: "V\u1EC1 tu luy\u1EC7n \u0111i. Khi th\u1EDDi c\u01A1 \u0111\u1EBFn, th\xE1p
+      s\u1EBD t\u1EF1 g\u1ECDi ng\u01B0\u01A1i."
