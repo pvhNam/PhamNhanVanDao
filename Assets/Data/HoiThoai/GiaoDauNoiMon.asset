@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: GiaoDauNoiMon
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "\u0110\u1EC7 t\u1EED N\u1ED9i M\xF4n ng\xE0y n\xE0o c\u0169ng ph\u1EA3i
+      qua S\xE2n Luy\u1EC7n V\xF5 n\xE0y, kh\xF4ng c\xF3 ngo\u1EA1i l\u1EC7."
+  - speaker: 
+    text: "M\u1ED9c nh\xE2n \u1EDF \u0111\xE2y \u0111\xE3 kh\u1EAFc tr\u1EADn ph\xE1p,
+      \u0111\xE1nh m\u1EA1nh t\u1EDBi \u0111\xE2u c\u0169ng kh\xF4ng g\xE3y. C\u1EE9
+      d\u1ED3n h\u1EBFt s\u1EE9c m\xE0 luy\u1EC7n."
+  - speaker: 
+    text: "Khi n\xE0o ng\u01B0\u01A1i \u0111\u1EE1 \u0111\u01B0\u1EE3c ba chi\xEAu
+      c\u1EE7a ta, ta s\u1EBD d\u1EA1y ng\u01B0\u01A1i b\u1ED9 quy\u1EC1n ph\xE1p
+      ti\u1EBFp theo."

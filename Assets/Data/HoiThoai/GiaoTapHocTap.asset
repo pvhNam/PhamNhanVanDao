@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: GiaoTapHocTap
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "Khu H\u1ECDc T\u1EADp d\u1EA1y ch\u1EEF, d\u1EA1y y l\xFD v\xE0 c\xF4ng
+      ph\xE1p nh\u1EADp m\xF4n cho \u0111\u1EC7 t\u1EED Ngo\u1EA1i M\xF4n."
+  - speaker: 
+    text: "Tu ti\xEAn m\xE0 kh\xF4ng bi\u1EBFt ch\u1EEF th\xEC \u0111\u1ECDc c\xF4ng
+      ph\xE1p th\u1EBF n\xE0o? Ng\xE0y mai nh\u1EDB \u0111\u1EBFn l\u1EDBp cho s\u1EDBm."
+  - speaker: 
+    text: "Th\u1EE7y t\u1EA1 gi\u1EEFa h\u1ED3 l\xE0 ch\u1ED7 c\xE1c s\u01B0 huynh
+      ng\u1ED3i t\u0129nh t\u1ECDa. \u0110\u1EEBng l\xE0m \u1ED3n \u1EDF \u0111\xF3."

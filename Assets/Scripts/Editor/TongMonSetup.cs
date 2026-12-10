@@ -45,11 +45,13 @@ namespace PhamNhanVanDao.EditorTools
             public LampInfo[] lamps;
             public SmokeInfo[] smoke;
             public PondInfo[] ponds;
+            public FallsInfo[] falls;
             public AreaInfo[] fireflies;
             public DistrictInfo[] districts;
             public PointInfo spawn;
             public AreaInfo map;
             public BackInfo back;
+            public CoverInfo cover;
         }
 
         [Serializable] private sealed class TileInfo { public string name; public float u, v, w, h; }
@@ -59,10 +61,12 @@ namespace PhamNhanVanDao.EditorTools
         [Serializable] private sealed class LampInfo { public float x, y, z, r, g, b, intensity, radius; }
         [Serializable] private sealed class SmokeInfo { public float x, y, z, height; }
         [Serializable] private sealed class PondInfo { public string name; public float x, y, rx, ry, z, islandX, islandY, islandR; }
+        [Serializable] private sealed class FallsInfo { public string name; public float x, y, z, w; }
         [Serializable] private sealed class AreaInfo { public float x0, y0, x1, y1; }
         [Serializable] private sealed class DistrictInfo { public string name; public float x0, y0, x1, y1; }
         [Serializable] private sealed class PointInfo { public float x, y; }
         [Serializable] private sealed class BackInfo { public float u0, v0, u1, v1; }
+        [Serializable] private sealed class CoverInfo { public float u0, v0, ppu; public int nx, ny; }
 #pragma warning restore 0649
 
         [MenuItem("Tools/Phàm Nhân Vấn Đạo/Dựng Thanh Huyền Tông 3D")]
@@ -81,6 +85,7 @@ namespace PhamNhanVanDao.EditorTools
             TongMonBackdrop.Tile[] tiles = LoadTiles(data);
             var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Height.bytes");
             var shade = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Shade.bytes");
+            var cover = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Cover.bytes");
             var mapPicture = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "TongMon_Map.jpg");
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "TongMonBackdrop.shader");
             var lit = AssetDatabase.LoadAssetAtPath<Material>(LitPath);
@@ -111,6 +116,11 @@ namespace PhamNhanVanDao.EditorTools
             backdrop.Configure(shader, tiles, data.depthHalf, bounds, heights, shade,
                 new Vector2(data.grid.x0, data.grid.y0), data.grid.cell, new Vector2Int(data.grid.nx, data.grid.ny),
                 daylight, global);
+            if (cover != null && data.cover != null && data.cover.nx > 0)
+                backdrop.ConfigureCover(cover, new Vector2(data.cover.u0, data.cover.v0), data.cover.ppu,
+                    new Vector2Int(data.cover.nx, data.cover.ny));
+            else
+                Debug.LogWarning("Thiếu " + Folder + "TongMon_Cover.bytes (tong_mon.py cover): vật che nhân vật sẽ không mờ đi.");
 
             // va chạm: mép vùng đi được (mặt bằng)
             var walls = new GameObject(CollisionName);
@@ -128,6 +138,8 @@ namespace PhamNhanVanDao.EditorTools
             var grid = new HeightGrid(heights.bytes, data.grid);
             BuildLife(data, grid, daylight, global, lit, unlit);
             SetUpMap(map, districts, mapPicture, data);
+            // NPC, phím E và hộp thoại (NpcSetup.cs)
+            NpcSetup.Build(player, map.GetComponentInParent<Canvas>(true), lit);
 
             var lighting = new SerializedObject(daylight);
             lighting.FindProperty("dayColor").colorValue = Color.white;
@@ -158,12 +170,18 @@ namespace PhamNhanVanDao.EditorTools
                     color = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "A_" + t.name + ".jpg"),
                     behind = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "B_" + t.name + ".jpg"),
                     depth = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "D_" + t.name + ".png"),
+                    ids = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "O_" + t.name + ".png"),
                     lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "L_" + t.name + ".jpg"),
+                    motion = AssetDatabase.LoadAssetAtPath<Texture2D>(TileFolder + "M_" + t.name + ".png"),
                 };
                 if (tile.color == null || tile.depth == null)
                     throw new FileNotFoundException($"Thiếu ảnh màu hoặc độ sâu của ô {t.name} trong {TileFolder}.");
-                if (tile.depth.format != TextureFormat.R16)
-                    Debug.LogWarning($"Ảnh độ sâu {t.name} đang ở {tile.depth.format}, không phải R16: hãy Reimport thư mục {Folder}.");
+                if (tile.depth.format != TextureFormat.R16 || (tile.ids != null && tile.ids.format != TextureFormat.R16))
+                    Debug.LogWarning($"Ảnh độ sâu / số hiệu ô {t.name} không ở dạng R16: hãy Reimport thư mục {Folder}.");
+                if (tile.ids == null)
+                    Debug.LogWarning($"Thiếu ảnh số hiệu vật che O_{t.name}.png: vật che ở ô này sẽ không mờ đi.");
+                if (tile.motion == null)
+                    Debug.LogWarning($"Thiếu mặt nạ chuyển động M_{t.name}.png: nước, thác, cây ở ô này sẽ đứng yên.");
                 tiles.Add(tile);
             }
             return tiles.ToArray();
@@ -263,7 +281,14 @@ namespace PhamNhanVanDao.EditorTools
                 islandRadii = new Vector2(p.islandR, p.islandR),
             }).ToArray();
             var fireflies = data.fireflies.Select(a => Rect.MinMaxRect(a.x0, a.y0, a.x1, a.y1)).ToArray();
-            life.Configure(unlit, lit, smoke, ponds, fireflies, Array.Empty<SectAmbience.Falls>());
+            // chân thác: hơi nước bốc lên và sóng gợn ra từ chỗ nước rơi xuống (thân thác do shader nền làm chảy)
+            var falls = (data.falls ?? Array.Empty<FallsInfo>()).Select(f => new SectAmbience.Falls
+            {
+                bottom = new Vector2(f.x, f.y),
+                level = f.z - grid.At(f.x, f.y),
+                width = f.w,
+            }).ToArray();
+            life.Configure(unlit, lit, smoke, ponds, fireflies, falls);
 
             // đèn 2D sáng lên lúc chạng vạng; nền tự tối theo ánh sáng chung
             daylight.Configure(global, lights.ToArray(), Array.Empty<SpriteRenderer>(), Array.Empty<SpriteRenderer>());

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: QuanSuPhongXa
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "Ta lo ph\xF2ng \u1ED1c cho \u0111\u1EC7 t\u1EED Ngo\u1EA1i M\xF4n. M\u1ED7i
+      gian b\u1ED1n ng\u01B0\u1EDDi, ph\u1EA3i gi\u1EEF cho s\u1EA1ch s\u1EBD."
+  - speaker: 
+    text: "Gi\u1EDD H\u1EE3i t\u1EAFt \u0111\xE8n. Ai c\xF2n lang thang ngo\xE0i
+      s\xE2n th\xEC s\xE1ng mai \u0111i g\xE1nh n\u01B0\u1EDBc thay ng\u01B0\u1EDDi
+      kh\xE1c."
+  - speaker: 
+    text: "Khi n\xE0o \u0111\u01B0\u1EE3c v\xE0o Ngo\u1EA1i M\xF4n, \u0111\u1EBFn
+      t\xECm ta \u0111\u1EC3 nh\u1EADn ch\u1ED7 \u1EDF."

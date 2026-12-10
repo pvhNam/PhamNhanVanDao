@@ -426,6 +426,7 @@ def leaves(a, b_col, rough=0.55, scale=9.0, name="Leaves"):
         pass
     nrm = bump_from(nodes, links, small, 0.5, 0.02)
     links.new(nrm, b.inputs["Normal"])
+    m["leafy"] = 1          # lá: đung đưa trước gió trong game (lớp M của tong_mon.py)
     return finalize(m, nt, b, nrm)
 
 

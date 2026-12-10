@@ -8,7 +8,8 @@ namespace PhamNhanVanDao.World
     /// Góc nhìn Thanh Huyền Tông (nền render sẵn <see cref="TongMonBackdrop"/>). Nhân vật và va chạm đi trên mặt bằng
     /// (x đông, y bắc); hình nhân vật được đặt lên màn hình theo đúng phép chiếu của camera Blender (chúc 30°, nhìn về bắc)
     /// ở độ cao mặt đất dưới chân, nên lên bậc thang, qua cầu là nhân vật cao lên theo. Hình đứng nghiêng như người thật
-    /// trong cảnh để nhà, tường, cây đứng trước che đúng; quanh nhân vật vật che mờ đi. Camera theo nhân vật, lăn chuột
+    /// trong cảnh để nhà, tường, cây đứng trước che đúng; vật nào che hình nhân vật thì cả vật đó mờ đi (đứng cạnh thì
+    /// không). Camera theo nhân vật, lăn chuột
     /// (hoặc phím + −) để kéo gần, đẩy xa. Các thứ khác (truyền tống trận, khói, cá, đom đóm) dùng các hàm tĩnh ở đây
     /// để đứng vào cảnh.
     /// </summary>
@@ -32,8 +33,8 @@ namespace PhamNhanVanDao.World
         [SerializeField] private float lookAbove = 0.9f;
         [SerializeField, Min(0.01f)] private float follow = 10f;
         [Header("Nhân vật trong cảnh")]
-        [Tooltip("Bán kính vùng làm mờ vật che quanh nhân vật (đơn vị màn hình).")]
-        [SerializeField, Min(0f)] private float seeThroughRadius = 1.7f;
+        [Tooltip("Phần bề ngang hình nhân vật dùng để xét vật che (bỏ viền trong suốt hai bên của sprite).")]
+        [SerializeField, Range(0.2f, 1f)] private float coverWidth = 0.6f;
         [Tooltip("Màu nhân vật khi đứng trong bóng râm lúc ban ngày.")]
         [SerializeField] private Color shadeTint = new Color(0.62f, 0.66f, 0.78f);
 
@@ -76,6 +77,21 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Mặt đất dưới một điểm mặt bằng, trong cảnh.</summary>
         public static Vector3 GroundPoint(Vector2 plan) => ToView(plan, HeightAt(plan));
+
+        /// <summary>Độ rọi nắng 0..1 ở một điểm mặt bằng (1 ngoài Thanh Huyền Tông).</summary>
+        public static float SunAt(Vector2 plan) =>
+            Active != null && Active.backdrop != null ? Active.backdrop.SunAt(plan) : 1f;
+
+        /// <summary>
+        /// Dựng một hình người đứng (sprite có chân ở tâm xoay) vào cảnh tại điểm mặt đất <paramref name="ground"/>:
+        /// nghiêng ra sau 30° rồi giãn lại cho đúng cỡ trên màn hình, nhích về phía camera để mép lát sát chân không cắt
+        /// bàn chân. Nhà, tường, cây đứng trước che hình đúng như che nhân vật chính.
+        /// </summary>
+        public static void Stand(Transform sprite, Vector3 ground, Vector3 scale)
+        {
+            sprite.SetPositionAndRotation(ground + new Vector3(0f, 0f, -FeetBias), GroundRotation);
+            sprite.localScale = new Vector3(scale.x, scale.y / Cos, scale.z);
+        }
 
         /// <summary>Hình nhân vật trong cảnh.</summary>
         public Transform Hero => sprite;
@@ -149,7 +165,8 @@ namespace PhamNhanVanDao.World
             keyZoomAction?.Dispose();
             if (Active == this)
                 Active = null;
-            TongMonBackdrop.ShowHero(Vector3.zero, 0f);
+            if (backdrop != null)
+                backdrop.ForgetHero();
         }
 
         private void LateUpdate()
@@ -165,8 +182,7 @@ namespace PhamNhanVanDao.World
             Vector3 onScreen = ToView(feet, height);
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
-            sprite.SetPositionAndRotation(onScreen + new Vector3(0f, 0f, -FeetBias), GroundRotation);
-            sprite.localScale = new Vector3(spriteScale.x, spriteScale.y / Cos, spriteScale.z);
+            Stand(sprite, onScreen, spriteScale);
             if (shadow != null)
             {
                 // bóng nằm trên mặt đất
@@ -174,7 +190,11 @@ namespace PhamNhanVanDao.World
                     GroundRotation * Quaternion.Euler(90f, 0f, 0f));
                 shadow.localScale = new Vector3(shadowScale.x, shadowScale.y / Sin, shadowScale.z);
             }
-            TongMonBackdrop.ShowHero(onScreen, seeThroughRadius);
+            // khung hình nhân vật trên màn hình: vật nào nằm trước và đè lên khung này thì cả vật mờ đi
+            Bounds image = body.bounds;
+            float half = image.extents.x * coverWidth;
+            backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
+                image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f));
             Shade(feet);
             MoveCamera(onScreen);
             placed = true;

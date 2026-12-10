@@ -1,0 +1,160 @@
+using System;
+using PhamNhanVanDao.Player;
+using PhamNhanVanDao.World;
+using UnityEngine;
+
+namespace PhamNhanVanDao.Interaction
+{
+    /// <summary>
+    /// Người trong tông môn: đứng một chỗ (có va chạm ở chân), quay mặt về phía người chơi khi lại gần, bấm E để nói
+    /// chuyện. Đối tượng này nằm trên mặt bằng như nhân vật chính; hình (<see cref="SpriteRenderer"/> con) được dựng đứng
+    /// vào cảnh Thanh Huyền Tông theo độ cao mặt đất, bị nhà cửa đứng trước che đúng, tối đi trong bóng râm. Ở scene
+    /// phẳng (không có <see cref="TongMonView"/>) hình đứng ngay tại chỗ.
+    /// Lời thoại nằm trong một <see cref="DialogueData"/>; nhiệm vụ sau này nghe <see cref="Talked"/> để biết người chơi
+    /// đã nói chuyện xong với ai (theo <see cref="Id"/>) và có thể đổi <see cref="Dialogue"/>.
+    /// </summary>
+    public sealed class Npc : Interactable
+    {
+        public enum Facing { Down, Up, Left, Right }
+
+        [Tooltip("Mã cố định để nhiệm vụ, lưu game nhận ra NPC này (không dấu, không khoảng trắng).")]
+        [SerializeField] private string id = "npc";
+        [SerializeField] private string displayName = "Đệ tử";
+        [SerializeField] private string verb = "Trò chuyện";
+        [SerializeField] private DialogueData dialogue;
+        [Header("Hình")]
+        [SerializeField] private SpriteRenderer body;
+        [SerializeField] private Sprite down;
+        [SerializeField] private Sprite up;
+        [SerializeField] private Sprite left;
+        [SerializeField] private Sprite right;
+        [Tooltip("Hướng nhìn khi không có ai ở gần.")]
+        [SerializeField] private Facing facing = Facing.Down;
+        [Tooltip("Người chơi tới gần chừng này thì quay mặt về phía họ.")]
+        [SerializeField, Min(0f)] private float noticeRange = 3.5f;
+        [Tooltip("Màu hình khi đứng trong bóng râm lúc ban ngày (như nhân vật chính).")]
+        [SerializeField] private Color shadeTint = new Color(0.62f, 0.66f, 0.78f);
+
+        /// <summary>Người chơi vừa nói chuyện xong với một NPC.</summary>
+        public static event Action<Npc> Talked;
+
+        private Transform player;
+        private DayNightCycle sky;
+        private Vector3 headAnchor;
+        private float sunlight = 1f;
+        private bool inScene;
+
+        public string Id => id;
+        public override string Title => displayName;
+        public override string Verb => verb;
+        public override Vector3 PromptAnchor => headAnchor;
+        public override bool CanInteract => base.CanInteract && !IsTalking && dialogue != null;
+
+        /// <summary>Lời thoại lần nói chuyện tới (nhiệm vụ có thể đổi).</summary>
+        public DialogueData Dialogue
+        {
+            get => dialogue;
+            set => dialogue = value;
+        }
+
+        public bool IsTalking { get; private set; }
+
+        public void Configure(string npcId, string name, DialogueData lines, SpriteRenderer image,
+            Sprite faceDown, Sprite faceUp, Sprite faceLeft, Sprite faceRight, Facing rest)
+        {
+            id = npcId;
+            displayName = name;
+            dialogue = lines;
+            body = image;
+            down = faceDown;
+            up = faceUp;
+            left = faceLeft;
+            right = faceRight;
+            facing = rest;
+            Turn(rest);
+        }
+
+        private void Start()
+        {
+            sky = FindAnyObjectByType<DayNightCycle>();
+            var hero = FindAnyObjectByType<PlayerController>();
+            player = hero != null ? hero.transform : null;
+            Place();
+            Turn(facing);
+        }
+
+        /// <summary>Đặt hình vào cảnh (gọi lại nếu dời NPC đi chỗ khác).</summary>
+        public void Place()
+        {
+            if (body == null)
+                return;
+            Vector2 plan = transform.position;
+            float top = body.sprite != null ? body.sprite.bounds.max.y : 1f;
+            inScene = TongMonView.Active != null;
+            if (inScene)
+            {
+                Vector3 ground = TongMonView.GroundPoint(plan);
+                TongMonView.Stand(body.transform, ground, Vector3.one);
+                sunlight = Mathf.InverseLerp(0.25f, 0.85f, TongMonView.SunAt(plan));
+                // hình nghiêng rồi giãn lại nên trên màn hình đỉnh đầu vẫn cao đúng bằng trong sprite
+                headAnchor = ground + new Vector3(0f, top + 0.05f, 0f);
+            }
+            else
+            {
+                body.transform.localPosition = Vector3.zero;
+                headAnchor = (Vector3)plan + new Vector3(0f, top + 0.05f, 0f);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (player != null && !IsTalking)
+            {
+                Vector2 toPlayer = (Vector2)player.position - Position;
+                Turn(toPlayer.magnitude <= noticeRange ? FacingOf(toPlayer) : facing);
+            }
+            if (body != null && inScene)
+            {
+                float night = sky != null ? sky.Darkness : 0f;
+                body.color = Color.Lerp(shadeTint, Color.white, Mathf.Lerp(sunlight, 1f, night));
+            }
+        }
+
+        public override void Interact(PlayerInteractor who)
+        {
+            DialogueBox box = DialogueBox.Instance;
+            if (box == null)
+            {
+                Debug.LogWarning("Scene chưa có hộp thoại (DialogueBox trên Canvas).", this);
+                return;
+            }
+            IsTalking = true;
+            Turn(FacingOf((Vector2)who.transform.position - Position));
+            box.Show(dialogue, displayName, who.Player, () =>
+            {
+                IsTalking = false;
+                Talked?.Invoke(this);
+            });
+        }
+
+        private void Turn(Facing to)
+        {
+            if (body == null)
+                return;
+            Sprite sprite = to switch
+            {
+                Facing.Up => up,
+                Facing.Left => left,
+                Facing.Right => right,
+                _ => down,
+            };
+            if (sprite != null && body.sprite != sprite)
+                body.sprite = sprite;
+        }
+
+        private static Facing FacingOf(Vector2 direction) =>
+            Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+                ? (direction.x > 0f ? Facing.Right : Facing.Left)
+                : (direction.y > 0f ? Facing.Up : Facing.Down);
+    }
+}

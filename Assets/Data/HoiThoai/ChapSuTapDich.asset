@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c2d65dfab0bad4ea1211a2a28ab250, type: 3}
+  m_Name: ChapSuTapDich
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Interaction.DialogueData
+  lines:
+  - speaker: 
+    text: "L\u1EA1i th\xEAm m\u1ED9t k\u1EBB m\u1EDBi l\xEAn n\xFAi \xE0? Ta l\xE0
+      ch\u1EA5p s\u1EF1 tr\xF4ng coi Khu T\u1EA1p D\u1ECBch Lao \u0110\u1ED9ng."
+  - speaker: 
+    text: "\u1EDE Thanh Huy\u1EC1n T\xF4ng, \u0111\u1EC7 t\u1EED t\u1EA1p d\u1ECBch
+      ph\u1EA3i l\xE0m vi\u1EC7c tr\u01B0\u1EDBc r\u1ED3i m\u1EDBi n\xF3i t\u1EDBi
+      chuy\u1EC7n tu luy\u1EC7n: g\xE1nh n\u01B0\u1EDBc, b\u1ED5 c\u1EE7i, ch\u0103m
+      ru\u1ED9ng linh th\u1EA3o."
+  - speaker: 
+    text: "Ch\u0103m ch\u1EC9 t\xEDch \u0111\u1EE7 c\xF4ng lao th\xEC s\u1EBD c\xF3
+      ng\xE0y \u0111\u01B0\u1EE3c thi v\xE0o Ngo\u1EA1i M\xF4n."
+  - speaker: 
+    text: "V\xF2ng s\xE1ng b\xEAn c\u1EA1nh l\xE0 truy\u1EC1n t\u1ED1ng tr\u1EADn.
+      B\u1EA5m M m\u1EDF b\u1EA3n \u0111\u1ED3, ch\u1ECDn tr\u1EADn n\xE0o th\xEC
+      t\u1EDBi tr\u1EADn \u1EA5y."
+  - speaker: 
+    text: "C\u1EA7n \u0111i g\u1EA5p th\xEC gi\u1EEF Shift m\xE0 d\xF9ng khinh c\xF4ng.
+      \u0110i \u0111i, \u0111\u1EEBng \u0111\u1EC3 ta b\u1EAFt g\u1EB7p ng\u01B0\u01A1i
+      l\u01B0\u1EDDi bi\u1EBFng."

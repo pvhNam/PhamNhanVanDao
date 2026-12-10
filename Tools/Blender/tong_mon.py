@@ -3,7 +3,8 @@
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- preview <out.png> [ppu] [samples]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- view <out.png> <u0> <u1> <v0> <v1> <ppu> [samples]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- views <prefix> <samples> u0,u1,v0,v1,ppu ...
-    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- tiles <out_dir> [samples] [A,D,B,L] [--only=1_2,...]
+    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- tiles <out_dir> [samples] [A,D,O,B,L] [--only=1_2,...]
+    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- cover <tile_dir> <out_dir>
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- data <out_dir> [--no-maps]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- save <file.blend>
 
@@ -12,10 +13,12 @@ sect_assets.py (cùng bộ kit với Cửu Tầng Tháp). Camera trực giao nh�
 màn hình u = x, v = y·sin30 + z·cos30; độ sâu d = y·cos30 − z·sin30.
 
 tiles: các ô nền 32×32 đơn vị (64 px/đơn vị) cho Unity — A_ màu, D_ độ sâu 16 bit (d từ −128 đến 128), B_ cảnh khi
-nhà / cây / tường ẩn khỏi camera nhưng vẫn đổ bóng (nhìn xuyên quanh nhân vật), L_ đèn đêm (nửa độ phân giải).
+nhà / cây / tường ẩn hẳn (cảnh phía sau khi vật che mờ đi), O_ số hiệu vật che 16 bit, L_ đèn đêm (nửa độ phân giải).
+cover: TongMon_Cover.bytes — số hiệu và độ sâu thô (8 điểm / đơn vị) để Unity biết vật nào đang che nhân vật.
 data: TongMon.json (ô nền, va chạm, truyền tống trận, đèn, khói, hồ, khu), TongMon_Height.bytes (độ cao đi được, int16
 xăng-ti-mét), TongMon_Shade.bytes (độ rọi nắng 0..255), TongMon_Map.jpg (bản đồ từ trên xuống) và _walk.png để xem.
 """
+import gzip
 import json
 import math
 import os
@@ -36,10 +39,16 @@ SIN_E, COS_E = K.SIN_E, K.COS_E
 FORWARD = Vector((0.0, COS_E, -SIN_E))
 
 WORLD_FOOT = []        # vật cản (đa giác mặt bằng)
+ROCK_FOOT = []         # đá (bao lồi mặt bằng): chặn đường đi; không tính vào chỗ trống khi rải cỏ, rải vật
 WORLD_LIGHTS = []      # đèn đêm (toạ độ thế giới)
-OCCLUDERS = []         # vật che nhân vật: ẩn khỏi camera ở lớp B (vẫn đổ bóng)
+OCCLUDERS = []         # vật che nhân vật: ẩn khỏi camera ở lớp B
+OBJECT_IDS = [0]       # số hiệu vật che cấp gần nhất (lớp O: cả vật mờ đi khi nó che nhân vật)
+CHUNK = 8.0            # tường, rào, lan can dài: mỗi ô CHUNK × CHUNK mét mặt bằng một số hiệu riêng
+CHUNK_NX = 30          # ô thứ i = (x + 120) / CHUNK, j = (y + 104) / CHUNK, cả hai trong 0..29
+CHUNK_BASE = 60000     # số hiệu theo ô: CHUNK_BASE + j·CHUNK_NX + i
 RAMPS = []             # bậc thang / cầu bậc: (đa giác, điểm đầu, hướng, dài, z đầu, z cuối)
 WATER = []             # mặt nước (đa giác) — không đi được trừ chỗ có cầu
+FALLS_FEET = []        # chân thác: (tên, x, y, mặt nước z, bề rộng) — hơi nước, gợn sóng trong game
 PROTOS = {}
 
 
@@ -56,37 +65,51 @@ def ground(x, y):
 
 def capture(fn):
     n_obj, n_foot, n_kfoot, n_light = len(K.S.objs), len(T.FOOT), len(K.S.footprint), len(K.S.lights)
+    n_rock = len(T.ROCKS)
     fn()
     new = K.S.objs[n_obj:]
     foot = T.FOOT[n_foot:] + K.S.footprint[n_kfoot:]
     lights = K.S.lights[n_light:]
-    del T.FOOT[n_foot:], K.S.footprint[n_kfoot:], K.S.lights[n_light:]
-    return new, foot, lights
+    rocks = T.ROCKS[n_rock:]
+    del T.FOOT[n_foot:], K.S.footprint[n_kfoot:], K.S.lights[n_light:], T.ROCKS[n_rock:]
+    return new, foot, lights, rocks
 
 
-def direct(fn, occlude=False):
-    new, foot, lights = capture(fn)
+def next_id():
+    OBJECT_IDS[0] += 1
+    assert OBJECT_IDS[0] < CHUNK_BASE, "quá nhiều vật che"
+    return OBJECT_IDS[0]
+
+
+def direct(fn, occlude=False, chunked=False):
+    """chunked: vật dài (tường, rào, lan can) chia số hiệu theo ô mặt bằng, để chỉ đoạn che nhân vật mờ đi."""
+    new, foot, lights, rocks = capture(fn)
     WORLD_FOOT.extend(foot)
     WORLD_LIGHTS.extend(lights)
+    ROCK_FOOT.extend(rocks)
     if occlude:
         OCCLUDERS.extend(new)
+        oid = 0 if chunked else next_id()
+        for ob in new:
+            ob["oid"] = oid
+            ob["ochunk"] = 1 if chunked else 0
     return new
 
 
 def proto(key, fn):
     if key not in PROTOS:
-        new, foot, lights = capture(fn)
+        new, foot, lights, rocks = capture(fn)
         coll = bpy.data.collections.new("Mẫu " + key)
         for ob in new:
             for c in list(ob.users_collection):
                 c.objects.unlink(ob)
             coll.objects.link(ob)
-        PROTOS[key] = (coll, foot, lights, new)
+        PROTOS[key] = (coll, foot, lights, new, rocks)
     return PROTOS[key]
 
 
 def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
-    coll, foot, lights, objs = proto(key, fn)
+    coll, foot, lights, objs, rocks = proto(key, fn)
     z = ground(x, y) if z is None else z
     M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(scale, 4)
     em = bpy.data.objects.new(f"{key} ({x:.1f}, {y:.1f})", None)
@@ -97,10 +120,15 @@ def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
     if block:
         for poly in foot:
             WORLD_FOOT.append([tuple((M @ Vector((px, py, 0))).xy) for px, py in poly])
+    # đá luôn chặn đường, kể cả đá rải không tính là vật cản khi xếp cảnh (block=False)
+    for poly in rocks:
+        ROCK_FOOT.append([tuple((M @ Vector((px, py, 0))).xy) for px, py in poly])
     for li in lights:
         WORLD_LIGHTS.append({**li, "pos": list(M @ Vector(li["pos"])), "radius": li["radius"] * scale})
     if occlude:
         OCCLUDERS.append(em)
+        em["oid"] = next_id()
+        em["ochunk"] = 0
         for ob in objs:
             ob["occluder"] = True
     return em
@@ -282,23 +310,45 @@ def balustrade(name, z, pts):
 
 def build_walls():
     for name, z, h, t, style, pts in L.WALLS:
-        direct(lambda: T.wall_run(name, z, h, t, pts, style), occlude=True)
+        direct(lambda: T.wall_run(name, z, h, t, pts, style), occlude=True, chunked=True)
     for name, z, pts in L.LOW_WALLS:
-        direct(lambda: T.low_fence(name, z, pts), occlude=True)
+        direct(lambda: T.low_fence(name, z, pts), occlude=True, chunked=True)
     for name, z, pts in L.BALUSTRADES:
-        direct(lambda: balustrade(name, z, pts), occlude=True)
+        direct(lambda: balustrade(name, z, pts), occlude=True, chunked=True)
     for name, x, y, rot, s in L.GATES:
         place("SectGate", kit("SectGate"), x, y, L.ground_z(x, y + 0.5), rot, s)
 
 
+def pond_level(x, y):
+    """Mặt đặt hồ và hồ có nằm giữa sân lát không (đảo giữa hồ không tính): hồ giữa sân đặt lên mặt lát."""
+    z = L.ground_z(x, y)
+    for name, sz, poly, _ in L.SURFACES:
+        if not name.startswith("Đảo") and abs(sz - z) < 0.01 and L.point_in_poly(x, y, poly):
+            return z + 0.04, True
+    return z, False
+
+
+def stream_level(pts, z):
+    """Suối có đoạn chạy qua sân lát cùng tầng thì đặt cả suối lên mặt lát (như hồ), nếu không lớp lát đè mất nước."""
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        n = max(1, int(math.hypot(bx - ax, by - ay) / 0.5))
+        for k in range(n + 1):
+            x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
+            if abs(L.ground_z(x, y) - z) < 0.01 and pond_level(x, y)[1]:
+                return z + 0.04, True
+    return z, False
+
+
 def build_water():
     for i, (name, pts, w) in enumerate(L.STREAMS):
-        z = L.ground_z(*pts[len(pts) // 2])
-        direct(lambda: T.stream(name, pts, w, z, seed=i))
+        z, paved = stream_level(pts, L.ground_z(*pts[len(pts) // 2]))
+        if paved:
+            print(f"[tong_mon] suối trên sân lát: {i}")
+        direct(lambda: T.stream(name, pts, w, z, seed=i, paved=paved))
         WATER.append(T.ribbon(pts, w + 0.3))
     for i, (name, x, y, rx, ry, lotus) in enumerate(L.PONDS):
-        z = L.ground_z(x, y)
-        direct(lambda: T.pond(name, x, y, rx, ry, z, seed=10 + i, lotus=lotus))
+        z, paved = pond_level(x, y)
+        direct(lambda: T.pond(name, x, y, rx, ry, z, seed=10 + i, lotus=lotus, paved=paved))
         WATER.append(T.ellipse(x, y, rx + 0.2, ry + 0.2, 40, 0.06, 10 + i))
     for i, (name, fx, fy, fw) in enumerate(L.FALLS):
         top, bottom = L.ground_z(fx, fy + 0.6), L.ground_z(fx, fy - 1.6)
@@ -308,6 +358,7 @@ def build_water():
             z = top + 0.03 - (top - bottom) * k / n
             path.append((fx, fy - 0.2 - 0.04 * (top - z), z))
         direct(lambda: T.falls_sheet(name, path, fw, seed=20 + i))
+        FALLS_FEET.append((name, fx, path[-1][1] - 0.3, path[-1][2] + 0.045, fw))
     for i, (name, fx, fw, ztop) in enumerate(L.MOUNTAIN_FALLS):
         y = 60.0
         while mountain_h(fx, y) < L.ground_z(fx, y - 1.0) and y < 110:
@@ -324,6 +375,7 @@ def build_water():
         path = list(reversed(path))
         path.append((fx, y - 1.4, foot_z + 0.04))
         direct(lambda: T.falls_sheet(name, path, fw, seed=30 + i))
+        FALLS_FEET.append((name, fx, y - 1.7, foot_z + 0.04, fw))
     for name, x, y, ang, length, w, rise in L.ARCH_BRIDGES:
         z = L.ground_z(x, y)
         direct(lambda: T.arch_bridge(name, x, y, ang, length, w, z, rise, z), occlude=True)
@@ -364,7 +416,7 @@ def build_village():
     for i, (x0, y0, x1, y1, rows, crop) in enumerate(L.FIELDS):
         direct(lambda: T.field(f"Ruộng {i}", x0, y0, x1, y1, rows, crop, seed=40 + i))
     for i, pts in enumerate(L.PENS):
-        direct(lambda: T.wood_fence(f"Chuồng {i}", 0.0, pts), occlude=True)
+        direct(lambda: T.wood_fence(f"Chuồng {i}", 0.0, pts), occlude=True, chunked=True)
     for i, (x, y) in enumerate(L.HAYSTACKS):
         place("Đống rơm", lambda: T.haystack("Đống rơm", 0, 0, seed=3), x, y, 0.0, 37 * i, 1.0 + 0.1 * (i % 3))
     for i, (x, y) in enumerate(L.WOODPILES):
@@ -488,23 +540,34 @@ def build_grass():
     busy0 = busy
     busy = dilate(busy, 1)
     covered = np.zeros_like(busy)
+    paved = [outline for _, _, _, outline, gkind, _ in L.TIERS if gkind != "grass"]
+
+    def on_paving(px, py):
+        return any(L.point_in_poly(px, py, poly) for poly in paved)
 
     def mark(px, py, r):
         i0, i1 = int((px - r - g.x0) / g.cell), int((px + r - g.x0) / g.cell) + 1
         j0, j1 = int((py - r - g.y0) / g.cell), int((py + r - g.y0) / g.cell) + 1
         covered[max(0, j0):max(0, j1), max(0, i0):max(0, i1)] = True
 
-    rnd = random.Random(91)
+    # Mỗi ô lưới một dãy số ngẫu nhiên riêng (theo chỉ số ô), không dùng chung một dãy: sửa bố cục chỗ nào (dời trận,
+    # thêm nhà) thì cỏ chỉ đổi ở chỗ đó, cỏ cả bản đồ không xê dịch theo.
+    def cell_rnd(pass_no, ix, jy):
+        return random.Random((pass_no * 100_003 + jy) * 100_003 + ix)
 
     step = 1.15
     count = 0
 
     y = -82.0
+    jy = 0
     while y < 76:
         x = -82.0
+        ix = 0
         while x < 82:
+            rnd = cell_rnd(1, ix, jy)
             px, py = x + rnd.uniform(-0.35, 0.35), y + rnd.uniform(-0.35, 0.35)
             x += step
+            ix += 1
             z = L.ground_z(px, py)
             if mountain_h(px, py) > z - 0.3:
                 continue
@@ -513,19 +576,27 @@ def build_grass():
             if any(g.at(busy, px + dx, py + dy) for dx, dy in ((0, 0), (-0.6, 0), (0.6, 0), (0, -0.6), (0, 0.6))):
                 continue
             v = rnd.randrange(5)
-            place(f"Cỏ {v}", lambda v=v: T.grass_patch(200 + v, flowers=14 if v == 4 else 0), px, py, z,
-                  rnd.uniform(0, 360), rnd.uniform(0.9, 1.1), occlude=False, block=False)
+            yaw, size = rnd.uniform(0, 360), rnd.uniform(0.9, 1.1)
             mark(px, py, 0.8)
+            if on_paving(px, py):
+                continue
+            place(f"Cỏ {v}", lambda v=v: T.grass_patch(200 + v, flowers=14 if v == 4 else 0), px, py, z,
+                  yaw, size, occlude=False, block=False)
             count += 1
         y += step
+        jy += 1
     # lượt hai: mảng nhỏ lấp chỗ hở sát nhà, sân, bậc
     small = 0
     y = -82.0
+    jy = 0
     while y < 76:
         x = -82.0
+        ix = 0
         while x < 82:
+            rnd = cell_rnd(2, ix, jy)
             px, py = x + rnd.uniform(-0.15, 0.15), y + rnd.uniform(-0.15, 0.15)
             x += 0.55
+            ix += 1
             if g.at(covered, px, py) or g.at(busy0, px, py):
                 continue
             z = L.ground_z(px, py)
@@ -534,11 +605,15 @@ def build_grass():
             if any(abs(L.ground_z(px + dx, py + dy) - z) > 0.01 for dx, dy in ((-0.4, -0.4), (0.4, -0.4), (0.4, 0.4), (-0.4, 0.4))):
                 continue
             v = rnd.randrange(5)
-            place(f"Cỏ {v}", lambda v=v: T.grass_patch(200 + v, flowers=14 if v == 4 else 0), px, py, z,
-                  rnd.uniform(0, 360), rnd.uniform(0.42, 0.5), occlude=False, block=False)
+            yaw, size = rnd.uniform(0, 360), rnd.uniform(0.42, 0.5)
             mark(px, py, 0.36)
+            if on_paving(px, py):
+                continue
+            place(f"Cỏ {v}", lambda v=v: T.grass_patch(200 + v, flowers=14 if v == 4 else 0), px, py, z,
+                  yaw, size, occlude=False, block=False)
             small += 1
         y += 0.55
+        jy += 1
     print("[tong_mon] grass patches", count, "+", small)
 
 
@@ -557,7 +632,7 @@ def build():
         build_grass()
 
     print(f"[tong_mon] objects {len(bpy.data.objects)}, protos {len(PROTOS)}, lights {len(WORLD_LIGHTS)}, "
-          f"foot {len(WORLD_FOOT)}")
+          f"foot {len(WORLD_FOOT)} rocks {len(ROCK_FOOT)}")
 
 
 # ================================================================== ánh sáng, camera, render
@@ -718,6 +793,43 @@ def depth_material():
     return value_material("Độ sâu", build)
 
 
+def id_material():
+    """Số hiệu vật che: thuộc tính "oid" của vật (hoặc vật nhân bản ra nó); vật dài lấy số hiệu theo ô mặt bằng."""
+    def build(nodes, links):
+        def attr(name):
+            a = nodes.new("ShaderNodeAttribute")
+            a.attribute_type = "INSTANCER"
+            a.attribute_name = name
+            return a.outputs["Fac"]
+
+        def op(kind, a, b=None, c=None):
+            m = nodes.new("ShaderNodeMath")
+            m.operation = kind
+            for k, v in enumerate((a, b, c)):
+                if v is None:
+                    continue
+                if isinstance(v, (int, float)):
+                    m.inputs[k].default_value = v
+                else:
+                    links.new(v, m.inputs[k])
+            return m.outputs[0]
+
+        geo = nodes.new("ShaderNodeNewGeometry")
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(geo.outputs["Position"], sep.inputs[0])
+        i = op("MINIMUM", op("MAXIMUM", op("FLOOR", op("DIVIDE", op("ADD", sep.outputs["X"], 120.0), CHUNK)), 0.0),
+               CHUNK_NX - 1)
+        j = op("MINIMUM", op("MAXIMUM", op("FLOOR", op("DIVIDE", op("ADD", sep.outputs["Y"], 104.0), CHUNK)), 0.0),
+               CHUNK_NX - 1)
+        cell = op("ADD", op("MULTIPLY_ADD", j, CHUNK_NX, i), CHUNK_BASE)
+        value = op("MULTIPLY_ADD", attr("ochunk"), cell, attr("oid"))
+        em = nodes.new("ShaderNodeEmission")
+        links.new(value, em.inputs["Color"])
+        em.inputs["Strength"].default_value = 1.0
+        return em.outputs[0]
+    return value_material("Số hiệu vật", build)
+
+
 def white_material():
     def build(nodes, links):
         d = nodes.new("ShaderNodeBsdfDiffuse")
@@ -767,7 +879,7 @@ def render_exr(path):
 
 
 def occluder_objects(everything_placed=False):
-    """Vật che nhân vật (nhà, cây, tường...): ẩn khỏi camera ở lớp B nhưng vẫn đổ bóng.
+    """Vật che nhân vật (nhà, cây, tường...): ẩn ở lớp B (cảnh phía sau khi vật che mờ đi).
     everything_placed: ẩn cả mọi thứ đặt theo mẫu (cỏ, đồ vật) — cho bản đồ bóng nhìn từ trên xuống."""
     names = {ob.name for ob in OCCLUDERS}
     out = []
@@ -799,6 +911,55 @@ def night_lights():
         K.scene.collection.objects.link(ob)
         made.append(ob)
     return made
+
+
+# Lớp M (mặt nạ chuyển động, nửa độ phân giải): R mặt nước (hồ, suối, ruộng), G thác (1) và bọt chân thác (0,5),
+# B lá đung đưa trước gió (cây 1, lúa 0,5, cỏ 0,35). Shader nền làm nước gợn, thác chảy, lá đung đưa theo lớp này.
+MOTION_SCALE = 0.5
+MOTION_CLASSES = {"PondWater": (1.0, 0.0, 0.0), "Water": (1.0, 0.0, 0.0), "PaddyWater": (0.6, 0.0, 0.0),
+                  "FallsWater": (0.0, 1.0, 0.0), "Foam": (0.0, 0.5, 0.0)}
+MOTION_SWAY = {"GrassBlade": 0.35, "Grass": 0.35, "Crop": 0.5, "LotusPad": 0.0}
+
+
+def motion_class(m):
+    base = m.name.split(".")[0]
+    if base in MOTION_CLASSES:
+        return MOTION_CLASSES[base]
+    if m.get("leafy"):
+        return (0.0, 0.0, MOTION_SWAY.get(base, 1.0))
+    return (0.0, 0.0, 0.0)
+
+
+def motion_materials():
+    """Tạm thay bề mặt mọi vật liệu bằng màu phát sáng của lớp M; trả về những gì cần nối lại."""
+    saved = []
+    for m in bpy.data.materials:
+        if not m.use_nodes or m.node_tree is None:
+            continue
+        nt = m.node_tree
+        outs = [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"]
+        if not outs:
+            continue
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (*motion_class(m), 1.0)
+        em.inputs["Strength"].default_value = 1.0
+        old = []
+        for o in outs:
+            for name in ("Surface", "Volume", "Displacement"):
+                for link in list(o.inputs[name].links):
+                    old.append((link.from_socket, link.to_socket))
+                    nt.links.remove(link)
+            nt.links.new(em.outputs[0], o.inputs["Surface"])
+        saved.append((m, em, old))
+    return saved
+
+
+def restore_materials(saved):
+    for m, em, old in saved:
+        nt = m.node_tree
+        nt.nodes.remove(em)
+        for a, b in old:
+            nt.links.new(a, b)
 
 
 def export_tiles(out_dir, ppu, samples, layers):
@@ -837,11 +998,26 @@ def export_tiles(out_dir, ppu, samples, layers):
             each("D", "", convert=depth)
         scene.view_layers[0].material_override = None
         scene.world = world
+    if "O" in layers:
+        def ids(path):
+            px = render_exr(path + ".exr")[..., 0]
+            write_png(path + ".png", np.clip(np.round(px), 0, 65535).astype(np.uint16))
+        world = scene.world
+        scene.view_layers[0].material_override = id_material()
+        scene.world = None
+        with linear_exr_settings(1):
+            each("O", "", convert=ids)
+        scene.view_layers[0].material_override = None
+        scene.world = world
     if "B" in layers:
         occ = occluder_objects()
         set_camera_visible(occ, False)
+        for ob in occ:
+            ob.visible_shadow = False
         each("B", "JPEG")
         set_camera_visible(occ, True)
+        for ob in occ:
+            ob.visible_shadow = True
     if "L" in layers:
         sun = bpy.data.objects.get("sun")
         sun.hide_render = True
@@ -857,6 +1033,69 @@ def export_tiles(out_dir, ppu, samples, layers):
         for n, s in strengths:
             n.inputs["Strength"].default_value = s
         sun.hide_render = False
+    if "M" in layers:
+        def mask(path):
+            px = render_exr(path + ".exr")[..., :3]
+            write_png(path + ".png", np.round(np.clip(px, 0.0, 1.0) * 255.0).astype(np.uint8))
+        sun = bpy.data.objects.get("sun")
+        sun.hide_render = True
+        world = scene.world
+        scene.world = None
+        saved = motion_materials()
+        with Settings(cycles__samples=16, cycles__use_denoising=False, cycles__use_adaptive_sampling=False,
+                      view_settings__exposure=0.0):
+            each("M", "", MOTION_SCALE, convert=mask)
+        restore_materials(saved)
+        scene.world = world
+        sun.hide_render = False
+
+
+COVER_PPU = 8
+
+
+def read_png16(path):
+    """Đọc PNG xám 16 bit do write_png ghi (lọc 0 mọi hàng); hàng 0 là hàng trên cùng."""
+    import struct
+    import zlib
+    data = open(path, "rb").read()
+    pos, idat, w = 8, b"", 0
+    while pos < len(data):
+        n, tag = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if tag == b"IHDR":
+            w, h, bits, kind = struct.unpack(">IIBB", body[:10])
+            assert bits == 16 and kind == 0, path
+        elif tag == b"IDAT":
+            idat += body
+        pos += 12 + n
+    raw = np.frombuffer(zlib.decompress(idat), np.uint8).reshape(h, 1 + 2 * w)
+    assert (raw[:, 0] == 0).all(), path
+    return raw[:, 1:].copy().view(">u2").astype(np.uint16)
+
+
+def export_cover(tile_dir, out_dir):
+    """TongMon_Cover.bytes (gzip): số hiệu vật rồi độ sâu (uint16, như ảnh D), hàng 0 ở dưới cùng (v nhỏ nhất).
+    Unity đọc chỗ hình nhân vật đứng để biết vật nào đang che nhân vật."""
+    step = PPU_TILES // COVER_PPU
+    nx = int(round((BACK_U[1] - BACK_U[0]) * COVER_PPU))
+    ny = int(round((BACK_V[1] - BACK_V[0]) * COVER_PPU))
+    ids = np.zeros((ny, nx), np.uint16)
+    depth = np.full((ny, nx), 65535, np.uint16)
+    for t in tile_grid():
+        o = read_png16(os.path.join(tile_dir, f"O_{t['name']}.png"))[::-1]
+        d = read_png16(os.path.join(tile_dir, f"D_{t['name']}.png"))[::-1]
+        o, d = o[step // 2::step, step // 2::step], d[step // 2::step, step // 2::step]
+        cx = int(round((t["u"] - BACK_U[0]) * COVER_PPU))
+        cy = int(round((t["v"] - BACK_V[0]) * COVER_PPU))
+        ids[cy:cy + o.shape[0], cx:cx + o.shape[1]] = o
+        depth[cy:cy + d.shape[0], cx:cx + d.shape[1]] = d
+    depth[ids == 0] = 65535
+    os.makedirs(out_dir, exist_ok=True)
+    payload = ids.astype("<u2").tobytes() + depth.astype("<u2").tobytes()
+    with open(os.path.join(out_dir, "TongMon_Cover.bytes"), "wb") as fh:
+        fh.write(gzip.compress(payload, 9))
+    used = np.unique(ids)
+    print(f"[tong_mon] bản đồ che {nx}x{ny}, {len(used) - 1} số hiệu, theo ô {(used >= CHUNK_BASE).sum()}", flush=True)
 
 
 # ------------------------------------------------------------------ dữ liệu đi lại
@@ -916,6 +1155,17 @@ def height_and_walk():
         H[m] = ground(x, y) + 0.2 * 1.15
 
     blocked = fine_raster(g, WORLD_FOOT)
+    # đá chặn đúng khối đá, trừ đá dưới gầm hay sát chân cầu, bậc (trong 0,75 m quanh mặt cầu): không chặn lối lên cầu
+    near = dilate(floor, 3)
+    rocks = []
+    for poly in ROCK_FOOT:
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        i0, i1 = int((min(xs) - g.x0) / g.cell), int((max(xs) - g.x0) / g.cell) + 1
+        j0, j1 = int((min(ys) - g.y0) / g.cell), int((max(ys) - g.y0) / g.cell) + 1
+        if not near[max(0, j0):j1, max(0, i0):i1].any():
+            rocks.append(poly)
+    print(f"[tong_mon] đá chặn {len(rocks)}/{len(ROCK_FOOT)}")
+    blocked |= fine_raster(g, rocks)
     blocked |= g.raster(WATER) & ~floor
     # núi: tính hàm độ cao núi chỉ quanh chân núi
     xw = vec_interp_x_at_y(L.MOUNTAIN_WEST, GY)
@@ -1064,7 +1314,7 @@ def export_data(out_dir, write_maps=True):
     for name, x, y, rx, ry, _ in L.PONDS:
         island = [(sx, sy) for sname, sz, poly, _ in L.SURFACES if sname.startswith("Đảo")
                   for sx, sy in [tuple(np.mean(np.array(poly), axis=0))] if (sx - x) ** 2 / rx ** 2 + (sy - y) ** 2 / ry ** 2 < 1]
-        ponds.append({"name": name, "x": x, "y": y, "rx": rx, "ry": ry, "z": round(L.ground_z(x, y) + 0.035, 3),
+        ponds.append({"name": name, "x": x, "y": y, "rx": rx, "ry": ry, "z": round(pond_level(x, y)[0] + 0.035, 3),
                       "islandX": island[0][0] - x if island else 0.0, "islandY": island[0][1] - y if island else 0.0,
                       "islandR": 2.2 if island else 0.0})
     meta = {
@@ -1076,11 +1326,15 @@ def export_data(out_dir, write_maps=True):
         "lamps": lamps,
         "smoke": [{"x": x, "y": y, "z": round(z_at(x, y), 3), "height": h} for x, y, h in L.SMOKE],
         "ponds": ponds,
+        "falls": [{"name": n, "x": round(x, 2), "y": round(y, 2), "z": round(z, 3), "w": w} for n, x, y, z, w in FALLS_FEET],
         "fireflies": [{"x0": a, "y0": b, "x1": c, "y1": d} for a, b, c, d in L.FIREFLIES],
         "districts": [{"name": n, "x0": a, "y0": b, "x1": c, "y1": d} for n, a, b, c, d in L.DISTRICTS],
         "spawn": {"x": L.SPAWN[0], "y": L.SPAWN[1]},
         "map": {"x0": L.DATA_X[0], "y0": L.DATA_Y[0], "x1": L.DATA_X[1], "y1": L.DATA_Y[1]},
         "back": {"u0": BACK_U[0], "v0": BACK_V[0], "u1": BACK_U[1], "v1": BACK_V[1]},
+        "cover": {"u0": BACK_U[0], "v0": BACK_V[0], "ppu": COVER_PPU,
+                  "nx": int(round((BACK_U[1] - BACK_U[0]) * COVER_PPU)),
+                  "ny": int(round((BACK_V[1] - BACK_V[0]) * COVER_PPU))},
     }
     with open(os.path.join(out_dir, "TongMon.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
@@ -1117,6 +1371,10 @@ PPU_TILES = 64
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     mode = args[0] if args else "preview"
+    if mode == "cover":
+        # cover <thư mục ô nền có O_ và D_> <thư mục ra>
+        export_cover(os.path.abspath(args[1]), os.path.abspath(args[2]))
+        return
     build()
     setup_light()
     K.set_mode("color")
@@ -1141,12 +1399,19 @@ def main():
             aim_camera(u0, u1, v0, v1, ppu)
             render_still(os.path.abspath(f"{args[1]}_{i}.png"), samples)
     elif mode == "tiles":
-        # tiles <out_dir> [samples] [lớp: A,D,B,L] [--only=0_0,1_2]
+        # tiles <out_dir> [samples] [lớp: A,D,O,B,L] [--only=0_0,1_2]
         samples = int(args[2]) if len(args) > 2 and args[2].isdigit() else 32
         layers = args[3] if len(args) > 3 and not args[3].startswith("--") else "A,D,B,L"
         export_tiles(os.path.abspath(args[1]), PPU_TILES, samples, layers.split(","))
     elif mode == "data":
         export_data(os.path.abspath(args[1]), "--no-maps" not in args)
+    elif mode == "list":
+        # list <tệp>: mọi vật đặt theo mẫu (tên, toạ độ) — so hai lần dựng xem đổi bố cục có làm xê dịch cảnh không
+        with open(os.path.abspath(args[1]), "w", encoding="utf-8") as f:
+            for ob in sorted(bpy.data.objects, key=lambda o: o.name):
+                if ob.instance_type == "COLLECTION":
+                    t = ob.matrix_world.translation
+                    f.write(f"{ob.name} {t.x:.3f} {t.y:.3f} {t.z:.3f}" + chr(10))
 
 
 if __name__ == "__main__":

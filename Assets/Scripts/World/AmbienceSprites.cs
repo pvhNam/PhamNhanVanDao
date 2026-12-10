@@ -4,11 +4,11 @@ namespace PhamNhanVanDao.World
 {
     /// <summary>
     /// Small pictures drawn in code when play starts, for the moving life of the sect: a soft dot (smoke, fireflies,
-    /// mist), a rune ring (teleport arrays), a koi, a bird in two wing positions and a water streak.
+    /// mist), a rune ring (teleport arrays), a koi, a ripple ring, a bird in two wing positions and a water streak.
     /// </summary>
     public static class AmbienceSprites
     {
-        private static Sprite softDot, ring, koi, streak;
+        private static Sprite softDot, ring, koi, ripple, streak;
         private static Sprite[] bird;
 
         /// <summary>White disc fading to clear at the edge; 1 unit across.</summary>
@@ -32,6 +32,15 @@ namespace PhamNhanVanDao.World
             if (tick > 0.38f && tick < 0.62f)
                 a = Mathf.Max(a, Band(r, 0.345f, 0.42f, 0.012f) * 0.8f);
             return new Color(1f, 1f, 1f, a);
+        });
+
+        /// <summary>A thin soft ring of water spreading out, a little brighter on its outer edge; 1 unit across.</summary>
+        public static Sprite Ripple => ripple != null ? ripple : ripple = Make(96, 96, 96f, (u, v) =>
+        {
+            float r = Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) * 2f;
+            float outer = Band(r, 0.86f, 0.95f, 0.05f);
+            float inner = Band(r, 0.62f, 0.7f, 0.06f) * 0.45f;
+            return new Color(1f, 1f, 1f, Mathf.Max(outer, inner));
         });
 
         /// <summary>A koi seen from above, nose to the right (+x); 0.6 units long.</summary>

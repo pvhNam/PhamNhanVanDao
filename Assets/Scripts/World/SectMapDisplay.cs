@@ -88,6 +88,9 @@ namespace PhamNhanVanDao.World
 
         private void OnToggleMap(InputAction.CallbackContext context)
         {
+            // đang nói chuyện thì không mở bản đồ đè lên hộp thoại
+            if (!fullMap.activeSelf && Interaction.DialogueBox.IsOpen)
+                return;
             SetMapOpen(!fullMap.activeSelf);
         }
 
