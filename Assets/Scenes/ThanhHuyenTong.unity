@@ -34111,7 +34111,7 @@ GameObject:
   - component: {fileID: 1214416829}
   - component: {fileID: 1214416831}
   m_Layer: 0
-  m_Name: Ninji (Blender 3D)
+  m_Name: Hero Sprite
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -34146,50 +34146,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Player.PlayerSpriteAnimation
   player: {fileID: 644443051}
   down:
-    idle: {fileID: -763080901, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    idle: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: 526918353, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 930910609, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -67459752, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 55531037, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 1773171058, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 915157104, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1998155711, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1978221987, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    - {fileID: 526918353, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -67459752, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   up:
-    idle: {fileID: -845877347, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    idle: {fileID: -845877347, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -851475644, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1013285486, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1579313715, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1895538528, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 356958682, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 400432587, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 606510302, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 1812830281, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    - {fileID: -851475644, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1579313715, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   left:
-    idle: {fileID: -926916537, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    idle: {fileID: -926916537, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -90876358, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -690282172, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 2053545266, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 257361837, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1228366836, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 1930440079, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 1839324715, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1433885354, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    - {fileID: -90876358, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 2053545266, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   right:
-    idle: {fileID: -869036507, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+    idle: {fileID: -869036507, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: 769677949, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -84568790, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -968515642, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -2066003374, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -571496889, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 361197926, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: -1497536350, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-    - {fileID: 1133199923, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
-  framesPerSecond: 12
+    - {fileID: 769677949, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -968515642, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+  framesPerSecond: 8
 --- !u!212 &1214416830
 SpriteRenderer:
   serializedVersion: 3
@@ -34239,7 +34223,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 7
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -763080901, guid: be473253bc34a3b41a79aa7ae10b0753, type: 3}
+  m_Sprite: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

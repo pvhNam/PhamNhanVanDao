@@ -2616,7 +2616,7 @@ GameObject:
   - component: {fileID: 576438334}
   - component: {fileID: 576438333}
   m_Layer: 0
-  m_Name: Pixel character
+  m_Name: Hero Sprite
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2651,25 +2651,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Player.PlayerSpriteAnimation
   player: {fileID: 809136770}
   down:
-    idle: {fileID: -1478962872, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    idle: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -1342219241, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
-    - {fileID: -343720001, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    - {fileID: 526918353, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -67459752, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   up:
-    idle: {fileID: -267798548, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    idle: {fileID: -845877347, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: 319756261, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
-    - {fileID: -1544736807, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    - {fileID: -851475644, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1579313715, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   left:
-    idle: {fileID: 2074888666, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    idle: {fileID: -926916537, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -19086396, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
-    - {fileID: 1087763921, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    - {fileID: -90876358, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 2053545266, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   right:
-    idle: {fileID: 201480487, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    idle: {fileID: -869036507, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -2059703265, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
-    - {fileID: -1130348450, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+    - {fileID: 769677949, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -968515642, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   framesPerSecond: 7
 --- !u!212 &576438334
 SpriteRenderer:
@@ -2720,7 +2728,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -1478962872, guid: 58946cf8d8a29ac4ba0604d8cc76ad94, type: 3}
+  m_Sprite: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -9212,7 +9220,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1902712555
 Transform:
   m_ObjectHideFlags: 0
