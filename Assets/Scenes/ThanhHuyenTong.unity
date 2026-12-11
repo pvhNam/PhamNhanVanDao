@@ -34146,33 +34146,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Player.PlayerSpriteAnimation
   player: {fileID: 644443051}
   down:
-    idle: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    idle: {fileID: 3606318911236187975, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: 526918353, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -67459752, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: 930910609, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -402558176975453008, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -8428596744330050488, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -8586860990507558049, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -8428596744330050488, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   up:
-    idle: {fileID: -845877347, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    idle: {fileID: -4323743528392205085, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -851475644, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -1579313715, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -1013285486, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 3554894617643918820, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -5538753181680461693, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -8846880525045891497, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: -5538753181680461693, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   left:
-    idle: {fileID: -926916537, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    idle: {fileID: 7539035402012468457, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: -90876358, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: 2053545266, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -690282172, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 3999540137527544346, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 7092798523933876696, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 3452040927340310695, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 7092798523933876696, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   right:
-    idle: {fileID: -869036507, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    idle: {fileID: -8404790103939215187, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
-    - {fileID: 769677949, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -968515642, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
-    - {fileID: -84568790, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 8826561837008865884, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 918561054834401596, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   framesPerSecond: 8
 --- !u!212 &1214416830
 SpriteRenderer:
@@ -34223,7 +34223,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 7
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -763080901, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+  m_Sprite: {fileID: 3606318911236187975, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
