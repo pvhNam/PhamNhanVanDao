@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ThanhHuyenTong.unity
     guid: 6402d2a4142608e43bff0cc2911708b4
+  - enabled: 1
+    path: Assets/Scenes/SanThuChieuThuc.unity
+    guid: 7365ac8284cb4e2eb6ddda6c6232a130
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

@@ -22,6 +22,8 @@ namespace PhamNhanVanDao.Player
         private SpriteRenderer spriteRenderer;
         private DirectionSprites facing;
         private float walkTime;
+        internal Sprite Portrait => down.idle;
+        internal Vector2 Heading { get; private set; } = Vector2.down;
 
         private void Awake()
         {
@@ -34,6 +36,7 @@ namespace PhamNhanVanDao.Player
         {
             if (direction.sqrMagnitude < 0.0001f)
                 return;
+            Heading = direction.normalized;
             facing = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
                 ? (direction.x > 0f ? right : left)
                 : (direction.y > 0f ? up : down);
@@ -42,11 +45,18 @@ namespace PhamNhanVanDao.Player
         private void LateUpdate()
         {
             Vector2 input = player.MoveInput;
-            if (input.sqrMagnitude > 0.01f)
+            var action = player.Actions;
+            if (action != null && action.Attacking) Face(action.Facing);
+            else if (input.sqrMagnitude > .01f) Face(input);
+
+            if (action != null && (action.Attacking || action.Jumping || action.Riding))
             {
-                facing = Mathf.Abs(input.x) > Mathf.Abs(input.y)
-                    ? (input.x > 0f ? right : left)
-                    : (input.y > 0f ? up : down);
+                int pose = -1;
+                if (action.Attacking) pose = action.StrikePhase < .18f ? 2 : action.StrikePhase < .71f ? 0 : 1;
+                else if (action.Jumping) pose = action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
+                spriteRenderer.sprite = pose >= 0 && pose < facing.walk.Length ? facing.walk[pose] : facing.idle;
+                walkTime = 0;
+                return;
             }
 
             if (player.Velocity.sqrMagnitude < 0.01f || facing.walk.Length == 0)

@@ -65,6 +65,7 @@ namespace PhamNhanVanDao.Player
                 SpriteRenderer g = ghosts[next];
                 born[next] = now;
                 next = (next + 1) % Count;
+                g.sharedMaterial = source.sharedMaterial;
                 g.sprite = source.sprite;
                 g.flipX = source.flipX;
                 // rotation too: on the fortress map the sprite is turned to face the tilted 3D camera

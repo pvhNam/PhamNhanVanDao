@@ -1,0 +1,9 @@
+Sân thử kỹ năng – Phàm Nhân Vấn Đạo
+VFX sprite sheets and masks: Pixel Dreamer Studio. Free for personal and commercial projects. Integrated here into the trial scene.
+https://www.pixeldreamerstudio.com/free-2d-game-vfx/
+Character model and motion: Quaternius, RPG Character Pack, CC0. Sourced from the Blender V2 project.
+https://quaternius.com/packs/rpgcharacters.html
+Linh hổ (model): Mint, Low Poly Tiger, CC0. https://mint.gg/free-3d-models/low-poly-tiger
+Sword motion clips: Quaternius Universal Animation Library 2, CC0. https://quaternius.com/packs/universalanimationlibrary2.html
+Flying blade mesh: Quaternius Animated Knight Pack, CC0. https://quaternius.com/packs/knightcharacter.html
+Melee trails, impact sparks and dust: Kenney Particle Pack, CC0. https://kenney.nl/assets/particle-pack

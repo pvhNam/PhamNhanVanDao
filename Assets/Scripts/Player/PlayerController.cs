@@ -14,6 +14,7 @@ namespace PhamNhanVanDao.Player
         private InputAction moveAction;
         private InputAction sprintAction;
         private Rigidbody2D body;
+        internal HeroActions Actions { get; private set; }
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 Velocity => body.linearVelocity;
@@ -24,6 +25,8 @@ namespace PhamNhanVanDao.Player
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
+            if (TryGetComponent<World.TongMonView>(out var view))
+                Actions = new HeroActions(view, GetComponentInChildren<PlayerSpriteAnimation>(true));
             moveAction = inputActions.FindAction("Player/Move", throwIfNotFound: true).Clone();
             InputAction sprint = inputActions.FindAction("Player/Sprint", throwIfNotFound: false);
             if (sprint != null)
@@ -43,6 +46,7 @@ namespace PhamNhanVanDao.Player
 
         private void OnEnable()
         {
+            Actions?.Resume();
             moveAction.Enable();
             sprintAction.Enable();
         }
@@ -56,17 +60,24 @@ namespace PhamNhanVanDao.Player
             body.linearVelocity = Vector2.zero;
         }
 
+        private void Update()
+        {
+            Actions?.Tick(moveAction.ReadValue<Vector2>());
+        }
+
         private void FixedUpdate()
         {
             MoveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
             IsSprinting = sprintAction.IsPressed() && MoveInput.sqrMagnitude > 0.01f;
-            body.linearVelocity = MoveInput * (moveSpeed * (IsSprinting ? khinhCongMultiplier : 1f));
+            float sprint = IsSprinting ? khinhCongMultiplier : 1f;
+            body.linearVelocity = Actions?.Velocity(MoveInput, moveSpeed, sprint) ?? MoveInput * (moveSpeed * sprint);
         }
 
         /// <summary>Put the player down somewhere else at once (a teleport array).</summary>
         public void TeleportTo(Vector2 position)
         {
             body.linearVelocity = Vector2.zero;
+            Actions?.Reset();
             body.position = position;
             transform.position = new Vector3(position.x, position.y, transform.position.z);
             Physics2D.SyncTransforms();

@@ -45,6 +45,8 @@ namespace PhamNhanVanDao.Interaction
         private bool inScene;
 
         public string Id => id;
+        internal Sprite Portrait => down;
+        internal SpriteRenderer Image => body;
         public override string Title => displayName;
         public override string Verb => verb;
         public override Vector3 PromptAnchor => headAnchor;

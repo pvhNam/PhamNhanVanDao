@@ -39,6 +39,9 @@ namespace PhamNhanVanDao.World
         [SerializeField] private Color shadeTint = new Color(0.62f, 0.66f, 0.78f);
 
         private Transform sprite;
+        private PlayerController player;
+        private HeroActionView effects;
+        private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
         private Vector3 spriteScale;
         private Color bodyColor = Color.white;
@@ -114,16 +117,23 @@ namespace PhamNhanVanDao.World
                 return;
             }
             Active = this;
+            player = GetComponent<PlayerController>();
             sprite = animation.transform;
             body = sprite.GetComponent<SpriteRenderer>();
             bodyColor = body.color;
+            groundedMaterial = body.sharedMaterial;
+            dressedMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
+            dressedMaterial.SetFloat("_Lift", 0);
+            airborneMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
             spriteScale = sprite.localScale;
             Transform found = transform.Find("Shadow");
             if (found != null && found.TryGetComponent(out shadowRenderer))
             {
                 shadow = found;
-                shadowScale = shadow.localScale;
-                shadowColor = shadowRenderer.color;
+                shadow.gameObject.SetActive(true);
+                shadowRenderer.sprite = AmbienceSprites.SoftDot;
+                shadowScale = new Vector3(.91f, .36f, 1);
+                shadowColor = new Color(.045f,.063f,.10f,.72f);
             }
             if (view.TryGetComponent(out FollowCamera2D oldFollow))
                 oldFollow.enabled = false;
@@ -161,6 +171,9 @@ namespace PhamNhanVanDao.World
 
         private void OnDestroy()
         {
+            effects?.Dispose();
+            if (airborneMaterial) Destroy(airborneMaterial);
+            if (dressedMaterial) Destroy(dressedMaterial);
             scrollAction?.Dispose();
             keyZoomAction?.Dispose();
             if (Active == this)
@@ -179,16 +192,31 @@ namespace PhamNhanVanDao.World
             float ground = backdrop.HeightAt(feet);
             // lên xuống bậc thang mượt, không giật theo từng ô lưới
             height = placed ? Mathf.MoveTowards(height, ground, Time.deltaTime * 12f) : ground;
-            Vector3 onScreen = ToView(feet, height);
+            var action = player.Actions;
+            float lift = action.Altitude;
+            int outfit = action.Bag.robe;
+            Material poseMaterial = lift > 0 ? airborneMaterial : outfit == 0 ? groundedMaterial : dressedMaterial;
+            if (poseMaterial != groundedMaterial && poseMaterial.GetFloat("_Robe") != outfit)
+                poseMaterial.SetFloat("_Robe", outfit);
+            if (body.sharedMaterial != poseMaterial) body.sharedMaterial = poseMaterial;
+            if (shadowRenderer) shadowRenderer.enabled = lift > 0;
+            Vector3 floor = ToView(feet, height);
+            Vector3 onScreen = ToView(feet, height + lift);
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
             Stand(sprite, onScreen, spriteScale);
+            float lean = action.Attacking ? action.Extension * action.Facing.x * 17 : 0;
+            if (lean != 0) sprite.rotation *= Quaternion.Euler(0,0,-lean);
+            if (action.Landing > 0) sprite.localScale *= 1 - .1f * action.Landing;
+            effects ??= new HeroActionView(transform, action);
+            effects.Draw(onScreen, floor, player.Velocity.magnitude);
             if (shadow != null)
             {
                 // bóng nằm trên mặt đất
                 shadow.SetPositionAndRotation(ToView(feet, height + 0.03f) + new Vector3(0f, 0f, -0.02f),
                     GroundRotation * Quaternion.Euler(90f, 0f, 0f));
-                shadow.localScale = new Vector3(shadowScale.x, shadowScale.y / Sin, shadowScale.z);
+                shadow.localScale = new Vector3(shadowScale.x, shadowScale.y / Sin, shadowScale.z)
+                    * Mathf.Lerp(1f, .7f, lift / 2.5f);
             }
             // khung hình nhân vật trên màn hình: vật nào nằm trước và đè lên khung này thì cả vật mờ đi
             Bounds image = body.bounds;
@@ -196,7 +224,7 @@ namespace PhamNhanVanDao.World
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
                 image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f));
             Shade(feet);
-            MoveCamera(onScreen);
+            MoveCamera(Vector3.Lerp(floor, onScreen, .22f));
             placed = true;
         }
 
@@ -211,7 +239,7 @@ namespace PhamNhanVanDao.World
             if (shadowRenderer != null)
             {
                 Color c = shadowColor;
-                c.a *= Mathf.Lerp(0.45f, 1f, sun) * Mathf.Lerp(1f, 0.5f, night);
+                c.a *= Mathf.Lerp(1,.68f,player.Actions.Altitude / 2.5f) * Mathf.Lerp(0.45f, 1f, sun) * Mathf.Lerp(1f, 0.5f, night);
                 shadowRenderer.color = c;
             }
         }

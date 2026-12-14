@@ -57,6 +57,13 @@ namespace PhamNhanVanDao.World
             pickByNumber.performed += OnNumber;
         }
 
+        private void Start()
+        {
+            if (gameObject.scene.name != PeakTraining.Home || !player || !TongMonView.Active) return;
+            var order = new GameObject("Thanh Huyền Tông • Các phong").AddComponent<SectPeaks>();
+            order.Setup(player,this);
+        }
+
         private void OnEnable()
         {
             toggleMap.Enable();
