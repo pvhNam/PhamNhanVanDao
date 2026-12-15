@@ -2657,6 +2657,18 @@ MonoBehaviour:
     - {fileID: -8428596744330050488, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: -8586860990507558049, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: -8428596744330050488, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    high:
+      sprite: {fileID: 2057718486148682046, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 52, y: 87}
+    strike:
+      sprite: {fileID: 1435115451938446445, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 61, y: 58}
+    low:
+      sprite: {fileID: 1286380848235107957, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 67, y: 19}
+    lunge:
+      sprite: {fileID: 1947319171499749527, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 71, y: 50}
   up:
     idle: {fileID: -4323743528392205085, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
@@ -2664,6 +2676,18 @@ MonoBehaviour:
     - {fileID: -5538753181680461693, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: -8846880525045891497, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: -5538753181680461693, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    high:
+      sprite: {fileID: 1401525795267210054, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 94, y: 108}
+    strike:
+      sprite: {fileID: 1169873421770599119, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 112, y: 91}
+    low:
+      sprite: {fileID: 1067308580891981425, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 103, y: 40}
+    lunge:
+      sprite: {fileID: 1841880806978774306, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 118, y: 100}
   left:
     idle: {fileID: 7539035402012468457, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
@@ -2671,6 +2695,18 @@ MonoBehaviour:
     - {fileID: 7092798523933876696, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 3452040927340310695, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 7092798523933876696, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    high:
+      sprite: {fileID: 1892763028498907186, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 73, y: 99}
+    strike:
+      sprite: {fileID: 1198389289442300028, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 33, y: 61}
+    low:
+      sprite: {fileID: 1566891172583164741, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 51, y: 21}
+    lunge:
+      sprite: {fileID: 1013672367485121439, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 9, y: 57}
   right:
     idle: {fileID: -8404790103939215187, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     walk:
@@ -2678,6 +2714,18 @@ MonoBehaviour:
     - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 918561054834401596, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+    high:
+      sprite: {fileID: 1538625236467199637, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 71, y: 99}
+    strike:
+      sprite: {fileID: 1714508082353013769, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 111, y: 61}
+    low:
+      sprite: {fileID: 1684190142225595140, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 93, y: 21}
+    lunge:
+      sprite: {fileID: 1836804662067399131, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 135, y: 57}
   upLeft:
     idle: {fileID: 1149851142769758975, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     walk:
@@ -2685,6 +2733,18 @@ MonoBehaviour:
     - {fileID: 818806720393608046, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 4301263184636557029, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 818806720393608046, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    high:
+      sprite: {fileID: 1830805652139663260, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 62, y: 99}
+    strike:
+      sprite: {fileID: 1709976915868286864, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 25, y: 72}
+    low:
+      sprite: {fileID: 1172812173054006117, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 40, y: 28}
+    lunge:
+      sprite: {fileID: 1684212003282473003, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 8, y: 71}
   upRight:
     idle: {fileID: 2066665741285601885, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     walk:
@@ -2692,6 +2752,18 @@ MonoBehaviour:
     - {fileID: 1347133821605277646, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 2102996117141973159, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 1347133821605277646, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    high:
+      sprite: {fileID: 1518133254311987236, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 82, y: 99}
+    strike:
+      sprite: {fileID: 1438404203324366407, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 119, y: 72}
+    low:
+      sprite: {fileID: 1214425277202337950, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 104, y: 28}
+    lunge:
+      sprite: {fileID: 1775028698947899286, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 136, y: 71}
   downLeft:
     idle: {fileID: 768689423307276824, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     walk:
@@ -2699,6 +2771,18 @@ MonoBehaviour:
     - {fileID: 2121858181257871759, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 374838440537887598, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 2121858181257871759, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    high:
+      sprite: {fileID: 1269316943507538619, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 85, y: 92}
+    strike:
+      sprite: {fileID: 1304010952124957628, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 65, y: 53}
+    low:
+      sprite: {fileID: 1656463474669229657, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 64, y: 18}
+    lunge:
+      sprite: {fileID: 1890311472624820634, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 32, y: 49}
   downRight:
     idle: {fileID: 994763873138466118, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     walk:
@@ -2706,6 +2790,18 @@ MonoBehaviour:
     - {fileID: 3321739301023272303, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 1707374763882455217, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
     - {fileID: 3321739301023272303, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    high:
+      sprite: {fileID: 1414699045975797698, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 59, y: 92}
+    strike:
+      sprite: {fileID: 2138461787221523586, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 79, y: 53}
+    low:
+      sprite: {fileID: 1301429466989049686, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 80, y: 18}
+    lunge:
+      sprite: {fileID: 1232402648366006905, guid: e61a51ba9bc34503a6eba46cf25091db, type: 3}
+      grip: {x: 112, y: 49}
   framesPerSecond: 7
 --- !u!212 &576438334
 SpriteRenderer:

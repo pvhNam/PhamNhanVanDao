@@ -7,10 +7,18 @@ namespace PhamNhanVanDao.Player
     public sealed class PlayerSpriteAnimation : MonoBehaviour
     {
         [System.Serializable]
+        private struct AttackFrame
+        {
+            public Sprite sprite;
+            public Vector2 grip; // Pixel từ góc dưới trái của khung hình.
+        }
+
+        [System.Serializable]
         private struct DirectionSprites
         {
             public Sprite idle;
             public Sprite[] walk;
+            public AttackFrame high, strike, low, lunge;
         }
 
         [SerializeField] private PlayerController player;
@@ -26,6 +34,7 @@ namespace PhamNhanVanDao.Player
 
         private SpriteRenderer spriteRenderer;
         private DirectionSprites facing;
+        private Vector2? attackGrip;
         private float walkTime;
         internal Sprite Portrait => down.idle;
         internal Vector2 Heading { get; private set; } = Vector2.down;
@@ -45,6 +54,9 @@ namespace PhamNhanVanDao.Player
             get
             {
                 var current = spriteRenderer.sprite;
+                if (attackGrip is Vector2 grip)
+                    return transform.TransformPoint((grip - current.pivot) / current.pixelsPerUnit);
+
                 int row = Mathf.Abs(Heading.x) > Mathf.Abs(Heading.y)
                     ? (Heading.x > 0 ? 3 : 2) : (Heading.y > 0 ? 1 : 0);
                 int column = 0;
@@ -89,23 +101,27 @@ namespace PhamNhanVanDao.Player
         {
             Vector2 input = player.MoveInput;
             var action = player.Actions;
-            if (action != null && action.Attacking) Face(action.Facing);
-            else if (input.sqrMagnitude > .01f) Face(input);
-
-            if (action != null && (action.Attacking || action.Jumping || action.Riding))
+            attackGrip = null;
+            if (action != null && action.Attacking)
             {
-                int pose = -1;
-                if (action.Attacking)
+                Face(action.Facing);
+                float t = action.StrikePhase;
+                AttackFrame attack = action.Combat.Move switch
                 {
-                    float t = action.StrikePhase;
-                    pose = action.Combat.Move switch
-                    {
-                        0 => t < .24f ? 1 : t < .62f ? 0 : 2,
-                        1 => t < .23f ? 2 : t < .64f ? 1 : 0,
-                        _ => t < .26f ? -1 : t < .68f ? 2 : 1
-                    };
-                }
-                else if (action.Jumping) pose = action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
+                    0 => t < .24f ? facing.high : t < .56f ? facing.strike : facing.low,
+                    1 => t < .23f ? facing.low : t < .56f ? facing.strike : facing.high,
+                    _ => t < .23f ? facing.high : t < .32f ? facing.strike : t < .68f ? facing.lunge : facing.strike
+                };
+                spriteRenderer.sprite = attack.sprite ? attack.sprite : facing.idle;
+                if (attack.sprite) attackGrip = attack.grip;
+                walkTime = 0;
+                return;
+            }
+
+            if (input.sqrMagnitude > .01f) Face(input);
+            if (action != null && (action.Jumping || action.Riding))
+            {
+                int pose = !action.Jumping ? -1 : action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
                 spriteRenderer.sprite = pose >= 0 && pose < facing.walk.Length ? facing.walk[pose] : facing.idle;
                 walkTime = 0;
                 return;
