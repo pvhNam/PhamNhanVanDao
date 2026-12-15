@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b1b58c3e1f446cb89324a82ebb129a1, type: 3}
+  m_Name: Q01_AmTraGacCong
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Quests.QuestDefinition
+  id: am_tra_gac_cong
+  title: "\u1EA4m tr\u00E0 cho ng\u01B0\u1EDDi g\u00E1c c\u1ED5ng"
+  summary: "L\u00E3o B\u00E1n Tr\u00E0 nh\u1EDD mang \u1EA5m tr\u00E0 c\u00F2n n\u00F3ng l\u00EAn cho \u0111\u1EC7 t\u1EED g\u00E1c c\u1ED5ng Ngo\u1EA1i M\u00F4n, ng\u01B0\u1EDDi \u0111\u00E3 \u0111\u1EE9ng g\u00E1c t\u1EEB canh t\u01B0."
+  giver: lao_ban_tra
+  offer:
+  - speaker: ""
+    text: "C\u1EADu nh\u00F3c, gi\u00FAp l\u00E3o m\u1ED9t vi\u1EC7c. Th\u1EB1ng b\u00E9 g\u00E1c c\u1ED5ng Ngo\u1EA1i M\u00F4n \u0111\u1EE9ng t\u1EEB canh t\u01B0 t\u1EDBi gi\u1EDD, ch\u01B0a c\u00F3 ng\u1EE5m n\u01B0\u1EDBc n\u00E0o v\u00E0o b\u1EE5ng."
+  - speaker: ""
+    text: "Mang \u1EA5m tr\u00E0 n\u00E0y l\u00EAn cho n\u00F3. \u0110i nhanh k\u1EBBo ngu\u1ED9i, tr\u00E0 ngu\u1ED9i th\u00EC ch\u00E1t l\u1EAFm."
+  after: []
+  minRealm: 0
+  minStage: 0
+  minRank: 0
+  objectives:
+  - kind: 0
+    target: "gac_cong_ngoai_mon"
+    text: "Mang \u1EA5m tr\u00E0 l\u00EAn cho \u0110\u1EC7 T\u1EED G\u00E1c C\u1ED5ng Ngo\u1EA1i M\u00F4n"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 0
+    stage: 0
+    lines:
+    - speaker: ""
+      text: "D\u1EEBng b\u01B0\u1EDBc! \u00C0\u2026 ng\u01B0\u01A1i x\u00E1ch g\u00EC th\u1EBF kia?"
+    - speaker: ""
+      text: "Tr\u00E0 c\u1EE7a l\u00E3o b\u00E1n tr\u00E0 d\u01B0\u1EDBi d\u1ED1c \u00E0? L\u00E3o v\u1EABn c\u00F2n nh\u1EDB ta\u2026"
+    - speaker: ""
+      text: "L\u1EA7n n\u00E0y ng\u01B0\u01A1i l\u00EAn \u0111\u00E2y l\u00E0 c\u00F3 vi\u1EC7c th\u1EADt. V\u1EC1 n\u00F3i v\u1EDBi l\u00E3o: mai \u0111\u1ED5i g\u00E1c, ta xu\u1ED1ng tr\u1EA3 \u1EA5m."
+  - kind: 0
+    target: "lao_ban_tra"
+    text: "V\u1EC1 b\u00E1o l\u1EA1i cho L\u00E3o B\u00E1n Tr\u00E0"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 0
+    stage: 0
+    lines:
+    - speaker: ""
+      text: "N\u00F3 u\u1ED1ng h\u1EBFt r\u1ED3i \u00E0? T\u1ED1t, t\u1ED1t. \u0110\u1EE9a nh\u1ECF \u1EA5y l\u00FAc m\u1EDBi l\u00EAn n\u00FAi c\u0169ng g\u00E1nh n\u01B0\u1EDBc nh\u01B0 c\u1EADu b\u00E2y gi\u1EDD."
+    - speaker: ""
+      text: "L\u00E3o gi\u00E0 r\u1ED3i, leo d\u1ED1c kh\u00F4ng n\u1ED5i n\u1EEFa. L\u00E3o s\u1EBD nh\u1EDD ch\u1EA5p s\u1EF1 ghi c\u00F4ng cho c\u1EADu."
+  merit: 30
+  cultivation: 10
+  items: []

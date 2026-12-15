@@ -886,6 +886,13 @@ def pagoda(name, tiers, base_w, tier_h=1.35, shrink=0.88, roof=K.ROOF_TEAL):
     tube(name + " cột chóp", [(0, 0, z + 1.0), (0, 0, z + 2.9)], 0.04, K.GOLD())
     sphere(name + " ngọc đỉnh", (0, 0, z + 3.0), 0.12, K.JADE())
     K.footprint_rect(0, 0, (base_w + 1.6) / 2, (base_w + 1.6) / 2)
+    # đi lại: bệ đặc, ba bậc trước bệ và chiếu nghỉ tới cửa tầng dưới; hai bên bậc chặn
+    P = base_w + 1.6
+    K.walk_floor(-P / 2, -P / 2, P / 2, P / 2, podium_h, open=False)
+    K.walk_stairs(0, 1.4, -P / 2, 0.3, 3, podium_h)
+    K.walk_floor(-0.7, -P / 2, 0.7, -base_w / 2 - 0.08, podium_h)
+    for sx in (-1, 1):
+        K.block_rect(sx * 0.8, -P / 2 - 0.45, 0.07, 0.45)
     return z + 3.1
 
 

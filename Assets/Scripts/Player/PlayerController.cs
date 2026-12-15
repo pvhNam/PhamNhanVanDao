@@ -1,3 +1,4 @@
+using PhamNhanVanDao.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,10 +11,14 @@ namespace PhamNhanVanDao.Player
         [SerializeField, Min(0f)] private float moveSpeed = 4.5f;
         [Tooltip("Khinh công: hold Shift (or the gamepad's left stick) to run this many times faster.")]
         [SerializeField, Min(1f)] private float khinhCongMultiplier = 1.9f;
+        [Tooltip("Linh lực tốn cho mỗi lần dùng khinh công (mỗi lần nhấn giữ Shift mà chạy).")]
+        [SerializeField, Min(0f)] private float khinhCongQi = 1f;
 
         private InputAction moveAction;
         private InputAction sprintAction;
         private Rigidbody2D body;
+        // lần giữ Shift này đã trả linh lực, hay đã bị từ chối vì thiếu (thả Shift ra mới thử lại)
+        private bool sprintPaid, sprintRefused;
         internal HeroActions Actions { get; private set; }
 
         public Vector2 MoveInput { get; private set; }
@@ -63,12 +68,21 @@ namespace PhamNhanVanDao.Player
         private void Update()
         {
             Actions?.Tick(moveAction.ReadValue<Vector2>());
+            // đang ngự kiếm thì linh lực bị kiếm hút dần, không hồi
+            if (Actions == null || !Actions.Flying)
+                SaveGame.Player.RegenerateQi(Time.deltaTime);
+            SaveGame.Player.RegenerateHp(Time.deltaTime);
         }
 
         private void FixedUpdate()
         {
             MoveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
-            IsSprinting = sprintAction.IsPressed() && MoveInput.sqrMagnitude > 0.01f;
+            bool held = sprintAction.IsPressed(), moving = MoveInput.sqrMagnitude > 0.01f;
+            if (!held)
+                sprintPaid = sprintRefused = false;
+            else if (moving && !sprintPaid && !sprintRefused)
+                (sprintPaid, sprintRefused) = SaveGame.Player.TrySpendQi(khinhCongQi) ? (true, false) : (false, true);
+            IsSprinting = held && moving && sprintPaid;
             float sprint = IsSprinting ? khinhCongMultiplier : 1f;
             body.linearVelocity = Actions?.Velocity(MoveInput, moveSpeed, sprint) ?? MoveInput * (moveSpeed * sprint);
         }

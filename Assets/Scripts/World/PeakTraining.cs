@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PhamNhanVanDao.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -44,27 +45,25 @@ namespace PhamNhanVanDao.World
         public static void Arrive() => Clear();
     }
 
+    // Lưu trong bản lưu chung (SaveGame.Current.peaks). school là sư phụ chính (mentorId trong PLANNING.md).
     [Serializable]
     internal sealed class PeakProgress
     {
-        private const string Key = "PNVD.ThanhHuyenTong.Peaks.v1";
         public string school = "";
         public int shadow, rune, guard;
         public List<string> practised = new();
 
-        public static PeakProgress Read()
+        internal void Validate()
         {
-            var data = new PeakProgress();
-            if (PlayerPrefs.HasKey(Key)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key),data);
-            data.practised ??= new List<string>();
-            return data;
+            school ??= "";
+            practised ??= new List<string>();
+            practised.RemoveAll(string.IsNullOrEmpty);
+            shadow = Mathf.Max(0, shadow);
+            rune = Mathf.Max(0, rune);
+            guard = Mathf.Max(0, guard);
         }
 
-        public void Save()
-        {
-            PlayerPrefs.SetString(Key,JsonUtility.ToJson(this));
-            PlayerPrefs.Save();
-        }
+        public void Save() => SaveGame.Save();
 
         public int Step(string group) => group switch
         {

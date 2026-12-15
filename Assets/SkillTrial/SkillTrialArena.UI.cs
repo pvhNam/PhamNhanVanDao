@@ -367,8 +367,9 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void ToggleFree()
         {
-            freeCast = !freeCast;
-            freeText.text = freeCast ? "THỬ LIÊN TỤC · Bật" : "THỬ LIÊN TỤC · Tắt";
+            // trận nhiệm vụ dùng linh lực thật: luôn tốn linh lực và có hồi chiêu, không bật thử liên tục được
+            freeCast = !carried && !freeCast;
+            freeText.text = carried ? "TRẬN THẬT · Tốn linh lực" : freeCast ? "THỬ LIÊN TỤC · Bật" : "THỬ LIÊN TỤC · Tắt";
         }
 
         private static void Value(Image image, Text label, float v, float limit)

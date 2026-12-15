@@ -3,13 +3,15 @@ using System.Linq;
 using PhamNhanVanDao.Player;
 using UnityEngine.InputSystem;
 using UnityEngine;
+using PhamNhanVanDao.UI;
 using UnityEngine.UI;
 
 namespace PhamNhanVanDao.World
 {
     public sealed partial class SectPeaks
     {
-        private Text bagButton, actionKeys;
+        private HudCard bagButton;
+        private RectTransform guideButton;
         private bool inBag;
         private enum BagPage { Swords, Relics, Beasts, Robes, Supplies, Keepsakes }
         private static readonly string[] BagTabs = {"Vũ khí", "Pháp bảo", "Linh thú", "Trang phục", "Vật phẩm", "Kỷ vật"};
@@ -45,17 +47,19 @@ namespace PhamNhanVanDao.World
         {
             portrait=player.GetComponentInChildren<Player.PlayerSpriteAnimation>(true).Portrait;
             bagButton=Button(hud,25,130,315,46,"Tab    Túi trữ vật",Panel,OpenBag);
-            actionKeys=Label(hud,25,183,390,54,"",17,Paper,true);
+            actionKeys=Label(hud,25,183,360,32,"",17,Paper,true);
             actionKeys.gameObject.AddComponent<Outline>().effectColor=Color.black;
         }
 
         private void ShowShortcuts(bool show)
         {
-            bagButton.transform.parent.gameObject.SetActive(show);
-            actionKeys.gameObject.SetActive(show);
+            journal.Show(show);
+            shortcut.Show(show);
+            bagButton.Show(show);
+            if(guideButton.gameObject.activeSelf!=show) guideButton.gameObject.SetActive(show);
             if(!show) return;
             var hero=player.Actions;
-            actionKeys.text=hero.Flying ? "F   Hạ xuống       K   Đâm kiếm\nB   Quan sát Bạch Long" : "Space   Nhảy      F   Bay      K   Đâm kiếm\nB   Quan sát Bạch Long";
+            actionKeys.text=hero.Flying ? "F   Hạ xuống       K   Đâm kiếm" : "Space   Nhảy      F   Bay      K   Đâm kiếm";
             string title=hero.Bag.Boost>0 ? $"Tab    Túi trữ vật   ·   Tăng tốc {Mathf.CeilToInt(hero.Bag.Boost)}s" : "Tab    Túi trữ vật";
             if (bagButton.text!=title) bagButton.text=title;
         }

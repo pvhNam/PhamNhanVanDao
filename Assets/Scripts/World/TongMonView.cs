@@ -224,7 +224,7 @@ namespace PhamNhanVanDao.World
             Bounds image = body.bounds;
             float half = image.extents.x * coverWidth;
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
-                image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f));
+                image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f), height + lift);
             Shade(feet);
             Flights ??= new SacredFlights(transform);
             Flights.Advance(onScreen);

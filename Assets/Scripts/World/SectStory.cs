@@ -1,4 +1,5 @@
 using System;
+using PhamNhanVanDao.Core;
 using UnityEngine;
 
 namespace PhamNhanVanDao.World
@@ -9,10 +10,10 @@ namespace PhamNhanVanDao.World
         Study, Inner, Elder, Vow, Lesson, Depart, Tiger, Stone, Report, Tower, End
     }
 
+    // Lưu trong bản lưu chung (SaveGame.Current.story). ChapterStep lưu thành số: chỉ thêm bước mới vào cuối.
     [Serializable]
     internal sealed class SectStory
     {
-        private const string Key="PNVD.ThanhHuyenTong.Story.v1";
         public ChapterStep step;
         public int merit, friendship, trust, rivalry, jadeChoice, lastReport;
         public string pupil="";
@@ -36,11 +37,18 @@ namespace PhamNhanVanDao.World
             ChapterStep.Inner => "Trúc Cơ hậu kỳ",
             _ => "Nội Môn"
         };
-        public static SectStory Load()
+        /// <summary>Mã đối thủ của một trận trong truyện, dùng cho sự kiện <see cref="GameEvents.EnemyDefeated"/>.</summary>
+        public static string OpponentId(ChapterStep fight) => fight switch
         {
-            var data=new SectStory();
-            if(PlayerPrefs.HasKey(Key)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key),data);
-            return data;
+            ChapterStep.Outer=>"giao_tap_ngoai_mon", ChapterStep.Duel=>"trieu_vu",
+            ChapterStep.Inner=>"giao_dau_noi_mon", ChapterStep.Tiger=>"linh_ho_di_bien", _=>""
+        };
+
+        internal void Validate()
+        {
+            if(step<ChapterStep.Home || step>ChapterStep.End) step=ChapterStep.Home;
+            merit=Mathf.Max(0,merit);
+            pupil??="";
         }
 
         // One persistent checkpoint per encounter, never per frame or per retry.
@@ -70,8 +78,8 @@ namespace PhamNhanVanDao.World
                     break;
             }
             step++;
-            PlayerPrefs.SetString(Key,JsonUtility.ToJson(this));
-            PlayerPrefs.Save();
+            SaveGame.Player.FollowStory(step,true);
+            SaveGame.Save();
         }
 
         internal sealed class Page

@@ -1,3 +1,4 @@
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Interaction;
 using PhamNhanVanDao.World;
 using UnityEngine;
@@ -10,13 +11,15 @@ namespace PhamNhanVanDao.Player
     internal sealed class HeroActions
     {
         private const float JumpDuration = .74f, FlightHeight = 2.35f, ThrustDuration = .43f;
+        // ngự kiếm: cất cánh tốn 1 linh lực, rồi cứ FlightQiSeconds giây trên không lại tốn 1; hạ xuống thì không tốn
+        private const float FlightQiCost = 1f, FlightQiSeconds = 2f;
         private readonly TongMonView view;
         private readonly PlayerSpriteAnimation look;
-        private float jump, flightTime, thrust, landTime;
+        private float jump, flightTime, thrust, landTime, flightBill;
         private bool riding;
         private Vector2 aim;
         private int resumed;
-        public readonly HeroBag Bag = HeroBag.Load();
+        public readonly HeroBag Bag = SaveGame.Player.bag;
 
         public float Altitude { get; private set; }
         public bool Flying { get; private set; }
@@ -34,6 +37,7 @@ namespace PhamNhanVanDao.Player
         {
             view = camera;
             look = sprite;
+            Bag.EndBoost(); // túi đồ dùng chung qua các scene, còn hiệu lực đan dược hết khi rời cảnh
         }
 
         public void Resume() => resumed = Time.frameCount;
@@ -54,11 +58,12 @@ namespace PhamNhanVanDao.Player
             landTime = Mathf.Max(0, landTime - dt);
             thrust = Mathf.Max(0, thrust - dt);
             Bag.Tick(dt);
-            if (keys?.fKey.wasPressedThisFrame == true)
+            if (keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
             {
                 Flying = !Flying;
                 riding = true;
                 jump = flightTime = 0;
+                flightBill = FlightQiSeconds;
             }
             else if (keys?.spaceKey.wasPressedThisFrame == true && !riding && !Jumping)
                 jump = JumpDuration;
@@ -66,6 +71,11 @@ namespace PhamNhanVanDao.Player
             if (riding)
             {
                 flightTime += dt;
+                if (Flying && (flightBill -= dt) <= 0)
+                {
+                    flightBill += FlightQiSeconds;
+                    if (!SaveGame.Player.TrySpendQi(FlightQiCost)) Flying = false;     // hết linh lực: kiếm tự hạ xuống
+                }
                 float target = Flying ? FlightHeight + .08f * Mathf.Sin(3.6f * flightTime) : 0;
                 Altitude = Mathf.MoveTowards(Altitude, target, dt * (Flying ? 5.5f : 6.5f));
                 if (!Flying && Altitude == 0) Land();
@@ -118,10 +128,10 @@ namespace PhamNhanVanDao.Player
         }
     }
 
+    // Lưu trong PlayerState (SaveGame.Player.bag), không tự đọc hay ghi tệp.
     [System.Serializable]
     internal sealed class HeroBag
     {
-        private const string Key = "PNVD.ThanhHuyenTong.Bag.v1";
         public int pills = 3;
         public int sword, robe, charm;
         public int weapon, relic;
@@ -138,8 +148,6 @@ namespace PhamNhanVanDao.Player
             var bag = new HeroBag();
             if (PlayerPrefs.HasKey(Key)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key), bag);
             bag.pills = Mathf.Max(0, bag.pills);
-            if ((uint)bag.weapon > TreasureCatalog.Weapons.Length) bag.weapon = 0;
-            if ((uint)bag.relic > TreasureCatalog.Relics.Length) bag.relic = 0;
             bag.sword = Mathf.Clamp(bag.sword, 0, Models.Length - 1);
             bag.robe = Mathf.Clamp(bag.robe, 0, 4);
             bag.charm = Mathf.Clamp(bag.charm, 0, 3);
@@ -161,10 +169,6 @@ namespace PhamNhanVanDao.Player
             Save();
         }
 
-        private void Save()
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
-            PlayerPrefs.Save();
-        }
+        private static void Save() => SaveGame.Save();
     }
 }
