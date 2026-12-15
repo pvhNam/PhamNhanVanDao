@@ -39,6 +39,8 @@ class _State:
     reg = []
     mats = {}
     footprint = []
+    walk_block = []
+    walk_floor = []
     lights = []
     glow = False
 
@@ -58,6 +60,7 @@ def begin(final):
     S.ppu = 128 if final else 48
     S.samples = 64 if final else 20
     S.objs, S.reg, S.mats, S.footprint, S.lights, S.glow = [], [], {}, [], [], False
+    S.walk_block, S.walk_floor = [], []
     scene.render.engine = "CYCLES"
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -973,6 +976,35 @@ def footprint_circle(cx, cy, r, n=10):
     S.footprint.append([(cx + r * math.cos(TAU * i / n), cy + r * math.sin(TAU * i / n)) for i in range(n)])
 
 
+def _rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def block_rect(cx, cy, hx, hy):
+    """Chỉ chặn đi lại (má bậc, lan can, cột, đồ đặt trên thềm). Khác footprint: cỏ và vật rải không tránh vùng này,
+    nên thêm vào không làm xê dịch cảnh và không phải render lại ảnh nền. Chặn cả khi nằm trong walk_floor mở."""
+    S.walk_block.append(_rect(cx - hx, cy - hy, cx + hx, cy + hy))
+
+
+def walk_floor(x0, y0, x1, y1, z, open=True):
+    """Mặt đứng được của đồ vật (bệ, thềm, sàn) ở độ cao z, toạ độ của đồ vật: lưới độ cao lấy mặt này.
+
+    open=True: mở lối đi ở đây dù footprint phủ lên. Mép nào cao hơn ô đứng bên ngoài thì tự chặn một ô (không bước hụt
+    xuống), nên lối lên chỉ còn là bậc (walk_stairs).
+    open=False: phần bệ đặc, nâng độ cao và chặn đi lại; để chỗ đứng sát bên không bị kéo thấp khi nội suy độ cao.
+    Khai báo phần đặc trước, phần mở và bậc sau: ô nào thuộc nhiều mặt thì lấy độ cao của mặt khai báo sau cùng."""
+    S.walk_floor.append(("open" if open else "solid", _rect(x0, y0, x1, y1), (x0, y0), (0.0, 1.0), 1.0, z, z))
+
+
+def walk_stairs(cx, width, y_top, depth_each, count, z_top, z_bot=0.0):
+    """Bậc đi lên theo hướng +y, mép trên ở y_top, như steps() dựng. Độ cao đi theo mũi bậc, không thấp hơn mặt bậc
+    nào, để chân nhân vật không lún vào bậc. Hai bên bậc không tự chặn: thêm block_rect cho má bậc."""
+    y_bot = y_top - depth_each * count
+    rise = (z_top - z_bot) / count
+    S.walk_floor.append(("stairs", _rect(cx - width / 2, y_bot, cx + width / 2, y_top), (cx, y_bot), (0.0, 1.0),
+                         max(depth_each * (count - 1), 1e-3), z_bot + rise, z_top))
+
+
 def night_light(pos, color=(1.0, 0.55, 0.25), intensity=1.4, radius=2.6):
     """A point light Unity adds for the night (position in world units of the asset)."""
     S.lights.append({"pos": list(pos), "color": list(color), "intensity": intensity, "radius": radius})
@@ -1202,7 +1234,7 @@ def finish(name, out_dir, extra=None, tile=None):
         sp["size"] = [bx1 - bx0, by1 - by0]
     meta["spriteWidth"] = round(meta["sprites"]["Color"]["size"][0] / S.ppu, 4)
     # footprint on the ground, in sprite units around the pivot (y foreshortened by the camera)
-    meta["footprint"] = [[[round(x, 4), round(y * SIN_E, 4)] for x, y in poly] for poly in S.footprint]
+    meta["footprint"] = [[[round(x, 4), round(y * SIN_E, 4)] for x, y in poly] for poly in S.footprint + S.walk_block]
     meta["lights"] = [{"pos": [round(l["pos"][0], 4), round(l["pos"][1] * SIN_E + l["pos"][2] * COS_E, 4)],
                        "height": round(l["pos"][2], 3), "color": l["color"], "intensity": l["intensity"],
                        "radius": l["radius"]} for l in S.lights]

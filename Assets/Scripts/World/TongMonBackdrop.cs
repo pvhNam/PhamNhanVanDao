@@ -37,6 +37,8 @@ namespace PhamNhanVanDao.World
         private static readonly int MotionId = Shader.PropertyToID("_TongMonMotion");
         // hình đứng thẳng: lên cao một đơn vị màn hình thì gần camera thêm tan 30°
         private static readonly float DepthPerHeight = Mathf.Tan(30f * Mathf.Deg2Rad);
+        private static readonly float SinElevation = Mathf.Sin(30f * Mathf.Deg2Rad);
+        private static readonly float CosElevation = Mathf.Cos(30f * Mathf.Deg2Rad);
         private const int FadeTableSize = 256;
 
         [SerializeField] private Shader shader;
@@ -64,6 +66,9 @@ namespace PhamNhanVanDao.World
         [SerializeField, Min(0.01f)] private float fadeSeconds = 0.2f;
         [Tooltip("Vật phải che ít nhất chừng này điểm của hình nhân vật (mỗi điểm 1/8 đơn vị) mới mờ.")]
         [SerializeField, Min(1)] private int minCoveredPoints = 3;
+        [Tooltip("Chỗ vật che thấp hơn chân nhân vật cộng chừng này (mét) không tính là che: sàn, bệ, bậc thềm dưới " +
+                 "chân hay cạnh chân không làm cả toà nhà mờ đi. Chỉ phần cao hơn (tường, cột, mái, tán cây) mới tính.")]
+        [SerializeField, Min(0f)] private float lowCover = 0.7f;
 
         [Header("Ngày đêm")]
         [SerializeField] private DayNightCycle sky;
@@ -95,6 +100,7 @@ namespace PhamNhanVanDao.World
         private readonly HashSet<int> covering = new HashSet<int>();
         private readonly Dictionary<int, int> counts = new Dictionary<int, int>();
         private Vector3 heroFeet;
+        private float heroGround;
         private Rect heroImage;
         private int heroFrame = -10;
 
@@ -168,11 +174,13 @@ namespace PhamNhanVanDao.World
 
         /// <summary>
         /// Chỗ hình nhân vật trên màn hình lúc này: <paramref name="feet"/> là bàn chân (u, v, độ sâu của hình),
-        /// <paramref name="image"/> là khung hình nhân vật (u, v). Vật nào nằm trước và đè lên hình thì cả vật mờ đi.
+        /// <paramref name="image"/> là khung hình nhân vật (u, v), <paramref name="ground"/> là độ cao bàn chân (mét, cả
+        /// khi đang nhảy, bay). Vật nào nằm trước, cao hơn đầu gối và đè lên hình thì cả vật mờ đi.
         /// </summary>
-        public void TrackHero(Vector3 feet, Rect image)
+        public void TrackHero(Vector3 feet, Rect image, float ground)
         {
             heroFeet = feet;
+            heroGround = ground;
             heroImage = image;
             heroFrame = Time.frameCount;
         }
@@ -218,7 +226,11 @@ namespace PhamNhanVanDao.World
             }
         }
 
-        /// <summary>Vật che: số hiệu ở các điểm của hình nhân vật (phần trên bàn chân) mà vật nằm trước hình.</summary>
+        /// <summary>
+        /// Vật che: số hiệu ở các điểm của hình nhân vật (phần trên bàn chân) mà vật nằm trước hình và cao hơn đầu gối
+        /// nhân vật. Sàn, bệ, bậc thềm của một toà nhà thuộc cùng số hiệu với toà nhà; nếu tính cả chúng thì đứng sát
+        /// bệ (hay trên bệ mà lưới độ cao thấp hơn mặt bệ) cũng làm cả toà nhà mờ, dù nhân vật không hề bị che.
+        /// </summary>
         private void FindCovering()
         {
             counts.Clear();
@@ -228,6 +240,7 @@ namespace PhamNhanVanDao.World
             int rows = Mathf.FloorToInt((heroImage.yMax - bottom) * coverPpu);
             int columns = Mathf.FloorToInt(heroImage.width * coverPpu);
             float toDepth = 2f * depthHalf / 65535f;
+            float knee = heroGround + lowCover;
             for (int r = 0; r < rows; r++)
             {
                 float v = bottom + (r + 0.5f) * step;
@@ -244,7 +257,13 @@ namespace PhamNhanVanDao.World
                         continue;
                     int i = cy * coverSize.x + cx;
                     int id = coverIds[i];
-                    if (id == 0 || coverDepth[i] * toDepth - depthHalf >= heroDepth - 0.05f)
+                    if (id == 0)
+                        continue;
+                    float depth = coverDepth[i] * toDepth - depthHalf;
+                    if (depth >= heroDepth - 0.05f)
+                        continue;
+                    // độ cao thật của chỗ vật đó (v = y sin + z cos, d = y cos − z sin nên z = v cos − d sin)
+                    if (v * CosElevation - depth * SinElevation < knee)
                         continue;
                     counts[id] = counts.TryGetValue(id, out int n) ? n + 1 : 1;
                 }

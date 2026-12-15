@@ -42,6 +42,8 @@ SIN_E, COS_E = K.SIN_E, K.COS_E
 FORWARD = Vector((0.0, COS_E, -SIN_E))
 
 WORLD_FOOT = []        # vật cản (đa giác mặt bằng)
+WALK_BLOCK = []        # chỉ chặn đi lại (má bậc, lan can, cột): cỏ và vật rải không tránh, nên thêm vào không đổi ảnh nền
+WALK_FLOOR = []        # bệ, thềm, bậc của công trình: (loại, đa giác, điểm đầu, hướng, dài, z đầu, z cuối), xem K.walk_floor
 ROCK_FOOT = []         # đá (bao lồi mặt bằng): chặn đường đi; không tính vào chỗ trống khi rải cỏ, rải vật
 WORLD_LIGHTS = []      # đèn đêm (toạ độ thế giới)
 OCCLUDERS = []         # vật che nhân vật: ẩn khỏi camera ở lớp B
@@ -68,14 +70,17 @@ def ground(x, y):
 
 def capture(fn):
     n_obj, n_foot, n_kfoot, n_light = len(K.S.objs), len(T.FOOT), len(K.S.footprint), len(K.S.lights)
-    n_rock = len(T.ROCKS)
+    n_rock, n_walk, n_floor = len(T.ROCKS), len(K.S.walk_block), len(K.S.walk_floor)
     fn()
     new = K.S.objs[n_obj:]
     foot = T.FOOT[n_foot:] + K.S.footprint[n_kfoot:]
     lights = K.S.lights[n_light:]
     rocks = T.ROCKS[n_rock:]
-    del T.FOOT[n_foot:], K.S.footprint[n_kfoot:], K.S.lights[n_light:], T.ROCKS[n_rock:]
-    return new, foot, lights, rocks
+    walk = K.S.walk_block[n_walk:]
+    floors = K.S.walk_floor[n_floor:]
+    del T.FOOT[n_foot:], K.S.footprint[n_kfoot:], K.S.lights[n_light:], T.ROCKS[n_rock:], K.S.walk_block[n_walk:]
+    del K.S.walk_floor[n_floor:]
+    return new, foot, lights, rocks, walk, floors
 
 
 def next_id():
@@ -86,8 +91,10 @@ def next_id():
 
 def direct(fn, occlude=False, chunked=False):
     """chunked: vật dài (tường, rào, lan can) chia số hiệu theo ô mặt bằng, để chỉ đoạn che nhân vật mờ đi."""
-    new, foot, lights, rocks = capture(fn)
+    new, foot, lights, rocks, walk, floors = capture(fn)
     WORLD_FOOT.extend(foot)
+    WALK_BLOCK.extend(walk)
+    WALK_FLOOR.extend(floors)
     WORLD_LIGHTS.extend(lights)
     ROCK_FOOT.extend(rocks)
     if occlude:
@@ -101,18 +108,18 @@ def direct(fn, occlude=False, chunked=False):
 
 def proto(key, fn):
     if key not in PROTOS:
-        new, foot, lights, rocks = capture(fn)
+        new, foot, lights, rocks, walk, floors = capture(fn)
         coll = bpy.data.collections.new("Mẫu " + key)
         for ob in new:
             for c in list(ob.users_collection):
                 c.objects.unlink(ob)
             coll.objects.link(ob)
-        PROTOS[key] = (coll, foot, lights, new, rocks)
+        PROTOS[key] = (coll, foot, lights, new, rocks, walk, floors)
     return PROTOS[key]
 
 
 def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
-    coll, foot, lights, objs, rocks = proto(key, fn)
+    coll, foot, lights, objs, rocks, walk, floors = proto(key, fn)
     z = ground(x, y) if z is None else z
     M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(scale, 4)
     em = bpy.data.objects.new(f"{key} ({x:.1f}, {y:.1f})", None)
@@ -123,6 +130,13 @@ def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
     if block:
         for poly in foot:
             WORLD_FOOT.append([tuple((M @ Vector((px, py, 0))).xy) for px, py in poly])
+        for poly in walk:
+            WALK_BLOCK.append([tuple((M @ Vector((px, py, 0))).xy) for px, py in poly])
+        for kind, poly, (sx, sy), (dx, dy), length, z0, z1 in floors:
+            d = (M.to_3x3() @ Vector((dx, dy, 0))).normalized()
+            WALK_FLOOR.append((kind, [tuple((M @ Vector((px, py, 0))).xy) for px, py in poly],
+                               tuple((M @ Vector((sx, sy, 0))).xy), (d.x, d.y), length * scale,
+                               z + z0 * scale, z + z1 * scale))
     # đá luôn chặn đường, kể cả đá rải không tính là vật cản khi xếp cảnh (block=False)
     for poly in rocks:
         ROCK_FOOT.append([tuple((M @ Vector((px, py, 0))).xy) for px, py in poly])
@@ -635,7 +649,7 @@ def build():
         build_grass()
 
     print(f"[tong_mon] objects {len(bpy.data.objects)}, protos {len(PROTOS)}, lights {len(WORLD_LIGHTS)}, "
-          f"foot {len(WORLD_FOOT)} rocks {len(ROCK_FOOT)}")
+          f"foot {len(WORLD_FOOT)} rocks {len(ROCK_FOOT)} chặn {len(WALK_BLOCK)} bệ {len(WALK_FLOOR)}")
 
 
 # ================================================================== ánh sáng, camera, render
@@ -1113,6 +1127,17 @@ def vec_interp_y_at_x(line, xs):
     return np.interp(xs, [p[0] for p in pts], [p[1] for p in pts])
 
 
+def drop_edges(H, flat, opened, rise=0.2):
+    """Ô mặt bệ mở (flat) kề một ô ngoài lối đi thấp hơn nó quá `rise`: mép bệ, chặn để không bước hụt xuống.
+    Bậc không tính (chân bậc sát mặt đất), hai bên bậc do má bậc chặn."""
+    e = np.zeros(H.shape, bool)
+    a, b = (slice(None), slice(None, -1)), (slice(None), slice(1, None))
+    c, d = (slice(None, -1), slice(None)), (slice(1, None), slice(None))
+    for here, there in ((a, b), (b, a), (c, d), (d, c)):
+        e[here] |= flat[here] & ~opened[there] & (H[there] < H[here] - rise)
+    return e
+
+
 def fine_raster(g, polys):
     """Raster ở nửa ô rồi gộp: vật mảnh (lan can, cột) không lọt lưới."""
     f = Grid(g.x0, g.y0, g.x0 + g.nx * g.cell, g.y0 + g.ny * g.cell, g.cell / 2)
@@ -1157,7 +1182,28 @@ def height_and_walk():
         m = (GX - x) ** 2 + (GY - y) ** 2 < (1.16 * 1.15) ** 2
         H[m] = ground(x, y) + 0.2 * 1.15
 
-    blocked = fine_raster(g, WORLD_FOOT)
+    # bệ, thềm, bậc của công trình: nhân vật đi lên bậc, đứng trên thềm như nhà thật. Vách tầng (bên dưới) tính theo độ
+    # cao trước khi có bệ, để mép bệ không thành "vách" chặn cả dải đất quanh mọi ngôi nhà.
+    tiers_h = H.copy()
+    solid, opened, flat = [], np.zeros(H.shape, bool), np.zeros(H.shape, bool)
+    for kind, poly, (sx, sy), (dx, dy), length, z0, z1 in WALK_FLOOR:
+        m = g.raster([poly])
+        t = np.clip(((GX - sx) * dx + (GY - sy) * dy) / length, 0.0, 1.0)
+        H[m] = (z0 + (z1 - z0) * t)[m]
+        if kind == "solid":
+            solid.append(poly)
+            opened &= ~m
+            flat &= ~m
+        else:
+            opened |= m
+            if kind == "open":
+                flat |= m
+            else:
+                flat &= ~m
+
+    blocked = fine_raster(g, WORLD_FOOT + solid) & ~opened
+    blocked |= fine_raster(g, WALK_BLOCK)
+    blocked |= drop_edges(H, flat, opened)
     # đá chặn đúng khối đá, trừ đá dưới gầm hay sát chân cầu, bậc (trong 0,75 m quanh mặt cầu): không chặn lối lên cầu
     near = dilate(floor, 3)
     rocks = []
@@ -1175,12 +1221,12 @@ def height_and_walk():
     yn = vec_interp_y_at_x(L.MOUNTAIN_NORTH, GX)
     near = np.maximum.reduce([xw - GX, GX + xw, GY - yn]) > -0.5
     for j, i in zip(*np.nonzero(near)):
-        if mountain_h(GX[j, i], GY[j, i]) > H[j, i] + 0.3:
+        if mountain_h(GX[j, i], GY[j, i]) > tiers_h[j, i] + 0.3:
             blocked[j, i] = True
     # vách đá: chênh cao giữa hai ô kề nhau
     cliff = np.zeros(H.shape, bool)
-    jx = np.abs(np.diff(H, axis=1)) > 0.45
-    jy = np.abs(np.diff(H, axis=0)) > 0.45
+    jx = np.abs(np.diff(tiers_h, axis=1)) > 0.45
+    jy = np.abs(np.diff(tiers_h, axis=0)) > 0.45
     cliff[:, 1:] |= jx
     cliff[:, :-1] |= jx
     cliff[1:, :] |= jy
