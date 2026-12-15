@@ -36,18 +36,33 @@ namespace PhamNhanVanDao.Player
             { new(67, 47), new(89, 63), new(84, 62), new(89, 67) }
         };
 
-        internal Vector3 Grip
+        private static readonly Vector2[,] OffHand =
         {
-            get
-            {
+            { new(43,47), new(38,63), new(83,58), new(86,64) },
+            { new(85,48), new(85,68), new(85,55), new(85,69) },
+            { new(48,49), new(76,49), new(76,50), new(68,50) },
+            { new(84,49), new(51,52), new(57,51), new(60,53) }
+        };
+        internal Sprite PreviewFrame(int row,int col)
+        {
+            var track=row switch { 1=>up, 2=>left, 3=>right, _=>down };
+            return col>0 && col<=track.walk.Length ? track.walk[col-1] : track.idle;
+        }
+
+        internal static Vector2 Palm(int row,int column,bool other) =>
+            (other ? OffHand : Grips)[row,column];
+
+        internal Vector3 Grip => GripAt(Grips);
+        internal Vector3 OtherGrip => GripAt(OffHand);
+        private Vector3 GripAt(Vector2[,] grips)
+        {
                 var current = spriteRenderer.sprite;
                 int row = Mathf.Abs(Heading.x) > Mathf.Abs(Heading.y)
                     ? (Heading.x > 0 ? 3 : 2) : (Heading.y > 0 ? 1 : 0);
                 int column = 0;
                 for (int i = 0; i < Mathf.Min(3, facing.walk.Length); i++)
                     if (current == facing.walk[i]) { column = i + 1; break; }
-                return transform.TransformPoint((Grips[row, column] - current.pivot) / current.pixelsPerUnit);
-            }
+                return transform.TransformPoint((grips[row, column] - current.pivot) / current.pixelsPerUnit);
         }
 
         private void Awake()
@@ -77,15 +92,17 @@ namespace PhamNhanVanDao.Player
             if (action != null && (action.Attacking || action.Jumping || action.Riding))
             {
                 int pose = -1;
-                if (action.Attacking)
+                if (action.Combat.Casting)
+                {
+                    var cast=action.Combat;
+                    float toe=cast.Pose(3);
+                    pose=cast.Myriad ? 1 : cast.Frame<1 || cast.Frame>14 ? -1 :
+                        toe>1 ? 0 : toe< -1 ? 2 : cast.Pose(2)>3 ? 1 : -1;
+                }
+                else if (action.Attacking)
                 {
                     float t = action.StrikePhase;
-                    pose = action.Combat.Move switch
-                    {
-                        0 => t < .24f ? 1 : t < .62f ? 0 : 2,
-                        1 => t < .23f ? 2 : t < .64f ? 1 : 0,
-                        _ => t < .26f ? -1 : t < .68f ? 2 : 1
-                    };
+                    pose = World.WeaponLook.Step(action.Combat.Form.Style,t,action.Combat.Move)-1;
                 }
                 else if (action.Jumping) pose = action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
                 spriteRenderer.sprite = pose >= 0 && pose < facing.walk.Length ? facing.walk[pose] : facing.idle;

@@ -13,17 +13,16 @@ namespace PhamNhanVanDao.World
         private HudCard bagButton;
         private RectTransform guideButton;
         private bool inBag;
-        private enum BagPage { Swords, Relics, Beasts, Robes, Supplies, Keepsakes }
-        private static readonly string[] BagTabs = {"Vũ khí", "Pháp bảo", "Linh thú", "Trang phục", "Vật phẩm", "Kỷ vật"};
+        private enum BagPage { Swords, Relics, Techniques, Robes, Supplies, Keepsakes }
+        private static readonly string[] BagTabs = {"Vũ khí", "Pháp bảo", "Chiêu thức", "Trang phục", "Vật phẩm", "Kỷ vật"};
         private readonly Material[] previews = new Material[5];
         private Sprite portrait;
         private Material cutout;
         private BagPage bagPage;
         private int bagIndex, itemCount;
-        private bool watching;
         private const int PerPage=12;
         private static readonly Color Night=new Color32(12,24,26,255), Border=new Color32(97,87,61,255),
-            Brass=new Color32(229,189,112,255), Mint=new Color32(143,233,208,255), Fog=new Color32(183,197,189,255);
+            Brass=new Color32(229,189,112,255), Mint=new Color32(143,233,208,255), Fog=new Color32(211,227,221,255);
         private HeroBag Gear=>player.Actions.Bag;
 
         private readonly struct Entry
@@ -68,12 +67,6 @@ namespace PhamNhanVanDao.World
             DrawBag(BagPage.Swords,Equipped(BagPage.Swords));
         }
 
-        private void OpenDragon()
-        {
-            if(TongMonView.Active?.Flights==null || !BeginBag()) return;
-            Watch(1);
-        }
-
         private bool BeginBag()
         {
             if(!LabelsVisible || !player.enabled) return false;
@@ -88,7 +81,6 @@ namespace PhamNhanVanDao.World
         private List<Entry> Belongings(BagPage page)
         {
             var bag=player.Actions.Bag;
-            if(page==BagPage.Beasts) return SacredBeast.All.Select(b=>new Entry("spirit",b.Name,b.Domain,b.Lore,accent:b.Tint)).ToList();
             if(page==BagPage.Relics) return TreasureCatalog.Relics.Select((r,i)=>new Entry("treasure",r.Name,r.Kind,r.Lore,
                 relic:r,effect:TreasureStats.Relic(i+1))).ToList();
             if(page==BagPage.Swords) return new List<Entry>
@@ -139,20 +131,31 @@ namespace PhamNhanVanDao.World
 
         private void Icon(Transform parent,Entry item,int index,float x,float y,float w)
         {
-            if(item.data!=null || item.icon=="spirit")
+            int imported=item.data==null ? -1 : System.Array.IndexOf(TreasureCatalog.Weapons,item.data);
+            int sword=System.Array.IndexOf(HeroBag.Models,item.icon);
+            if(imported>=0 || sword>=0)
+            {
+                var tile=Rect(parent,x+4,y+4,w-8,w-8).gameObject.AddComponent<RawImage>();
+                tile.texture=WeaponLook.Get(imported>=0?imported+1:-sword).Icon;
+                tile.material=WeaponLook.PixelMaterial;
+                if(sword>=0)
+                {
+                    tile.rectTransform.pivot=new Vector2(.5f,.5f);
+                    tile.rectTransform.anchoredPosition+=new Vector2(w*.5f-4,-w*.5f+4);
+                    tile.rectTransform.localRotation=Quaternion.Euler(0,0,-45);
+                    tile.rectTransform.sizeDelta=Vector2.one*(w*1.07f);
+                }
+                tile.raycastTarget=false;
+                return;
+            }
+            if(item.data!=null)
             {
                 var image=Rect(parent,x,y,w,w).gameObject.AddComponent<RawImage>();
                 image.raycastTarget=false;
-                if(item.data!=null)
-                {
-                    if(!cutout) cutout=new Material(Resources.Load<Shader>("SkillTrial/TreasureIcon"));
-                    image.texture=item.data.Texture; image.uvRect=item.data.UV;
-                    image.material=cutout;
-                }
-                else
-                {
-                    image.texture=SacredBeast.Atlas; image.uvRect=SacredBeast.Cell(index);
-                }
+                if(!cutout) cutout=new Material(Resources.Load<Shader>("SkillTrial/TreasureIcon"));
+                image.texture=item.data.Texture;
+                image.uvRect=item.data.UV;
+                image.material=cutout;
                 return;
             }
             if(item.icon!="robe")
@@ -160,6 +163,11 @@ namespace PhamNhanVanDao.World
                 Rect(parent,x,y,w,w).gameObject.AddComponent<BagIcon>().Show(item.icon);
                 return;
             }
+            DrawRobe(parent,index,x,y,w);
+        }
+
+        private RawImage DrawRobe(Transform parent,int index,float x,float y,float w)
+        {
             if(!previews[index])
             {
                 var mat=new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
@@ -176,6 +184,7 @@ namespace PhamNhanVanDao.World
                 (area.y+area.height*.075f)/tex.height,size/tex.width,size/tex.height);
             preview.material=previews[index];
             preview.raycastTarget=false;
+            return preview;
         }
 
         private int Equipped(BagPage tab) => tab switch
@@ -191,7 +200,7 @@ namespace PhamNhanVanDao.World
         {
             var l=Label(p,x,y,w,h,s,size,col,bold);
             l.alignment=TextAnchor.MiddleCenter;
-            l.resizeTextForBestFit=true;l.resizeTextMinSize=12;l.resizeTextMaxSize=size;
+            l.resizeTextForBestFit=true;l.resizeTextMinSize=14;l.resizeTextMaxSize=size;
             return l;
         }
 
@@ -216,6 +225,7 @@ namespace PhamNhanVanDao.World
 
         private void DrawBag(BagPage page,int index)
         {
+            if(page==BagPage.Techniques){ DrawTechniques(); return; }
             CleanupPanel();
             var items=Belongings(page);
             itemCount=items.Count;
@@ -261,9 +271,9 @@ namespace PhamNhanVanDao.World
                 var hit=Button(frame,1,1,151,136,"",active ? new Color32(27,69,67,255) : new Color32(30,38,36,255),
                     ()=>DrawBag(page,slot)).transform.parent;
                 var tile=Frame(hit,40,7,71,69,active?Mint:Border,new Color32(14,21,21,255));
-                Icon(tile,entry,slot,2,1,65);
-                Center(hit,4,76,143,37,entry.title,16,Paper,true);
-                Center(hit,0,111,151,22,entry.grade,14,active?Mint:Brass);
+                Icon(tile,entry,slot,-1,-2,71);
+                Center(hit,3,77,145,36,entry.title,19,Paper,true);
+                Center(hit,0,112,151,22,entry.grade,16,active?Mint:Brass);
                 if(slot==equipped)
                 {
                     Diamond(hit,13,14,11,Brass);
@@ -287,23 +297,30 @@ namespace PhamNhanVanDao.World
             scene.gameObject.AddComponent<RawImage>();
             scene.gameObject.AddComponent<TreasureStage>().Setup(item.tint);
             var strip=Box(scene,0,0,497,36,new Color(.025f,.059f,.077f,.74f));
-            Center(strip,0,0,497,36,page==BagPage.Beasts?"DỊ THÚ CHÍ":"THANH HUYỀN TÔNG",15,Paper,true);
+            Center(strip,0,0,497,36,"THANH HUYỀN TÔNG",15,Paper,true);
             int cloth=page==BagPage.Robes?index:Gear.robe;
-            if(page==BagPage.Beasts)
-                Icon(scene,item,index,119,44,260);
-            else
             {
-                Icon(scene,new Entry("robe","","",""),cloth,113,55,266);
                 bool show=page!=BagPage.Keepsakes && page!=BagPage.Robes;
                 var display=show ? item : Belongings(BagPage.Swords)[Equipped(BagPage.Swords)];
                 bool blade=page==BagPage.Swords||!show;
-                int size=blade?157:113;
-                var glow=Rect(scene,344,168,size,size);
-                glow.pivot=new Vector2(.5f,.5f);
-                var halo=glow.gameObject.AddComponent<Image>();
-                halo.sprite=AmbienceSprites.SoftDot;halo.color=new Color(item.tint.r,item.tint.g,item.tint.b,.39f);
-                Icon(glow,display,index,0,0,size);
-                if(blade)glow.localRotation=Quaternion.Euler(0,0,37);
+                var avatar=DrawRobe(scene,cloth,113,55,266);
+                if(blade)
+                {
+                    int slot=show?index:Equipped(BagPage.Swords);
+                    var preview=scene.gameObject.AddComponent<WeaponPreview>();
+                    preview.Setup(player.GetComponentInChildren<PlayerSpriteAnimation>(true),avatar,
+                        WeaponLook.Get(WeaponLook.FromSlot(slot)));
+                    Button(scene,377,3,116,30,"Thử chiêu",Jade,preview.Replay);
+                }
+                else
+                {
+                    const int size=135;
+                    var glow=Rect(scene,367,171,size,size);
+                    glow.pivot=new Vector2(.5f,.5f);
+                    var halo=glow.gameObject.AddComponent<Image>();
+                    halo.sprite=AmbienceSprites.SoftDot;halo.color=new Color(item.tint.r,item.tint.g,item.tint.b,.39f);
+                    Icon(glow,display,index,0,0,size);
+                }
             }
             var title=Box(scene,58,314,381,40,new Color(.027f,.066f,.075f,.92f));
             Center(title,0,0,381,40,item.title,21,Paper,true);
@@ -319,7 +336,7 @@ namespace PhamNhanVanDao.World
                 if(at<0){Center(cell,0,50,161,70,"+",36,Brass);Center(cell,0,131,161,38,"Chưa đeo",16,Fog);continue;}
                 var selectedItem=Belongings(category)[at];
                 Icon(cell,selectedItem,at,34,35,93);
-                Center(cell,6,129,149,43,selectedItem.title,16,Paper,true);
+                Center(cell,6,129,149,43,selectedItem.title,18,Paper,true);
             }
         }
         private void GearDetails(Transform panel,BagPage page,int index,Entry item,int equipped)
@@ -331,34 +348,25 @@ namespace PhamNhanVanDao.World
             var name=Label(box,18,48,298,61,item.title,26,Paper,true);
             name.resizeTextForBestFit=true;name.resizeTextMinSize=17;name.resizeTextMaxSize=26;
             Box(box,20,116,292,1,Border);
-            var lore=Label(box,20,132,293,88,item.description,17,Fog);
+            var lore=Label(box,20,132,293,88,item.description,19,Paper);
             lore.alignment=TextAnchor.UpperLeft;lore.resizeTextForBestFit=true;
-            lore.resizeTextMinSize=13;lore.resizeTextMaxSize=17;
-            bool wild=page==BagPage.Beasts;
-            if(wild)
-            {
-                Label(box,20,224,288,35,"LINH THÚ HOANG DÃ",17,Brass,true);
-                Label(box,20,271,287,124,index switch
-                {
-                    0=>"Kỳ Lân băng qua cổng Tạp Dịch, đạp mây lên Ngoại Môn rồi trở về chân núi.",
-                    1=>"Bạch Long trấn giữ bầu trời Nội Môn. Vảy bạc sáng lên khi thân rồng lướt qua mái Thánh Điện.",
-                    _=>"Phượng Hoàng sải cánh bên thác nước phía đông, lượn quanh sân Ngoại Môn."
-                },18,Paper).alignment=TextAnchor.UpperLeft;
-                Label(box,20,416,288,92,"Chỉ có thể quan sát.\nKhông thể thuần phục hay triệu hồi.",17,Mint,true);
-                Button(box,17,533,300,50,"Quan sát linh thú",Jade,()=>Watch(index));
-                return;
-            }
+            lore.resizeTextMinSize=15;lore.resizeTextMaxSize=19;
             var effect=item.stats.Effects();
             string description=effect!="" ? effect :
                 page==BagPage.Swords ? "Dùng khi ngự kiếm và ra đòn K." :
                 page==BagPage.Robes ? "Đổi diện mạo trong tông môn." :
                 page==BagPage.Keepsakes ? "Ghi nhận theo tiến độ hành trình." :
                 item.icon=="pill" ? $"Còn {Gear.pills} viên" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
+            if(page==BagPage.Swords)
+            {
+                string style=WeaponForm.For(Mathf.Max(0,index-3)).Description;
+                description=effect.Length>0 ? style+"\n"+effect : style;
+            }
             var block=Frame(box,18,222,298,84,Border,Night);
-            Center(block,7,2,280,78,description,16,Mint,true);
+            Center(block,7,2,280,78,description,18,Mint,true);
             var sum=TreasureStats.Sum(page==BagPage.Swords?Mathf.Max(0,index-3):Gear.weapon,
                 page==BagPage.Relics?index+1:Gear.relic);
-            Center(box,10,311,314,28,"THƯỞNG VŨ KHÍ VÀ PHÁP BẢO",14,Brass,true);
+            Center(box,10,311,314,28,"THƯỞNG VŨ KHÍ VÀ PHÁP BẢO",16,Brass,true);
             Rect(box,105,366,124,124).gameObject.AddComponent<GearRadar>().Show(sum,item.tint);
             Center(box,88,337,156,24,$"Công +{sum.Power}%",14,Fog);
             Center(box,220,363,111,47,$"Giảm đòn\n{sum.Guard}%",14,Fog);
@@ -390,49 +398,8 @@ namespace PhamNhanVanDao.World
 
         private void Browse(int direction)
         {
-            if(watching) Watch((bagIndex+direction+SacredBeast.All.Length)%SacredBeast.All.Length);
+            if (bagPage == BagPage.Techniques) ChangeSkillGroup(direction);
             else Turn(direction);
-        }
-
-        private void Watch(int index)
-        {
-            var flights=TongMonView.Active.Flights;
-            if(flights==null) return;
-            CleanupPanel();
-            bagIndex=index;
-            watching=true;
-            book.GetComponent<Image>().enabled=false;
-            flights.Watching=index;
-            flights.CloseUp=false;
-            map.Minimap.SetActive(false);
-            var bar=Box(book,0,0,830,68,Night);
-            bar.anchorMin=bar.anchorMax=bar.pivot=new(.5f,0);
-            bar.anchoredPosition=new Vector2(0,25);
-            Button(bar,12,11,50,46,"‹",Row,()=>Browse(-1)).fontSize=26;
-            Center(bar,65,5,236,36,SacredBeast.All[index].Name,23,Gold,true);
-            Center(bar,65,39,236,21,"Lăn chuột để thu phóng",14,Fog);
-            Button(bar,305,11,50,46,"›",Row,()=>Browse(1)).fontSize=26;
-            Button(bar,373,11,162,46,"C   Cận cảnh",Jade,ChangeLens);
-            Button(bar,545,11,124,46,"Về túi",Panel,()=>{StopWatching();DrawBag(BagPage.Beasts,index);});
-            Button(bar,678,11,139,46,"Esc   Thoát",Row,Close);
-        }
-
-        private void ChangeLens()
-        {
-            var flights=TongMonView.Active.Flights;
-            flights.NextLens();
-            foreach(var label in book.GetComponentsInChildren<Text>())
-                if(label.text.StartsWith("C   "))label.text=!flights.CloseUp?"C   Cận cảnh":
-                    flights.Watching==1 && !flights.Iris?"C   Mắt rồng":"C   Toàn cảnh";
-        }
-
-        private void StopWatching()
-        {
-            if(!watching) return;
-            watching=false;
-            TongMonView.Active.Flights.Watching=-1;
-            book.GetComponent<Image>().enabled=true;
-            map.Minimap.SetActive(true);
         }
     }
 }

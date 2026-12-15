@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PhamNhanVanDao.Player;
+using PhamNhanVanDao.SkillTrial;
 using PhamNhanVanDao.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace PhamNhanVanDao.World
 {
     // Chỉ mộc nhân đăng ký ở đây nhận đòn. NPC, linh thú và tiến độ đấu trong cốt truyện độc lập.
-    internal sealed class SectCombat
+    internal sealed partial class SectCombat
     {
         internal sealed class Post
         {
@@ -20,11 +21,17 @@ namespace PhamNhanVanDao.World
             public int Damage { get; private set; }
             public int Move { get; private set; }
             public Vector2 Knock { get; private set; }
+            public string Caption { get; private set; }
+            public string Source { get; private set; }
+            public int Serial { get; private set; }
+            public int Capacity { get; private set; } = MaxHp;
+            public float MarkUntil, SlowUntil, WeakenUntil;
             public float Age => Time.time - hitTime;
             private float hitTime;
 
-            public void Place(Vector2 point)
+            public void Place(Vector2 point, int capacity=MaxHp)
             {
+                Capacity=capacity;
                 Feet = point;
                 Ground = TongMonView.GroundPoint(point);
                 Placed = true;
@@ -34,13 +41,17 @@ namespace PhamNhanVanDao.World
             public void Hide() => Placed = false;
             public void Recover()
             {
-                Hp = MaxHp;
+                Hp = Capacity;
+                MarkUntil = SlowUntil = WeakenUntil = 0;
                 Damage = 0;
                 hitTime = float.NegativeInfinity;
             }
 
-            public void Hit(int move, int damage, Vector2 direction)
+            public void Hit(int move, int damage, Vector2 direction, string caption, string skill=null)
             {
+                Serial++;
+                Caption=caption;
+                Source=skill;
                 Move = move;
                 Damage = Mathf.Min(Hp, damage);
                 Hp -= Damage;
@@ -61,13 +72,14 @@ namespace PhamNhanVanDao.World
         private int contacts;
         private float remaining, nextUntil, pause, stepSpeed, armedUntil;
         private Vector2 buffered;
-        public bool Active => remaining > 0;
+        public bool Active => Casting || remaining > 0;
         public bool Armed => Active || Time.time < armedUntil;
         public int Move { get; private set; }
         public Vector2 Aim { get; private set; }
-        private float Duration => Move switch { 0 => .36f, 1 => .4f, _ => .52f };
-        public float Phase => Active ? 1 - remaining / Duration : 0;
-        public float Reach => (Move == 2 ? 2.05f : 1.65f) * (1 + bag.ReachBonus * .01f);
+        public WeaponForm Form { get; private set; }
+        private float Duration => (Move switch { 0 => .36f, 1 => .4f, _ => .52f }) * Form.Speed;
+        public float Phase => Casting ? CastPhase : Active ? 1 - remaining / Duration : 0;
+        public float Reach => (Form.Reach + (Move == 2 ? .4f : 0)) * (1 + bag.ReachBonus * .01f);
         // Góc quét trên mặt bằng. Hình kiếm và thời điểm chạm cùng dùng đường này.
         private float Arc => (Move == 0 ? 78f : -58f) * (Aim.x < 0 ? -1 : 1);
         public float Bearing(float t)
@@ -88,12 +100,15 @@ namespace PhamNhanVanDao.World
             view = map;
             look = sprite;
             bag = equipment;
+            Form=WeaponForm.For(bag.weapon);
+            LoadSkills();
         }
 
         public void Cancel()
         {
             remaining = pause = nextUntil = armedUntil = 0;
             queued = false;
+            StopCast();
         }
 
         public void Tick(Vector2 input, float altitude, float dt)
@@ -109,16 +124,18 @@ namespace PhamNhanVanDao.World
             {
                 if (post.Placed && (post.Feet - feet).sqrMagnitude < 9)
                     armedUntil = Mathf.Max(armedUntil, Time.time + .5f);
-                if (post.Placed && post.Hp < Post.MaxHp && post.Age >= (post.Hp == 0 ? 2f : 6f))
+                if (post.Placed && post.Hp < post.Capacity && post.Age >= (post.Hp == 0 ? 2f : 6f))
                     post.Recover();
             }
 
             var keys = Keyboard.current;
+            if (!Active) Form = WeaponForm.For(bag.weapon);
             if (keys?.tKey.wasPressedThisFrame == true && !Active)
             {
-                TogglePost(feet, input);
+                TogglePost(feet, input, keys.shiftKey.isPressed);
                 return;
             }
+            if (TickSkills(feet, input, dt, keys)) return;
 
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame && !OverUI(mouse.position.ReadValue());
@@ -137,7 +154,7 @@ namespace PhamNhanVanDao.World
                 float from = Phase;
                 remaining = Mathf.Max(0, remaining - (dt - frozen));
                 float to = 1 - remaining / Duration;
-                if (from < .60f && to > .20f && to > from)
+                if (to > from)
                     Strike(feet, altitude, from, to);
                 if (Active) return;
                 nextUntil = Time.time + .42f;
@@ -148,13 +165,37 @@ namespace PhamNhanVanDao.World
             Move = Time.time < nextUntil ? (Move + 1) % 3 : 0;
             look.Face(Aim);
             armedUntil = Time.time + Duration + 5f;
+            Say(Form.Name(Move),Duration+.32f);
             remaining = Duration;
             pause = 0;
             queued = false;
             contacts = 0;
+            basicOrigin = feet;
+            BasicTo = feet + Aim * Reach;
+            if (Form.Style == HandStyle.Twin)
+            {
+                var closest=FindTarget(feet,Reach+.32f,Aim);
+                if (closest!=null && Vector2.Angle(closest.Feet-feet,Aim)<=55) BasicTo=closest.Feet;
+            }
+            if (Form.Ranged || Form.Style == HandStyle.Lash)
+            {
+                // End the visible arc on the last reachable dummy in the actual attack lane.
+                BasicTo = FreePoint(feet, Aim, Reach);
+                float far = 0;
+                foreach (var post in Posts)
+                {
+                    var offset = post.Feet - feet;
+                    float distance = offset.magnitude;
+                    if (distance <= far || Vector2.Dot(offset,Aim) <= 0 ||
+                        !InSight(post,feet,Reach+.32f) ||
+                        Mathf.Abs(Vector2.Dot(offset, Vector2.Perpendicular(Aim))) > Lane) continue;
+                    BasicTo = post.Feet;
+                    far = distance;
+                }
+            }
 
             // Dừng chân trước bia khi giữ K, không lao xuyên qua sau vài đòn.
-            float step = Move == 2 ? .68f : .28f;
+            float step = Form.Ranged || Form.Style==HandStyle.Lash ? 0 : Move == 2 ? .68f : .28f;
             foreach (var post in Posts)
             {
                 if (!post.Placed) continue;
@@ -165,34 +206,67 @@ namespace PhamNhanVanDao.World
             stepSpeed = step * Mathf.PI / (2 * .41f * Duration);
         }
 
+        private Vector2 basicOrigin;
+        public Vector2 BasicTo { get; private set; }
+        private float Lane => Form.Style is HandStyle.Fan or HandStyle.Lyre ? .92f : Form.Style==HandStyle.Lash ? .5f : .38f;
+        public static float FirePhase(int beat) => .34f+beat*.17f;
+        public static float TwinPhase(int beat) => .36f+.22f*beat;
+        private float HitPhase(int beat,float distance) => FirePhase(beat)+.47f*Mathf.Clamp01(distance/Reach);
+        public float Travel(int beat) => Mathf.InverseLerp(FirePhase(beat),HitPhase(beat,(BasicTo-basicOrigin).magnitude),Phase);
         private void Strike(Vector2 feet, float altitude, float from, float to)
         {
-            int power = Move switch { 0 => 42, 1 => 50, _ => 72 };
+            var style=Form.Style;
+            int beats=Form.Paired ? 2 : 1;
+            float power = (Move switch { 0 => 42, 1 => 50, _ => 72 }) * (Form.Paired ? .61f : 1);
+            for(int beat=0;beat<beats;beat++)
             for (int i = 0; i < Posts.Length; i++)
             {
                 var post = Posts[i];
-                if (!post.Placed || post.Hp == 0 || (contacts & (1 << i)) != 0) continue;
-                Vector2 delta = post.Feet - feet;
+                int bit = 1 << (i + beat*Posts.Length);
+                if (!post.Placed || post.Hp == 0 || (contacts & bit) != 0) continue;
+                Vector2 origin=Form.Ranged ? basicOrigin : feet;
+                Vector2 delta = post.Feet - origin;
                 if (delta.magnitude > Reach + .32f || Vector2.Dot(delta, Aim) <= 0) continue;
                 float angle = Vector2.SignedAngle(Aim, delta);
-                if (Move == 2 ? Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad) * delta.magnitude) > .37f :
-                    Mathf.Abs(angle) > Mathf.Abs(Arc) - 4) continue;
-                // Quét cả khoảng giữa hai khung hình để không hụt đòn khi tụt FPS.
-                float contact = Move == 2 ? .40f : .40f - .20f * angle / Arc;
+                float across = Mathf.Abs(Vector2.Dot(delta,Vector2.Perpendicular(Aim)));
+                float contact;
+                if(Form.Ranged)
+                {
+                    if(across > Lane) continue;
+                    contact=HitPhase(beat,delta.magnitude);
+                }
+                else if (style==HandStyle.Lash)
+                {
+                    if(across>Lane) continue;
+                    contact=.47f;
+                }
+                else if (Form.Paired)
+                {
+                    if(Mathf.Abs(angle)>55) continue;
+                    contact=TwinPhase(beat);
+                }
+                else
+                {
+                    if (Move == 2 ? across > .37f : Mathf.Abs(angle) > Mathf.Abs(Arc) - 4) continue;
+                    contact = Move == 2 ? .40f : .40f - .20f * angle / Arc;
+                }
                 if (contact <= from || contact > to) continue;
-                float height = TongMonView.HeightAt(feet) + altitude;
-                if (Mathf.Abs(height - TongMonView.HeightAt(post.Feet)) > .95f || !Clear(feet, delta, .05f))
+                float height = TongMonView.HeightAt(origin) + altitude;
+                if ((!Form.Ranged && Mathf.Abs(height - TongMonView.HeightAt(post.Feet)) > .95f) || !Clear(origin, delta, .05f))
                     continue;
-                post.Hit(Move, Mathf.RoundToInt(power * (1 + bag.PowerBonus * .01f)), delta.normalized);
-                contacts |= 1 << i;
-                remaining = Duration * (1 - contact);
-                pause = Move == 2 ? .065f : .035f;
+                post.Hit(Move, Damage(power,post), delta.normalized, Form.Name(Move));
+                contacts |= bit;
+                if(!Form.Ranged)
+                {
+                    remaining = Duration * (1 - contact);
+                    pause = Move == 2 ? .065f : .035f;
+                }
             }
         }
 
-        private void TogglePost(Vector2 feet, Vector2 input)
+        private void TogglePost(Vector2 feet, Vector2 input, bool sturdy)
         {
-            if (Portable.Placed && (Portable.Feet - feet).sqrMagnitude < 16)
+            if (!sturdy && Portable.Placed && (Portable.Feet - feet).sqrMagnitude < 16)
             {
                 Portable.Hide();
                 return;
@@ -207,7 +281,7 @@ namespace PhamNhanVanDao.World
                 Vector2 point = feet + delta;
                 if (Mathf.Abs(TongMonView.HeightAt(point) - height) > .32f || !Clear(feet, delta, .36f)) continue;
                 if ((Posts[0].Feet - point).sqrMagnitude < 1.5f || (Posts[1].Feet - point).sqrMagnitude < 1.5f) continue;
-                Portable.Place(point);
+                Portable.Place(point,sturdy ? 5000 : Post.MaxHp);
                 look.Face(delta);
                 armedUntil = Time.time + .5f;
                 return;

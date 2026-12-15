@@ -142,7 +142,7 @@ namespace PhamNhanVanDao.World
                 overview.texture == null || overview.texture.name != MapPictureName)
                 return;
 
-            var item = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
+            var item = new GameObject(name, typeof(RectTransform), typeof(PhamNhanVanDao.UI.CrispLabel), typeof(Outline));
             var rect = (RectTransform)item.transform;
             rect.SetParent(overview.transform, false);
             rect.SetSiblingIndex(fullMapMarker.GetSiblingIndex());
@@ -261,7 +261,7 @@ namespace PhamNhanVanDao.World
                     label.pivot = new Vector2(0.5f, 1f);
                     label.anchoredPosition = new Vector2(0f, -1f);
                     label.sizeDelta = new Vector2(220f, 22f);
-                    var text = label.gameObject.AddComponent<Text>();
+                    var text = label.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                     text.font = font;
                     text.fontSize = 15;
                     text.fontStyle = FontStyle.Bold;
@@ -293,7 +293,7 @@ namespace PhamNhanVanDao.World
                 rect.pivot = new Vector2(0.5f, 0f);
                 rect.anchoredPosition = new Vector2(0f, 10f);
                 rect.sizeDelta = new Vector2(0f, 26f);
-                hint = rect.gameObject.AddComponent<Text>();
+                hint = rect.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                 hint.font = font;
                 hint.fontSize = 17;
                 hint.fontStyle = FontStyle.Bold;

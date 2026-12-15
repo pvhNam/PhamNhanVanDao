@@ -111,6 +111,7 @@ namespace PhamNhanVanDao.UI
             root.SetParent(transform, false);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
             canvas.sortingOrder = 100;                  // trên sổ bái sư (45), bản đồ và hộp thoại
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

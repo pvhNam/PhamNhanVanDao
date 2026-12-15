@@ -26,6 +26,7 @@ namespace PhamNhanVanDao.Player
         public bool Attacking => Combat.Active;
         public Vector2 Facing => Attacking ? Combat.Aim : look.Heading;
         public Vector3 Grip => look.Grip;
+        public Vector3 OtherGrip => look.OtherGrip;
         public float JumpPhase => Jumping ? 1 - jump / JumpDuration : 0;
         public float StrikePhase => Combat.Phase;
         public float Landing => Mathf.Clamp01(landTime / .27f);
@@ -41,7 +42,7 @@ namespace PhamNhanVanDao.Player
         public void Resume() => resumed = Time.frameCount;
         public void Reset()
         {
-            Combat.Cancel();
+            Combat.ResetPractice();
             Altitude = jump = flightTime = landTime = 0;
             Flying = riding = false;
         }
@@ -98,6 +99,7 @@ namespace PhamNhanVanDao.Player
 
         public Vector2 Velocity(Vector2 movement, float speed, float sprint)
         {
+            if (Combat.Casting) return Vector2.zero;
             if (Attacking)
             {
                 float t = StrikePhase;
@@ -106,6 +108,7 @@ namespace PhamNhanVanDao.Player
                 movement *= Mathf.InverseLerp(.59f, 1, t);
             }
             float factor = Flying ? 2.25f + .65f * (sprint - 1) : sprint;
+            if (Time.time < Combat.HasteTime) factor *= 1.18f;
             if (Flying) factor *= 1 + Bag.Stats.Flight * .01f;
             if (!riding && !Jumping) factor *= 1 + Bag.Stats.Run * .01f;
             if (Flying && Bag.charm == 2) factor *= 1.2f;

@@ -47,6 +47,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
             TEXTURE2D(_TongMonFade);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
+                float4 _MainTex_TexelSize;
                 float4 _Area;
                 float _DepthHalf;
             CBUFFER_END
@@ -180,13 +181,19 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                                      step(0.01, here.g) * step(0.01, there.g));
                     uv += shift * keep * (1.0 - fade);
                 }
-                half3 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
+                // Giữ cạnh mái ngói và gạch sân khi phóng gần. Khi thu nhỏ, trả về UV gốc
+                // để các mức mip vẫn lọc lá và vân gạch. Không thay đổi tọa độ đo độ sâu.
+                float2 texel = uv * _MainTex_TexelSize.zw;
+                float2 width = clamp(fwidth(texel), 0.42, 1.0);
+                float2 centered = (frac(texel) - 0.5) / width;
+                float2 artUV = (floor(texel) + 0.5 + clamp(centered, -0.5, 0.5)) * _MainTex_TexelSize.xy;
+                half3 color = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, artUV, -0.45).rgb;
                 color = color * (1.0 + extra) + extra * 0.15;
                 color = lerp(color, half3(0.93, 0.96, 0.97), foam * 0.55);
 
                 if (fade > 0.0)
                 {
-                    half3 behind = SAMPLE_TEXTURE2D(_BehindTex, sampler_MainTex, uv).rgb;
+                    half3 behind = SAMPLE_TEXTURE2D_BIAS(_BehindTex, sampler_MainTex, artUV, -0.45).rgb;
                     color = lerp(color, behind, fade * _TongMonLook.y);
                 }
 

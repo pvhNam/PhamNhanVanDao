@@ -27,8 +27,8 @@ namespace PhamNhanVanDao.World
         [SerializeField] private TongMonBackdrop backdrop;
         [SerializeField] private Camera view;
         [Header("Camera")]
-        [SerializeField, Min(1f)] private float zoom = 8f;
-        [SerializeField] private Vector2 zoomRange = new Vector2(5f, 13f);
+        [SerializeField, Min(1f)] private float zoom = 6f;
+        [SerializeField] private Vector2 zoomRange = new Vector2(4f, 13f);
         [Tooltip("Camera nhìn cao hơn bàn chân chừng này (đơn vị màn hình).")]
         [SerializeField] private float lookAbove = 0.9f;
         [SerializeField, Min(0.01f)] private float follow = 10f;
@@ -41,7 +41,6 @@ namespace PhamNhanVanDao.World
         private Transform sprite;
         private PlayerController player;
         private HeroActionView effects;
-        internal SacredFlights Flights { get; private set; }
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
         private Vector3 spriteScale;
@@ -172,7 +171,6 @@ namespace PhamNhanVanDao.World
 
         private void OnDestroy()
         {
-            Flights?.Dispose();
             effects?.Dispose();
             if (airborneMaterial) Destroy(airborneMaterial);
             if (dressedMaterial) Destroy(dressedMaterial);
@@ -195,7 +193,8 @@ namespace PhamNhanVanDao.World
             // lên xuống bậc thang mượt, không giật theo từng ô lưới
             height = placed ? Mathf.MoveTowards(height, ground, Time.deltaTime * 12f) : ground;
             var action = player.Actions;
-            float lift = action.Altitude;
+            var combat=action.Combat;
+            float lift = action.Altitude+combat.Lift;
             int outfit = action.Bag.robe;
             Material poseMaterial = lift > 0 ? airborneMaterial : outfit == 0 ? groundedMaterial : dressedMaterial;
             if (poseMaterial != groundedMaterial && poseMaterial.GetFloat("_Robe") != outfit)
@@ -207,16 +206,20 @@ namespace PhamNhanVanDao.World
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
             Stand(sprite, onScreen, spriteScale);
-            if (action.Attacking)
+            if (combat.Casting && !combat.Myriad)
+            {
+                // Giữ chân trên nền khi chuyển trọng tâm, kể cả trên bậc thang.
+                float sign = combat.Aim.x < 0 ? -1 : 1;
+                sprite.rotation *= Quaternion.Euler(0,0,-sign*(combat.Pose(0)*1.53f+combat.Pose(9)*.48f));
+                sprite.localScale = Vector3.Scale(sprite.localScale,new Vector3(1+.013f*combat.Pose(2),
+                    1-.015f*combat.Pose(1),1));
+                sprite.position += ToView(combat.Aim*(combat.Pose(0)*.019f),0);
+            }
+            else if (action.Attacking && !combat.Myriad)
             {
                 float t = action.StrikePhase;
                 float wind = Mathf.Sin(Mathf.Clamp01(t / .35f) * Mathf.PI);
-                float lean = action.Combat.Move switch
-                {
-                    0 => 14 * action.Extension - 8 * wind,
-                    1 => 10 * wind - 6 * action.Extension,
-                    _ => 23 * action.Extension - 12 * wind
-                };
+                float lean = WeaponLook.Lean(combat.Form.Style,t,combat.Move);
                 sprite.rotation *= Quaternion.Euler(0, 0, -lean * action.Facing.x);
                 if (action.Combat.Move == 1)
                     sprite.localScale = Vector3.Scale(sprite.localScale, new Vector3(1, 1 - .11f * wind, 1));
@@ -240,10 +243,10 @@ namespace PhamNhanVanDao.World
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
                 image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f), height + lift);
             Shade(feet);
-            Flights ??= new SacredFlights(transform);
-            Flights.Advance(onScreen);
-            if(Flights.Watching>=0) { Flights.Observe(view); placed=false; return; }
+            if(combat.HiddenTime>Time.time) body.color *= new Color(.76f,.75f,1,.43f);
             MoveCamera(Vector3.Lerp(floor, onScreen, .22f));
+            if(combat.Quake>0)
+                view.transform.position+= new Vector3(Mathf.Sin(Time.time*139),Mathf.Cos(Time.time*107),0)*(.105f*combat.Quake);
             placed = true;
         }
 

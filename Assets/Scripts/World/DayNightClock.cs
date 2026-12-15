@@ -189,7 +189,7 @@ namespace PhamNhanVanDao.World
         private static Text AddText(RectTransform parent, string name, Font font, int size, Color color, TextAnchor align)
         {
             RectTransform rect = NewRect(name, parent);
-            var text = rect.gameObject.AddComponent<Text>();
+            var text = rect.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
             text.font = font;
             text.fontSize = size;
             text.color = color;

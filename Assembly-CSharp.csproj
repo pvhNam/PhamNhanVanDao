@@ -72,10 +72,12 @@
     <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
+    <Compile Include="Assets\Scripts\World\SectArts.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Schools.cs" />
     <Compile Include="Assets\Scripts\World\PeakStandard.cs" />
     <Compile Include="Assets\Scripts\World\SectMapDisplay.cs" />
+    <Compile Include="Assets\Scripts\World\WeaponLook.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Quests.cs" />
     <Compile Include="Assets\Scripts\World\SectAmbience.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestBook.cs" />
@@ -88,6 +90,7 @@
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.cs" />
     <Compile Include="Assets\Scripts\Interaction\Interactable.cs" />
+    <Compile Include="Assets\Scripts\World\SectSkillView.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Guide.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestDefinition.cs" />
     <Compile Include="Assets\SkillTrial\TrialCatalog.cs" />
@@ -105,15 +108,18 @@
     <Compile Include="Assets\Scripts\World\BagIcon.cs" />
     <Compile Include="Assets\Scripts\World\Guardians.cs" />
     <Compile Include="Assets\Scripts\Player\AfterImageTrail.cs" />
+    <Compile Include="Assets\Scripts\World\TwinEmber.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.cs" />
     <Compile Include="Assets\Scripts\World\AmbienceSprites.cs" />
     <Compile Include="Assets\Scripts\World\HeroActionView.cs" />
     <Compile Include="Assets\Scripts\World\SectStory.cs" />
+    <Compile Include="Assets\Scripts\World\HeroActionView.Weapons.cs" />
     <Compile Include="Assets\Scripts\World\SectCombat.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Combat.cs" />
     <Compile Include="Assets\SkillTrial\TrialStage.cs" />
     <Compile Include="Assets\Scripts\World\TongMonView.cs" />
     <Compile Include="Assets\SkillTrial\SkillMotion.cs" />
+    <Compile Include="Assets\Scripts\World\SectCombat.Skills.cs" />
     <Compile Include="Assets\Scripts\World\FollowCamera2D.cs" />
     <Compile Include="Assets\Scripts\Interaction\DialogueBox.cs" />
     <Compile Include="Assets\Scripts\World\TreasureStats.cs" />
@@ -129,15 +135,19 @@
     <Compile Include="Assets\SkillTrial\PixelStage.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.cs" />
     <Compile Include="Assets\Scripts\World\TreasureCatalog.cs" />
+    <Compile Include="Assets\Scripts\World\WeaponPreview.cs" />
     <Compile Include="Assets\Scripts\Interaction\Npc.cs" />
+    <Compile Include="Assets\Scripts\World\SectPeaks.Skills.cs" />
     <Compile Include="Assets\Scripts\UI\UiKit.cs" />
     <Compile Include="Assets\Scripts\World\SacredFlights.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestTracker.cs" />
     <Compile Include="Assets\Scripts\World\BannerSway.cs" />
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
+    <Compile Include="Assets\Scripts\World\ArmoryPixels.cs" />
     <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
     <Compile Include="Assets\Scripts\World\GearRadar.cs" />
+    <Compile Include="Assets\Scripts\UI\CrispLabel.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.VanKiem.cs" />
     <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\Interaction\PlayerInteractor.cs" />
@@ -160,6 +170,7 @@
     <None Include="Assets\SkillTrial\Resources\SkillTrial\AirborneHero.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TrainingHall.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\MyriadLight.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\WeaponPixel.shader" />
     <None Include="Assets\StreamingAssets\Celestial-Credits.txt" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Credits.txt" />
   </ItemGroup>

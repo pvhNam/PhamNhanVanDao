@@ -1,0 +1,453 @@
+using System.Collections.Generic;
+using PhamNhanVanDao.Core;
+using PhamNhanVanDao.SkillTrial;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static UnityEngine.Mathf;
+
+namespace PhamNhanVanDao.World
+{
+    // The training posts are the only hostile targets. Casts never load the arena or advance a story duel.
+    internal sealed partial class SectCombat
+    {
+        public readonly TrialSkill[] Slots = new TrialSkill[5];
+        private readonly Dictionary<string,float> readyAt = new();
+        private TrialSkill requested;
+        public TrialSkill Skill { get; private set; }
+        public bool Casting => Skill != null;
+        public bool Myriad => Skill?.id == TrialRelics.Myriad;
+        public bool FreePractice { get; set; } = true;
+        public float Age { get; private set; }
+        public float Release { get; private set; }
+        public float Arrival { get; private set; }
+        public float Length { get; private set; }
+        public float CastPhase => Casting ? Clamp01(Age/Length) : 0;
+        public Vector2 Start { get; private set; }
+        public Vector2 Goal { get; private set; }
+        public int CastSerial { get; private set; }
+        public int Beat { get; private set; }
+        public int Landed { get; private set; }
+        public string Message { get; private set; }
+        public float MessageUntil { get; private set; }
+        public float Quake { get; private set; }
+        public string MarkId { get; private set; }
+        public float MarkTime { get; private set; }
+        public Vector2 MarkPoint { get; private set; }
+        public TrialSkill Field { get; private set; }
+        public float FieldTime { get; private set; }
+        public float Radius { get; private set; }
+        public Vector2 FieldPoint { get; private set; }
+        public float Barrier { get; private set; }
+        public float GuardTime { get; private set; }
+        public float EmpowerTime { get; private set; }
+        public float HiddenTime { get; private set; }
+        public float HasteTime { get; private set; }
+        public float CleanTime { get; private set; }
+        private float fieldTick, lastDash=-10;
+        private int repeated;
+        internal readonly Vector2[] Exits = new Vector2[TrialRelics.Count];
+        internal readonly Post[] Targets = new Post[TrialRelics.Count];
+        internal int Launched { get; private set; }
+        private readonly System.Random launchRandom = new();
+        private const string Pref = "PNVD.Sect.Hotbar.";
+        public bool IsDash => Skill?.mode is "Dash" or "DashMark" or "Retreat" or "Intercept";
+        // Paired direct strikes share the original skill's power. Existing multi-hit
+        // combos, returning relics and the two summoned sword formations keep their own beats.
+        private bool Direct => Skill?.IsWeapon==true && Skill.mode is not ("Combo" or "Boomerang") && Skill.id!="CP15-2";
+        public float PairGap => Direct && Form.Paired ? .13f : 0;
+        public bool HandLaunch => Direct && Form.Ranged;
+        public bool Projectile => HandLaunch || Skill?.mode is "Projectile" or "Boomerang" or "SummonAttack" or "DebuffHit";
+        public bool SelfCast => Skill?.mode is "Restore" or "Heal" or "Cleanse" or "Shield" or "Guard"
+            or "Stealth" or "Enhance" or "Empower" or "SummonShield" or "SummonSwap" or "RecallPet"
+            or "ShieldZone" or "RestoreZone" or "Intercept" or "Dash" or "DashMark" or "Retreat" ||
+            Skill?.id is "CP10-2" or "CP47-2" or "CP49-2" or "CP42-2" or "CP16-1" or "CP40-1" or "CP07-1";
+        public float Lift => Myriad ? 1.72f * SmoothStep(0,1,Age/1.07f) *
+            (1-SmoothStep(0,1,(Age-TrialRelics.Finish)/.68f)) :
+            IsDash ? .37f*Sin(PI*CastPhase) : Skill?.id=="CP15-2" ? .8f*Sin(PI*CastPhase) : 0;
+        public float Frame
+        {
+            get
+            {
+                if (!Casting) return 0;
+                if (Myriad) return Age<1 ? Age*8 : Age<TrialRelics.Finish ? 8 : Lerp(8,15,(Age-TrialRelics.Finish)/.68f);
+                if (Skill.mode=="Combo" && Age>=Release && Age<Release+.44f)
+                    return 8+3*Sin((Age-Release)*PI/.22f);
+                if(Age<Release) return 8*Age/Release;
+                float last = Skill.mode=="Combo" ? Release+.44f : Release;
+                if(Skill.IsWeapon && !Projectile) last+=.082f+PairGap;
+                return Lerp(8,15,InverseLerp(last,Length,Age));
+            }
+        }
+        public float Pose(int axis) => Casting ? SectArts.Motion[Skill.id].Sample(axis,Frame) : 0;
+        public float Cooldown(TrialSkill s) => !FreePractice && readyAt.TryGetValue(s.id,out float at) ? Max(0,at-Time.time) : 0;
+        public float Cost(TrialSkill s) => s.qi*(1-bag.FocusBonus*.01f);
+
+        private void LoadSkills()
+        {
+            string[] defaults={"CP11-1","CP12-1","CP13-1","CP15-2","VK01-1"};
+            for(int i=0;i<Slots.Length;i++)
+                Slots[i]=SectArts.ById.TryGetValue(PlayerPrefs.GetString(Pref+i,""),out var saved) ? saved : SectArts.ById[defaults[i]];
+        }
+
+        public void Bind(int slot, TrialSkill skill)
+        {
+            int old=System.Array.IndexOf(Slots,skill);
+            if(old>=0)
+            {
+                Slots[old]=Slots[slot];
+                PlayerPrefs.SetString(Pref+old,Slots[old].id);
+            }
+            Slots[slot]=skill;
+            PlayerPrefs.SetString(Pref+slot,skill.id);
+            PlayerPrefs.Save();
+        }
+
+        public void Request(TrialSkill skill) => requested = skill;
+
+        public void Say(string text, float time=1.65f)
+        {
+            Message=text;
+            MessageUntil=Time.time+time;
+        }
+
+        private void StopCast()
+        {
+            Skill=requested=null;
+            Age=0;
+            Quake=0;
+        }
+
+        public void ResetPractice()
+        {
+            Cancel();
+            Field=null;
+            MarkId=null;
+            MarkTime=FieldTime=EmpowerTime=HiddenTime=GuardTime=HasteTime=CleanTime=Barrier=0;
+        }
+
+        private int Damage(float power, Post post)
+        {
+            if(EmpowerTime>Time.time) power*=1.12f;
+            if(post.MarkUntil>Time.time) power*=1.18f;
+            return Max(1,RoundToInt(power*(1+bag.PowerBonus*.01f)));
+        }
+
+        private bool TickSkills(Vector2 feet, Vector2 input, float dt, Keyboard keys)
+        {
+            Quake=MoveTowards(Quake,0,dt*4);
+            if(GuardTime<=Time.time) Barrier=0;
+            if(MarkTime<=Time.time) MarkId=null;
+            if(FieldTime<=Time.time) Field=null;
+            if(Field!=null && Time.time>=fieldTick) PulseField(feet);
+
+            if(keys!=null)
+                for(int i=0;i<Slots.Length;i++)
+                    if(keys[(Key)((int)Key.Digit1+i)].wasPressedThisFrame)
+                        requested=Slots[i];
+
+            if (Casting)
+            {
+                if (keys?.escapeKey.wasPressedThisFrame==true){ StopCast(); return true; }
+                float before=Age;
+                Age=Min(Age+dt,Length);
+                if(Myriad) AdvanceMyriad(feet);
+                else
+                {
+                    if(IsDash) Dash(feet,before);
+                    if(before<Arrival && Age>=Arrival) Resolve(feet);
+                    if(PairGap>0 && before<Arrival+PairGap && Age>=Arrival+PairGap)
+                    {
+                        repeated=1;
+                        Resolve(feet);
+                    }
+                    if(Skill.mode=="Combo")
+                        while(repeated<2 && Age>=Arrival+.22f*(repeated+1))
+                        {
+                            repeated++;
+                            Resolve(feet);
+                        }
+                    if(Skill.mode=="Boomerang" && before<Arrival+.28f && Age>=Arrival+.28f)
+                        Resolve(feet);
+                }
+                if(Casting && Age>=Length) Skill=null;
+                return true;
+            }
+            if(requested==null || remaining>0) return false;
+            var next=requested;
+            requested=null;
+            Begin(next, feet, input);
+            return true;
+        }
+
+        private bool InSight(Post post, Vector2 from, float range) =>
+            post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=range*range &&
+            Clear(from,post.Feet-from,.045f);
+
+        private Post FindTarget(Vector2 feet, float range, Vector2 input, int ordinal=-1)
+        {
+            Post best=null;
+            float score=float.PositiveInfinity;
+            int count=0;
+            foreach(var post in Posts)
+            {
+                if(!InSight(post,feet,range)) continue;
+                Vector2 d=post.Feet-feet;
+                if(input.sqrMagnitude>.01f && Vector2.Dot(input.normalized,d.normalized)<.4f) continue;
+                if(ordinal>=0){count++; continue;}
+                float value=d.sqrMagnitude;
+                if(value<score){ score=value; best=post; }
+            }
+            if(ordinal<0 || count==0) return best;
+            ordinal%=count;
+            foreach(var post in Posts)
+                if(InSight(post,feet,range) && ordinal--==0) return post;
+            return null;
+        }
+
+        private void Begin(TrialSkill chosen, Vector2 feet, Vector2 input)
+        {
+            if(Cooldown(chosen)>0){ Say("Đang hồi  ·  "+CeilToInt(Cooldown(chosen))+" giây"); return; }
+            var target=FindTarget(feet,chosen.range,input);
+            if(chosen.id==TrialRelics.Myriad && target==null)
+                target=FindTarget(feet,chosen.range,Vector2.zero);
+            if(chosen.id==TrialRelics.Myriad && target==null)
+            {
+                Say("Cần mục tiêu trong 10 m  ·  Shift + T đặt bia bền");
+                return;
+            }
+            if(!FreePractice)
+            {
+                if(!SaveGame.Player.TrySpendQi(Cost(chosen))){Say("Không đủ linh lực");return;}
+                readyAt[chosen.id]=Time.time+chosen.cd;
+            }
+            Skill=chosen;
+            CastSerial++;
+            Aim=target!=null ? (target.Feet-feet).normalized :
+                input.sqrMagnitude>.01f ? input.normalized : look.Heading;
+            if(Aim.sqrMagnitude<.5f) Aim=Vector2.right;
+            look.Face(Aim);
+            queued=false;
+            nextUntil=0;
+            Start=feet;
+            Goal=SelfCast ? feet : target!=null ? target.Feet : FreePoint(feet,Aim,chosen.range);
+            if(chosen.mode=="Recall" && MarkId!=null) Goal=MarkPoint;
+            if((chosen.mode=="Detonate" || chosen.mode=="Enlarge") && Field!=null) Goal=FieldPoint;
+            if(IsDash)
+            {
+                Goal=FreePoint(feet,Skill.mode=="Retreat"?-Aim:Aim,chosen.range);
+                if(chosen.id=="CP15-1") Mark(feet,4);
+            }
+            Age=0;
+            Beat=Landed=Launched=repeated=0;
+            Release=chosen.id switch
+            {
+                "CP15-2"=>1.14f, "CP13-1"=>.21f, "CP14-1"=>.46f, "CP11-2"=>.37f,
+                "CP06-2"=>.19f, "CP39-1"=>.18f, TrialRelics.Myriad=>1.47f,
+                _=>IsDash ? .16f:Clamp(SectArts.Clips[chosen.id].duration*.22f,.21f,.53f)
+            };
+            if(!Myriad && chosen.IsWeapon) Release*=Form.Speed;
+            Arrival=Release+(Projectile ? Clamp((Goal-Start).magnitude/14f,.14f,.65f) : 0);
+            Length=Myriad ? TrialRelics.LandedAt : Arrival + PairGap + (chosen.mode=="Combo" ? .77f :
+                chosen.mode=="Boomerang" ? .59f : IsDash ? .24f : Clamp(SectArts.Clips[chosen.id].duration*.42f,.37f,.88f));
+            armedUntil=Time.time+Length+4;
+            Say(chosen.name,Min(Length+1,2.5f));
+        }
+
+        private Vector2 FreePoint(Vector2 from,Vector2 dir,float distance)
+        {
+            int count=Physics2D.CircleCast(from,.27f,dir,solid,hits,distance);
+            for(int i=0;i<count;i++)
+                if(!hits[i].transform.IsChildOf(view.transform)) distance=Min(distance,Max(0,hits[i].distance-.04f));
+            return from+dir*distance;
+        }
+
+        // Moving over a floor never skips a wall or calls TeleportTo (which resets the cast).
+        private void Dash(Vector2 feet,float previous)
+        {
+            if(previous>=Arrival+.12f) return;
+            var next=Vector2.Lerp(Start,Goal,SmoothStep(0,1,Age/(Arrival+.12f)));
+            MoveHero(feet,next);
+        }
+
+        private void MoveHero(Vector2 from, Vector2 to)
+        {
+            var delta=to-from;
+            if(delta.sqrMagnitude<.00001f) return;
+            Vector2 next=FreePoint(from,delta.normalized,delta.magnitude);
+            var rigid=view.GetComponent<Rigidbody2D>();
+            rigid.position=next;
+            view.transform.position=new Vector3(next.x,next.y,view.transform.position.z);
+        }
+
+        private void Mark(Vector2 at,float seconds)
+        {
+            MarkPoint=at; MarkId=Skill.id; MarkTime=Time.time+seconds;
+        }
+
+        private void Ward(float value,float until)
+        {
+            GuardTime=Max(GuardTime,until);
+            Barrier=Max(Barrier,value);
+        }
+
+        private void Restore(float amount,bool health)
+        {
+            var p=SaveGame.Player;
+            if(!FreePractice)
+            {
+                if(health) p.hp=Min(PlayerState.MaxHp,p.hp+amount);
+                else p.qi=Min(PlayerState.MaxQi,p.qi+amount);
+            }
+            Say((FreePractice?"Thử hồi ":"Hồi ")+amount+(health?" khí huyết":" linh lực"));
+        }
+
+        private void Resolve(Vector2 feet)
+        {
+            var s=Skill;
+            Beat++;
+            float until=Time.time+Max(1,s.duration);
+            switch(s.mode)
+            {
+                case "Dash": case "DashMark": case "Retreat": case "Intercept":
+                    lastDash=Time.time;
+                    if(s.mode=="Intercept") Ward(10,until);
+                    if(s.mode=="Retreat") HasteTime=until;
+                    break;
+                case "Shadow": case "Mark":
+                    Mark(Goal,s.duration);
+                    foreach(var p in Posts) if(InSight(p,feet,s.range)) p.MarkUntil=until;
+                    break;
+                case "Recall":
+                    if(MarkId==null || Vector2.Distance(feet,MarkPoint)>s.range) Say("Hãy đặt mốc gần trước khi hồi vị");
+                    else
+                    {
+                        MoveHero(feet,MarkPoint);
+                        MarkId=null; MarkTime=0;
+                        if(s.id=="CP40-2") Mark(feet,3);
+                    }
+                    break;
+                case "Heal": Restore(Max(8,s.health),true); break;
+                case "Restore": Restore(s.power>0?s.power:s.id=="CP09-1"?14:10,false);break;
+                case "Cleanse": CleanTime=until;Say("Tịnh hóa  ·  hộ mạch "+s.duration+" giây");break;
+                case "Shield": case "Guard": case "SummonShield":
+                    Ward(Max(8,s.health),until); break;
+                case "Empower": case "Enhance": case "SummonSwap": EmpowerTime=until;break;
+                case "Stealth": HiddenTime=until; break;
+                case "RecallPet": HasteTime=until; Ward(8,until);break;
+                case "HealZone": case "DamageZone": case "ShieldZone": case "GuardZone":
+                case "SlowZone": case "RestoreZone": case "Field":
+                    Field=s; FieldPoint=Goal; FieldTime=until; Radius=s.radius; PulseField(feet); break;
+                case "Enlarge":
+                    if(Field!=null){ Radius+=.75f; FieldTime+=2; PulseField(feet); }
+                    else Say("Cần đặt trận trước khi mở rộng");
+                    break;
+                case "Detonate":
+                    if(Field!=null)
+                    {
+                        StrikeArea(s,FieldPoint,Max(s.radius,Radius),s.power,feet);
+                        Field=null;FieldTime=0;
+                    }
+                    else Say("Cần đặt trận hoặc pháp khí trước");
+                    break;
+                case "Scout": case "Taunt": case "Tame": case "Purge": case "Debuff":
+                    foreach(var post in Posts)
+                    {
+                        if(!InSight(post,feet,s.range)) continue;
+                        if(s.mode is "Tame" or "Taunt") post.WeakenUntil=until;
+                        else post.MarkUntil=until;
+                    }
+                    break;
+                case "Area": case "SummonBurst":
+                    StrikeArea(s,Goal,SelfCast?s.range:s.radius,s.power,feet);
+                    if(s.health>0) Ward(s.health,until);
+                    break;
+                default:
+                    foreach(var post in Posts)
+                    {
+                        if(!InSight(post,feet,s.range+.1f)) continue;
+                        Vector2 delta=post.Feet-feet;
+                        if(s.mode is "Cone" or "Combo" or "FocusCone" or "Counter" or "Assassin")
+                        {
+                            if(Vector2.Dot(delta.normalized,Aim)<.45f) continue;
+                        }
+                        else if(Vector2.Distance(post.Feet,Goal)>.68f) continue;
+                        float power=s.power;
+                        if(s.mode=="Counter" && (Time.time<GuardTime || Time.time-lastDash<=2)) power=s.bonusPower;
+                        if(s.mode=="Assassin" && Time.time<HiddenTime) power=s.bonusPower;
+                        if(s.mode=="MarkBurst" && Time.time<post.MarkUntil) { power*=1.5f;post.MarkUntil=0; }
+                        if(s.id=="CP28-2") power=65;
+                        if(s.id=="CP12-2") post.SlowUntil=until;
+                        if(s.mode=="DebuffHit") post.WeakenUntil=until;
+                        StrikePost(post,s,power,feet);
+                    }
+                    break;
+            }
+        }
+
+        private void StrikeArea(TrialSkill s,Vector2 center,float radius,float power,Vector2 feet)
+        {
+            foreach(var p in Posts)
+                if(InSight(p,center,radius)) StrikePost(p,s,power,feet);
+        }
+
+        private void StrikePost(Post post,TrialSkill s,float power,Vector2 feet)
+        {
+            Vector2 dir=(post.Feet-feet).normalized;
+            int amount=power>0?Damage(power,post):0;
+            if(PairGap>0 && s==Skill) amount=(amount+(repeated==0?1:0))/2;
+            post.Hit(Clamp(repeated,0,2),amount,dir,s.name,s.id);
+            if(amount>0) Landed++;
+            if(power>=160) Quake=.45f;
+        }
+
+        private void PulseField(Vector2 feet)
+        {
+            fieldTick=Time.time+1;
+            bool inside=Vector2.Distance(FieldPoint,feet)<=Radius;
+            switch(Field.mode)
+            {
+                case "DamageZone": StrikeArea(Field,FieldPoint,Radius,Field.power,feet); break;
+                case "HealZone": if(inside) Restore(Field.health,true); break;
+                case "ShieldZone": case "GuardZone": if(inside) Ward(Max(7,Field.health),FieldTime);break;
+                case "RestoreZone": if(inside) Restore(6,false);break;
+                case "SlowZone":
+                    foreach(var p in Posts)
+                        if(InSight(p,FieldPoint,Radius)) {
+                            if(p.SlowUntil<=Time.time && Field.power>0) StrikePost(p,Field,Field.power,feet);
+                            p.SlowUntil=FieldTime;
+                        }
+                    break;
+            }
+        }
+
+        private void AdvanceMyriad(Vector2 feet)
+        {
+            if(Landed==TrialRelics.Count) return;
+            var best=FindTarget(feet,Skill.range,Vector2.zero);
+            if(best==null){ Say("Hết mục tiêu  ·  "+Landed+" kiếm trúng"); StopCast(); armedUntil=Time.time+.45f; return; }
+            while(Launched<TrialRelics.Count && Age>=TrialRelics.Launch(Launched))
+            {
+                int i=Launched++;
+                Targets[i]=FindTarget(feet,Skill.range,Vector2.zero,i)??best;
+                float a=(float)launchRandom.NextDouble()*2*PI;
+                Exits[i]=new Vector2(Cos(a),Sin(a))*(1.72f*Sqrt((float)launchRandom.NextDouble()));
+            }
+            for(int i=Landed;i<Launched;i++)
+            {
+                if(!Targets[i].Placed || Targets[i].Hp<=0) Targets[i]=best;
+                if(Age<TrialRelics.Arrival(i)) continue;
+                var target=Targets[i];
+                bool final=i==TrialRelics.Last;
+                int amount=Damage(Skill.power*TrialRelics.PowerShare(i),target);
+                target.Hit(final?2:i%2,amount,(target.Feet-feet).normalized,Skill.name,Skill.id);
+                Landed++; Beat++;
+                if(final) Quake=1;
+                if(target.Hp<=0 && !final)
+                {
+                    best=FindTarget(feet,Skill.range,Vector2.zero);
+                    if(best==null){ Say("Hết mục tiêu  ·  "+Landed+" kiếm trúng"); StopCast();armedUntil=Time.time+.45f;return; }
+                }
+            }
+        }
+    }
+}

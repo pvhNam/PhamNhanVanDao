@@ -5,19 +5,18 @@ using UnityEngine;
 namespace PhamNhanVanDao.World
 {
     // All props are reused. World coordinates here are already projected by TongMonView.
-    internal sealed class HeroActionView : System.IDisposable
+    internal sealed partial class HeroActionView : System.IDisposable
     {
         private readonly Transform parent;
         private readonly HeroActions state;
-        private readonly Transform board, blade;
+        private readonly Transform board;
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
         private readonly SpriteRenderer[] edge = new SpriteRenderer[12];
         private readonly SectCombatView practice;
         private readonly Mesh[] models = new Mesh[HeroBag.Models.Length];
         private readonly Material[] surfaces = new Material[HeroBag.Models.Length];
         private int equipped = -1, heldItem = -1;
-        private Mesh itemMesh;
-        private Material itemSkin;
+        private WeaponLook weapon;
         private Color energy;
 
         public HeroActionView(Transform owner, HeroActions actions)
@@ -25,7 +24,6 @@ namespace PhamNhanVanDao.World
             parent = owner;
             state = actions;
             board = Sword("Ngự kiếm");
-            blade = Sword("Kiếm xuất thủ");
             wake = Light("Vệt gió");
             shine = Light("Kiếm khí");
             flare = Light("Ánh kiếm");
@@ -34,6 +32,8 @@ namespace PhamNhanVanDao.World
             pulse.sprite = AmbienceSprites.Ripple;
             for (int i = 0; i < edge.Length; i++) edge[i] = Light("Vệt mũi kiếm");
             practice = new SectCombatView(owner, actions.Combat.Posts);
+            arts = new SectSkillView(owner, actions.Combat);
+            SetupHands();
         }
 
         private Transform Sword(string title)
@@ -58,8 +58,7 @@ namespace PhamNhanVanDao.World
         {
             if (index == equipped && heldItem == state.Bag.weapon) return;
             heldItem = state.Bag.weapon;
-            if (itemMesh) Object.Destroy(itemMesh);
-            if (itemSkin) Object.Destroy(itemSkin);
+            weapon=WeaponLook.Get(heldItem>0?heldItem:-index);
             equipped = index;
             energy = index switch
             {
@@ -77,19 +76,8 @@ namespace PhamNhanVanDao.World
                 mat.SetVector("_Glow", new Vector4(energy.r, energy.g, energy.b, .58f));
                 surfaces[index] = mat;
             }
-            foreach (Transform t in new[] {board, blade})
-            {
-                t.GetComponent<MeshFilter>().sharedMesh = models[index];
-                t.GetComponent<MeshRenderer>().sharedMaterial = surfaces[index];
-            }
-            if (heldItem > 0)
-            {
-                var item = TreasureCatalog.Weapons[heldItem-1];
-                itemMesh = TrialRelics.ItemMesh(item);
-                itemSkin = TrialRelics.ItemMaterial(item);
-                blade.GetComponent<MeshFilter>().sharedMesh = itemMesh;
-                blade.GetComponent<MeshRenderer>().sharedMaterial = itemSkin;
-            }
+            board.GetComponent<MeshFilter>().sharedMesh = models[index];
+            board.GetComponent<MeshRenderer>().sharedMaterial = surfaces[index];
         }
 
         private static void Beam(SpriteRenderer s, Vector3 p, Quaternion rotation, float w, float h, Color c, float alpha)
@@ -104,11 +92,18 @@ namespace PhamNhanVanDao.World
         public void Draw(Vector3 feet, Vector3 floor, float speed)
         {
             practice.Draw();
-            bool fly = state.Riding, armed = state.Combat.Armed;
+            arts.Draw(feet);
+            HideHands();
+            bool fly = state.Riding;
+            bool armed = !state.Combat.Myriad && (!fly || state.Combat.Armed);
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
-            if (blade.gameObject.activeSelf != armed) blade.gameObject.SetActive(armed);
+            flare.sprite=AmbienceSprites.SoftDot;
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
-            foreach (var part in edge) part.enabled = false;
+            foreach (var part in edge)
+            {
+                if (part.enabled && part.sprite!=AmbienceSprites.SoftDot) part.sprite=AmbienceSprites.SoftDot;
+                part.enabled=false;
+            }
             if (state.Landing > 0)
             {
                 float span = Mathf.Lerp(2.2f,.42f,state.Landing);
@@ -130,7 +125,13 @@ namespace PhamNhanVanDao.World
                 Beam(wake, p - along * (.33f + wind * .7f) + Vector3.back * .09f, angle,
                     .39f, length * (1.1f + wind), energy, .62f);
             }
-            if (armed) DrawStrike(feet);
+            if (armed)
+            {
+                if (state.Combat.Casting || weapon.Form.Style!=HandStyle.Sword) DrawEquipped(feet);
+                else DrawStrike(feet);
+                if(state.Combat.Active && !state.Combat.Casting && !weapon.Form.Ranged &&
+                    weapon.Form.Style!=HandStyle.Lash) DrawContact();
+            }
         }
 
         private void DrawStrike(Vector3 feet)
@@ -141,9 +142,7 @@ namespace PhamNhanVanDao.World
             Vector3 tip = BladeTip(feet, t, out Vector3 hand);
             Vector3 shaft = tip - hand;
             Quaternion rotation = Quaternion.Euler(0, 0, 90 + Mathf.Atan2(shaft.y, shaft.x) * Mathf.Rad2Deg);
-            // Gốc model ở mũi, tay cầm ở 85% chiều dài. Giữ chuôi tại bàn tay trong cả cung quét.
-            blade.SetPositionAndRotation(tip, rotation);
-            blade.localScale = new Vector3(heldItem > 0 ? 1 : .95f, 1, 1) * (shaft.magnitude / .85f);
+            Hold(0,hand,shaft,Vector2.one);
             if (!strike.Active) return;
             tip += Vector3.back * .13f;
             Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * state.Extension);
@@ -176,14 +175,16 @@ namespace PhamNhanVanDao.World
             float lift = strike.Move == 1 ? Mathf.Lerp(-.44f, .44f, Mathf.InverseLerp(.20f, .60f, t)) : 0;
             float blend = Mathf.SmoothStep(0, 1, Mathf.Min(t / .18f, (1 - t) / .28f));
             float side = Mathf.Abs(aim.x) > .4f ? Mathf.Sign(aim.x) : -Mathf.Sign(aim.y);
-            Vector3 guard = new Vector3(.93f * side, .58f + .72f * aim.y, 0);
+            var stance=SwordPose;
+            Vector3 guard = Polar(90 - Mathf.Sign(state.Grip.x-state.OtherGrip.x)*(90-weapon.Rest));
             hand = state.Grip;
-            float length = 1.43f * (1 + state.Bag.ReachBonus * .01f);
+            float length = weapon.Height*(1-weapon.Palm/256f);
             Vector3 cut = along * length + Vector3.up * (.68f + feet.y - hand.y + lift);
-            float angle = Mathf.LerpAngle(Mathf.Atan2(guard.y, guard.x) * Mathf.Rad2Deg,
-                Mathf.Atan2(cut.y, cut.x) * Mathf.Rad2Deg, blend) * Mathf.Deg2Rad;
+            float style=(stance.draw*Window(t,.17f,.17f)+stance.finish*Window(t,.70f,.26f))*side;
+            float angle = (Mathf.LerpAngle(Mathf.Atan2(guard.y, guard.x) * Mathf.Rad2Deg,
+                Mathf.Atan2(cut.y, cut.x) * Mathf.Rad2Deg, blend)+style) * Mathf.Deg2Rad;
             Vector3 shaft = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) *
-                Mathf.Lerp(length, cut.magnitude, blend);
+                length;
             // Khi chĩa xuống nam, đưa lưỡi ra trước nền dốc để mũi không bị mặt đất che mất.
             hand.z = feet.z - .65f + 1.74f * Mathf.Min(0, shaft.y);
             return hand + shaft;
@@ -192,8 +193,8 @@ namespace PhamNhanVanDao.World
         public void Dispose()
         {
             practice.Dispose();
-            if (itemMesh) Object.Destroy(itemMesh);
-            if (itemSkin) Object.Destroy(itemSkin);
+            arts.Dispose();
+            DisposeHands();
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);
             foreach (var mat in surfaces) if (mat) Object.Destroy(mat);
         }
