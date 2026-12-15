@@ -15,6 +15,9 @@ Mở `Assets/Scenes/ThanhHuyenTong.unity` trong Unity, bấm **Play** và chọn
 | K | Đâm về hướng đang nhìn. Trong sân luyện, đâm về mục tiêu hoặc điểm đã chọn |
 | Chuột trái | Đâm về vị trí con trỏ trên bản đồ tông môn. Trong sân luyện, chọn điểm ngắm |
 | Tab | Mở hoặc đóng túi trữ vật ở tông môn. Có thể bấm Esc để đóng |
+| B | Quan sát Bạch Long từ tông môn. Bấm lại để về nhân vật |
+| C, con lăn chuột | Chuyển giữa toàn cảnh và cận cảnh, chỉnh độ phóng đại khi quan sát linh thú |
+| ←, → | Đổi trang trong túi hoặc chuyển linh thú đang quan sát |
 | Q, E, Space | Đổi chiêu và thi triển trong sân luyện |
 | R | Thử lại trận đấu |
 | Esc | Đóng sổ hoặc rời sân, quay lại tông môn |
@@ -22,20 +25,26 @@ Mở `Assets/Scenes/ThanhHuyenTong.unity` trong Unity, bấm **Play** và chọn
 ## Thử thao tác và kho đồ
 
 1. Ở sân trước cổng, thử **Space**, sau đó **F** và di chuyển bằng **WASD**. Bóng dưới chân đánh dấu vị trí trên mặt đất. Nhân vật vẫn chịu va chạm với công trình và biên bản đồ. Bấm **F** lần nữa để hạ xuống.
-2. Bấm **Tab**, vào **Linh kiếm**, chọn **Băng Tâm** rồi **Trang bị**. Đóng túi và thử **K** hoặc bấm chuột trái. Bạn có thể đổi về **Kim Vân** bất cứ lúc nào. Nhân vật có thể đâm cả trên không.
-3. Trong **Vật phẩm** có sẵn ba viên **Khinh Thân Đan**. Chọn **Dùng một viên** để tăng tốc 25% trong 60 giây điều khiển tự do. Khi hiệu lực còn, bạn chưa thể dùng thêm. Hiệu lực kết thúc khi rời cảnh. Lựa chọn kiếm, trang phục, ngọc bội và số đan còn lại được lưu trên máy. Dấu tích nhiệm vụ và bút ký tu luyện xuất hiện theo tiến độ.
+2. Bấm **Tab**, vào **Vũ khí**, chọn **Băng Tâm** rồi **Trang bị**. Đóng túi và thử **K** hoặc bấm chuột trái. Bạn có thể đổi về **Kim Vân** bất cứ lúc nào. Nhân vật có thể đâm cả trên không.
+3. Trong **Vật phẩm** có sẵn ba viên **Khinh Thân Đan**. Chọn **Dùng một viên** để tăng tốc 25% trong 60 giây điều khiển tự do. Khi hiệu lực còn, bạn chưa thể dùng thêm. Hiệu lực kết thúc khi rời cảnh. Lựa chọn vũ khí, pháp bảo, trang phục, ngọc bội và số đan còn lại được lưu trên máy. Dấu tích nhiệm vụ và bút ký tu luyện xuất hiện theo tiến độ.
 4. Trong **Sân thử chiêu thức**, tiến gần mục tiêu rồi bấm **K** để thử đòn cơ bản. Đứng quá xa sẽ trượt. Phím **Space** vẫn thi triển chiêu đã chọn và **F** vẫn cho đối thủ tấn công. Các NPC trong tông môn không mất máu.
 
 ## Đồ dùng ban đầu
 
 | Mục | Cách sử dụng |
 | --- | --- |
-| Linh kiếm | Chọn Kim Vân, Băng Tâm, Tử Tinh hoặc Hắc Long. Kiếm trang bị xuất hiện khi ngự kiếm, đâm trong tông môn và dùng K trong sân luyện. Mỗi chiêu đặc biệt vẫn dùng mẫu riêng. |
+| Vũ khí | Có 4 linh kiếm ban đầu và 36 binh khí mới. Chọn món rồi bấm **Trang bị**. Có thể đổi sang trang khác bằng các mũi tên. |
+| Pháp bảo | Có 29 món, gồm cả 5 trận bàn. Mỗi lần đeo một món. Các ô phía dưới hình nhân vật hiển thị trang bị đang dùng. Biểu đồ bên phải tính cả món đang xem thử. |
+| Linh thú | Chọn Bạch Kỳ Lân, Bạch Long hoặc Phượng Hoàng rồi bấm **Quan sát linh thú**. Chúng tự di chuyển trong tông môn. Người chơi không thể bắt, thuần phục, cưỡi hay triệu hồi chúng. |
 | Trang phục | Chọn Thanh Vân, Hồng Liên, Trúc Ảnh, Tử Hà hoặc Bạch Tuyết rồi bấm **Mặc trang phục**. Đây là năm phối màu của đạo bào trên bản đồ tông môn, không thay đổi chỉ số. |
 | Vật phẩm | Chọn một ngọc bội rồi bấm **Đeo ngọc bội**. Đeo bội khác để đổi hoặc chọn lại món đang đeo để tháo. Phù Quy Sơn đưa bạn về cổng Tạp Dịch và có thể dùng nhiều lần. |
 | Kỷ vật | Lưu dấu vết nhiệm vụ, lệnh bài sau khi bái sư và bút ký các chiêu đã luyện. |
 
 **Bội Vân Bộ** nâng độ cao nhảy từ 1,5 lên 2,05 đơn vị. **Bội Phi Phong** tăng 20% tốc độ bay. **Bội Xích Ảnh** tăng 15% tốc độ đi và chạy. Hiệu ứng tốc độ có thể kết hợp với Khinh Thân Đan.
+
+## Ngắm linh thú ở Thanh Huyền Tông
+
+Bấm **B** khi đang tự do di chuyển để xem Bạch Long bay qua Nội Môn. Nhấn **C** để xem đầu rồng, nhấn **C** tiếp để máy quay bám vào mắt vàng. Nhấn lần thứ ba để nhìn toàn thân. Lăn chuột để phóng to hoặc thu nhỏ ở từng góc. Phím **←** và **→** chuyển sang Kỳ Lân hoặc Phượng Hoàng. Chọn **Về túi** để đọc lai lịch, hoặc **Esc** để tiếp tục chơi ở vị trí cũ.
 
 ## Hành trình
 

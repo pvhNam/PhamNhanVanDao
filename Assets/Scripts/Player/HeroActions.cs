@@ -110,6 +110,8 @@ namespace PhamNhanVanDao.Player
                 movement *= Mathf.InverseLerp(.59f, 1, t);
             }
             float factor = Flying ? 2.25f + .65f * (sprint - 1) : sprint;
+            if (Flying) factor *= 1 + Bag.Stats.Flight * .01f;
+            if (!riding && !Jumping) factor *= 1 + Bag.Stats.Run * .01f;
             if (Flying && Bag.charm == 2) factor *= 1.2f;
             if (!riding && !Jumping && Bag.charm == 3) factor *= 1.15f;
             return movement * (speed * factor * (Bag.Boost > 0 ? 1.25f : 1));
@@ -122,6 +124,12 @@ namespace PhamNhanVanDao.Player
         private const string Key = "PNVD.ThanhHuyenTong.Bag.v1";
         public int pills = 3;
         public int sword, robe, charm;
+        public int weapon, relic;
+        public TreasureStats Stats => TreasureStats.Sum(weapon,relic);
+        public int PowerBonus => Stats.Power;
+        public int GuardBonus => Stats.Guard;
+        public int FocusBonus => Stats.Focus;
+        public int ReachBonus => Stats.Reach;
         public static readonly string[] Models = { "KimVan", "BangTam", "TuTinh", "HacLong" };
         public float Boost { get; private set; }
 
@@ -130,13 +138,17 @@ namespace PhamNhanVanDao.Player
             var bag = new HeroBag();
             if (PlayerPrefs.HasKey(Key)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key), bag);
             bag.pills = Mathf.Max(0, bag.pills);
+            if ((uint)bag.weapon > TreasureCatalog.Weapons.Length) bag.weapon = 0;
+            if ((uint)bag.relic > TreasureCatalog.Relics.Length) bag.relic = 0;
             bag.sword = Mathf.Clamp(bag.sword, 0, Models.Length - 1);
             bag.robe = Mathf.Clamp(bag.robe, 0, 4);
             bag.charm = Mathf.Clamp(bag.charm, 0, 3);
             return bag;
         }
 
-        public void EquipSword(int index) { sword = index; Save(); }
+        public void EquipSword(int index) { sword = index; weapon = 0; Save(); }
+        public void EquipWeapon(int id) { weapon = id; Save(); }
+        public void ToggleRelic(int id) { relic = id == relic ? 0 : id; Save(); }
         public void Wear(int index) { robe = index; Save(); }
         public void ChangeCharm(int index) { charm = charm == index ? 0 : index; Save(); }
 

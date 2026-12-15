@@ -41,6 +41,7 @@ namespace PhamNhanVanDao.World
         private Transform sprite;
         private PlayerController player;
         private HeroActionView effects;
+        internal SacredFlights Flights { get; private set; }
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
         private Vector3 spriteScale;
@@ -171,6 +172,7 @@ namespace PhamNhanVanDao.World
 
         private void OnDestroy()
         {
+            Flights?.Dispose();
             effects?.Dispose();
             if (airborneMaterial) Destroy(airborneMaterial);
             if (dressedMaterial) Destroy(dressedMaterial);
@@ -224,6 +226,9 @@ namespace PhamNhanVanDao.World
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
                 image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f));
             Shade(feet);
+            Flights ??= new SacredFlights(transform);
+            Flights.Advance(onScreen);
+            if(Flights.Watching>=0) { Flights.Observe(view); placed=false; return; }
             MoveCamera(Vector3.Lerp(floor, onScreen, .22f));
             placed = true;
         }
@@ -247,7 +252,7 @@ namespace PhamNhanVanDao.World
         private void MoveCamera(Vector3 hero)
         {
             // một nấc con lăn: ±120 (Windows) hoặc ±1 (đã chuẩn hoá); phím giữ thì phóng liên tục
-            float scroll = scrollAction.ReadValue<float>();
+            float scroll = player.enabled ? scrollAction.ReadValue<float>() : 0;
             if (Mathf.Abs(scroll) > 10f)
                 scroll /= 120f;
             float keys = keyZoomAction.ReadValue<float>();

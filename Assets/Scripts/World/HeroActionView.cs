@@ -13,7 +13,9 @@ namespace PhamNhanVanDao.World
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
         private readonly Mesh[] models = new Mesh[HeroBag.Models.Length];
         private readonly Material[] surfaces = new Material[HeroBag.Models.Length];
-        private int equipped = -1;
+        private int equipped = -1, heldItem = -1;
+        private Mesh itemMesh;
+        private Material itemSkin;
         private Color energy;
 
         public HeroActionView(Transform owner, HeroActions actions)
@@ -50,7 +52,10 @@ namespace PhamNhanVanDao.World
 
         private void Equip(int index)
         {
-            if (index == equipped) return;
+            if (index == equipped && heldItem == state.Bag.weapon) return;
+            heldItem = state.Bag.weapon;
+            if (itemMesh) Object.Destroy(itemMesh);
+            if (itemSkin) Object.Destroy(itemSkin);
             equipped = index;
             energy = index switch
             {
@@ -72,6 +77,14 @@ namespace PhamNhanVanDao.World
             {
                 t.GetComponent<MeshFilter>().sharedMesh = models[index];
                 t.GetComponent<MeshRenderer>().sharedMaterial = surfaces[index];
+            }
+            if (heldItem > 0)
+            {
+                var item = TreasureCatalog.Weapons[heldItem-1];
+                itemMesh = TrialRelics.ItemMesh(item);
+                itemSkin = TrialRelics.ItemMaterial(item);
+                blade.GetComponent<MeshFilter>().sharedMesh = itemMesh;
+                blade.GetComponent<MeshRenderer>().sharedMaterial = itemSkin;
             }
         }
 
@@ -114,19 +127,22 @@ namespace PhamNhanVanDao.World
             if (!attack) return;
             float extend = state.Extension;
             float size = Mathf.Clamp01(Mathf.Min(state.StrikePhase * 8, (1-state.StrikePhase) * 7));
-            float reach = (1.26f + .26f * extend) * size;
+            float reach = (1.26f + .26f * extend) * size * (1 + state.Bag.ReachBonus * .01f);
+            Color aura = heldItem > 0 ? TreasureCatalog.Weapons[heldItem-1].Tint : energy;
             Vector3 hand = feet + new Vector3(0,.33f,dir.y > .55f ? -.08f : -.36f) + along * (.12f + .23f * extend);
             Vector3 tip = hand + along * (.85f * reach);
-            blade.SetPositionAndRotation(tip, angle * Quaternion.Euler(0, (1-extend)*41, 0));
-            blade.localScale = new Vector3(1.65f,1,1) * reach;
+            blade.SetPositionAndRotation(tip, heldItem > 0 ? angle : angle * Quaternion.Euler(0, (1-extend)*41, 0));
+            blade.localScale = new Vector3(heldItem > 0 ? 1 : 1.65f,1,1) * reach;
             tip += Vector3.back * .12f;
-            Beam(shine, tip - along * .43f, angle, .3f, reach * 1.5f, energy, .62f * extend);
+            Beam(shine, tip - along * .43f, angle, .3f, reach * 1.5f, aura, .62f * extend);
             Beam(flare, tip, angle, .11f, 1.28f, Color.white, extend);
             Beam(glint, tip, angle, .48f, .085f, Color.white, extend);
         }
 
         public void Dispose()
         {
+            if (itemMesh) Object.Destroy(itemMesh);
+            if (itemSkin) Object.Destroy(itemSkin);
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);
             foreach (var mat in surfaces) if (mat) Object.Destroy(mat);
         }

@@ -29,6 +29,7 @@ namespace PhamNhanVanDao.SkillTrial
         public const float PixelsPerMetre = 77f;
 
         private readonly Dictionary<string, float> readyAt = new();
+        private float costFactor = 1f, damageTakenFactor = 1f;
         public float Qi { get; private set; }
         public float Health { get; private set; }
         public float TargetHealth { get; private set; }
@@ -50,6 +51,16 @@ namespace PhamNhanVanDao.SkillTrial
         public float TargetPowerUntil { get; set; }
         public float LastDash { get; set; }
         public float Absorbed { get; private set; }
+
+        // Read the saved equipment once per arena visit. Retrying a fight must
+        // neither clear the bonuses nor apply them to the catalog a second time.
+        public void SetBonuses(int focus, int guard)
+        {
+            costFactor = 1f - focus / 100f;
+            damageTakenFactor = 1f - guard / 100f;
+        }
+
+        public float Cost(TrialSkill skill, bool free) => free ? 0f : skill.qi * costFactor;
 
         public void Reset()
         {
@@ -76,14 +87,15 @@ namespace PhamNhanVanDao.SkillTrial
                 reason = "Chiêu đang hồi.";
                 return false;
             }
-            if (!free && Qi < skill.qi)
+            float cost = Cost(skill, free);
+            if (!free && Qi < cost)
             {
                 reason = "Thiếu linh lực. Bấm R để làm mới sân thử.";
                 return false;
             }
             if (!free)
             {
-                Qi -= skill.qi;
+                Qi -= cost;
                 readyAt[skill.id] = now + skill.cd;
             }
             reason = string.Empty;
@@ -136,6 +148,7 @@ namespace PhamNhanVanDao.SkillTrial
                 CounterUntil = now + 1.5f;
                 return 0;
             }
+            amount *= damageTakenFactor;
             if (now < GuardUntil)
                 amount *= 0.70f;
             if (now < ShieldUntil)
