@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b1b58c3e1f446cb89324a82ebb129a1, type: 3}
+  m_Name: Q03_HenOSanLuyenVo
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Quests.QuestDefinition
+  id: hen_o_san_luyen_vo
+  title: "L\u1EDDi h\u1EB9n \u1EDF s\u00E2n luy\u1EC7n v\u00F5"
+  summary: "S\u01B0 Huynh Ngo\u1EA1i M\u00F4n h\u1EB9n: khi n\u00E0o \u0111\u1EA1t Luy\u1EC7n Kh\u00ED t\u1EA7ng 5 v\u00E0 qua \u0111\u01B0\u1EE3c kh\u1EA3o h\u1EA1ch Ngo\u1EA1i M\u00F4n th\u00EC quay l\u1EA1i s\u00E2n luy\u1EC7n v\u00F5, huynh \u1EA5y gi\u1EEF s\u1EB5n m\u1ED9t vi\u00EAn Khinh Th\u00E2n \u0110an."
+  giver: su_huynh_ngoai_mon
+  offer:
+  - speaker: ""
+    text: "S\u01B0 \u0111\u1EC7 d\u1EABn \u0111\u01B0\u1EE3c kh\u00ED v\u00E0o \u0111an \u0111i\u1EC1n r\u1ED3i \u00E0? Nh\u00ECn b\u01B0\u1EDBc ch\u00E2n l\u00E0 bi\u1EBFt."
+  - speaker: ""
+    text: "Th\u1EBF n\u00E0y \u0111i: khi n\u00E0o l\u00EAn t\u1EDBi Luy\u1EC7n Kh\u00ED t\u1EA7ng n\u0103m, l\u1EA1i qua \u0111\u01B0\u1EE3c kh\u1EA3o h\u1EA1ch Ngo\u1EA1i M\u00F4n, th\u00EC quay l\u1EA1i \u0111\u00E2y t\u00ECm ta."
+  - speaker: ""
+    text: "Ta gi\u1EEF cho \u0111\u1EC7 m\u1ED9t vi\u00EAn Khinh Th\u00E2n \u0110an. \u0110\u1EEBng \u0111\u1EC3 ta \u0111\u1EE3i l\u00E2u qu\u00E1."
+  after:
+  - am_tra_gac_cong
+  minRealm: 1
+  minStage: 1
+  minRank: 0
+  objectives:
+  - kind: 3
+    target: ""
+    text: "Tu luy\u1EC7n t\u1EDBi Luy\u1EC7n Kh\u00ED t\u1EA7ng 5"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 1
+    stage: 5
+    lines: []
+  - kind: 2
+    target: "giao_tap_ngoai_mon"
+    text: "Th\u1EAFng Gi\u00E1o t\u1EADp trong kh\u1EA3o h\u1EA1ch Ngo\u1EA1i M\u00F4n"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 0
+    stage: 0
+    lines: []
+  - kind: 0
+    target: "su_huynh_ngoai_mon"
+    text: "Quay l\u1EA1i S\u00E2n Luy\u1EC7n V\u00F5 t\u00ECm S\u01B0 Huynh Ngo\u1EA1i M\u00F4n"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 0
+    stage: 0
+    lines:
+    - speaker: ""
+      text: "Th\u1EBB \u0111\u1EC7 t\u1EED Ngo\u1EA1i M\u00F4n \u0111\u00E2y r\u1ED3i! Ta \u0111\u00E3 b\u1EA3o m\u00E0, th\u00E2n th\u1EC3 v\u1EEFng th\u00EC tay ki\u1EBFm m\u1EDBi v\u1EEFng."
+    - speaker: ""
+      text: "Vi\u00EAn Khinh Th\u00E2n \u0110an n\u00E0y c\u1EE7a \u0111\u1EC7. U\u1ED1ng v\u00E0o b\u01B0\u1EDBc ch\u00E2n nh\u1EB9 h\u1EB3n, ch\u1EA1y vi\u1EC7c cho c\u00E1c phong c\u0169ng \u0111\u1EE1 m\u1EC7t."
+  merit: 100
+  cultivation: 40
+  items:
+  - itemId: khinh_than_dan
+    quantity: 1

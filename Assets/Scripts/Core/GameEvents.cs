@@ -15,8 +15,24 @@ namespace PhamNhanVanDao.Core
         /// <summary>Cảnh giới hoặc tầng của người chơi vừa tăng.</summary>
         public static event Action<Realm, int> RealmChanged;
 
+        /// <summary>Định ngự kiếm, khinh công... mà không đủ linh lực. Giao diện nháy thanh linh lực.</summary>
+        public static event Action QiShort;
+
+        /// <summary>Vừa nhận một nhiệm vụ. Tham số là mã nhiệm vụ.</summary>
+        public static event Action<string> QuestStarted;
+
+        /// <summary>Nhiệm vụ vừa sang mục tiêu mới hoặc tăng số lần của mục tiêu đang làm.</summary>
+        public static event Action<string> QuestAdvanced;
+
+        /// <summary>Nhiệm vụ vừa xong và đã trao thưởng.</summary>
+        public static event Action<string> QuestCompleted;
+
         internal static void RaiseEnemyDefeated(string enemyId) => EnemyDefeated?.Invoke(enemyId);
         internal static void RaiseRealmChanged(Realm realm, int stage) => RealmChanged?.Invoke(realm, stage);
+        internal static void RaiseQiShort() => QiShort?.Invoke();
+        internal static void RaiseQuestStarted(string questId) => QuestStarted?.Invoke(questId);
+        internal static void RaiseQuestAdvanced(string questId) => QuestAdvanced?.Invoke(questId);
+        internal static void RaiseQuestCompleted(string questId) => QuestCompleted?.Invoke(questId);
 
         // Project tắt nạp lại domain khi bấm Play: bỏ người nghe của lần chơi trước.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -24,6 +40,10 @@ namespace PhamNhanVanDao.Core
         {
             EnemyDefeated = null;
             RealmChanged = null;
+            QiShort = null;
+            QuestStarted = null;
+            QuestAdvanced = null;
+            QuestCompleted = null;
         }
     }
 }

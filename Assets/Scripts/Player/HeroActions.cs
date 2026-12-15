@@ -11,9 +11,11 @@ namespace PhamNhanVanDao.Player
     internal sealed class HeroActions
     {
         private const float JumpDuration = .74f, FlightHeight = 2.35f, ThrustDuration = .43f;
+        // ngự kiếm: cất cánh tốn 1 linh lực, rồi cứ FlightQiSeconds giây trên không lại tốn 1; hạ xuống thì không tốn
+        private const float FlightQiCost = 1f, FlightQiSeconds = 2f;
         private readonly TongMonView view;
         private readonly PlayerSpriteAnimation look;
-        private float jump, flightTime, thrust, landTime;
+        private float jump, flightTime, thrust, landTime, flightBill;
         private bool riding;
         private Vector2 aim;
         private int resumed;
@@ -56,11 +58,12 @@ namespace PhamNhanVanDao.Player
             landTime = Mathf.Max(0, landTime - dt);
             thrust = Mathf.Max(0, thrust - dt);
             Bag.Tick(dt);
-            if (keys?.fKey.wasPressedThisFrame == true)
+            if (keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
             {
                 Flying = !Flying;
                 riding = true;
                 jump = flightTime = 0;
+                flightBill = FlightQiSeconds;
             }
             else if (keys?.spaceKey.wasPressedThisFrame == true && !riding && !Jumping)
                 jump = JumpDuration;
@@ -68,6 +71,11 @@ namespace PhamNhanVanDao.Player
             if (riding)
             {
                 flightTime += dt;
+                if (Flying && (flightBill -= dt) <= 0)
+                {
+                    flightBill += FlightQiSeconds;
+                    if (!SaveGame.Player.TrySpendQi(FlightQiCost)) Flying = false;     // hết linh lực: kiếm tự hạ xuống
+                }
                 float target = Flying ? FlightHeight + .08f * Mathf.Sin(3.6f * flightTime) : 0;
                 Altitude = Mathf.MoveTowards(Altitude, target, dt * (Flying ? 5.5f : 6.5f));
                 if (!Flying && Altitude == 0) Land();

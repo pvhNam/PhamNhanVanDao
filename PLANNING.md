@@ -15,9 +15,15 @@ Tình trạng đến 15/12/2026:
   - `PlayerState` (`Assets/Scripts/Core/PlayerState.cs`) có đủ các trường trên, trừ `mentorId`. Sư phụ nằm ở `PeakProgress.school`.
   - Cả người chơi, cốt truyện và sư môn lưu chung một tệp qua `SaveGame`.
   - Sự kiện `EnemyDefeated` và `RealmChanged` nằm trong `GameEvents`.
+  - `QuestDefinition` (`Assets/Scripts/Quests`) cho nhiệm vụ phụ:
+    - `prerequisites` tách thành `after`, `minRealm`, `minStage`, `minRank`.
+    - `objectives` gồm `Talk`, `Reach`, `Defeat`, `Realm`.
+    - `rewards` tách thành `merit`, `cultivation`, `items`.
+    - Tiến độ lưu trong `SaveGame` (`QuestLog`). Có ba nhiệm vụ mẫu trong `Assets/Data/Resources/NhiemVu`.
 - **Chưa làm:**
-  - `ItemDefinition`: vật phẩm còn viết thẳng trong `SectPeaks.Inventory.cs`.
-  - `QuestDefinition`: nhiệm vụ còn là chuỗi `ChapterStep` trong `SectStory.cs`.
+  - `ItemDefinition`: vật phẩm còn viết thẳng trong `SectPeaks.Inventory.cs`. Phần thưởng vật phẩm của nhiệm vụ mới trao được Khinh Thân Đan.
+  - Cốt truyện chính vẫn là chuỗi `ChapterStep` trong `SectStory.cs`, chưa chuyển sang `QuestDefinition`.
+  - Mục tiêu nhặt vật phẩm (`Collect`), chờ `ItemCollected`.
   - `WorldState`.
   - Sự kiện `ItemCollected`.
 

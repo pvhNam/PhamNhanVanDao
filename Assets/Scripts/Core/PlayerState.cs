@@ -39,6 +39,12 @@ namespace PhamNhanVanDao.Core
     {
         public const float MaxHp = 100f;
         public const float MaxQi = 100f;
+        /// <summary>Linh lực tự hồi mỗi giây khi nghỉ tay.</summary>
+        public const float QiRegenPerSecond = 3f;
+        /// <summary>Tiêu linh lực xong phải nghỉ chừng này giây mới bắt đầu hồi.</summary>
+        public const float QiRegenDelay = 1.5f;
+        /// <summary>Khí huyết tự hồi mỗi giây ở tông môn (sau trận nhiệm vụ bị thương).</summary>
+        public const float HpRegenPerSecond = 1f;
 
         public string id = "player_01";
         public string name = "";
@@ -50,6 +56,9 @@ namespace PhamNhanVanDao.Core
         public int cultivationXP;
         public SectRank sectRank;
         public HeroBag bag = new();
+
+        // lúc (Time.time) bắt đầu được hồi linh lực; chỉ dùng lúc chơi, không ghi vào tệp lưu
+        [NonSerialized] private float qiRestUntil;
 
         /// <summary>Sửa giá trị hỏng hoặc thiếu sau khi đọc tệp lưu.</summary>
         internal void Validate()
@@ -64,6 +73,35 @@ namespace PhamNhanVanDao.Core
             cultivationXP = Mathf.Max(0, cultivationXP);
             bag ??= new HeroBag();
             bag.Validate();
+        }
+
+        /// <summary>
+        /// Tiêu linh lực nếu đủ. Thiếu thì không trừ gì, phát <see cref="GameEvents.QiShort"/> và trả về false.
+        /// Chưa ghi tệp: linh lực đổi liên tục, nó được lưu cùng lần <see cref="SaveGame.Save"/> kế tiếp.
+        /// </summary>
+        internal bool TrySpendQi(float amount)
+        {
+            if (qi < amount)
+            {
+                GameEvents.RaiseQiShort();
+                return false;
+            }
+            qi -= amount;
+            qiRestUntil = Time.time + QiRegenDelay;
+            return true;
+        }
+
+        /// <summary>Hồi linh lực theo thời gian, sau quãng nghỉ <see cref="QiRegenDelay"/> kể từ lần tiêu gần nhất.</summary>
+        internal void RegenerateQi(float deltaTime)
+        {
+            if (qi >= MaxQi || Time.time < qiRestUntil) return;
+            qi = Mathf.Min(MaxQi, qi + QiRegenPerSecond * deltaTime);
+        }
+
+        /// <summary>Hồi khí huyết theo thời gian. Tông môn chưa có gì gây sát thương nên không cần quãng nghỉ.</summary>
+        internal void RegenerateHp(float deltaTime)
+        {
+            if (hp < MaxHp) hp = Mathf.Min(MaxHp, hp + HpRegenPerSecond * deltaTime);
         }
 
         /// <summary>

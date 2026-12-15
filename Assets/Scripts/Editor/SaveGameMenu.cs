@@ -96,8 +96,15 @@ namespace PhamNhanVanDao.EditorTools
             data.player.bag.sword = 2;
             data.player.bag.robe = 1;
             data.player.cultivationXP = 42;
+            data.quests.records.Add(new QuestRecord { id = "thu_nghiem", status = QuestStatus.Active, objective = 1, count = 2 });
+            data.quests.records.Add(new QuestRecord { id = "thu_nghiem", status = QuestStatus.Done });
+            data.quests.beaten.Add("trieu_vu");
             SaveGame.Write(dir, data);
             var back = SaveGame.LoadFrom(dir, null, out _);
+            var record = back.quests.Find("thu_nghiem");
+            check(back.quests.records.Count == 1 && record != null && record.status == QuestStatus.Active &&
+                  record.objective == 1 && record.count == 2 && back.quests.beaten.Contains("trieu_vu"),
+                "Ghi rồi đọc lại giữ tiến độ nhiệm vụ, nhiệm vụ trùng mã chỉ giữ dòng đầu");
             check(back.story.step == ChapterStep.Outer && back.story.merit == 500 && back.peaks.school == "sword" &&
                   back.peaks.practised.Contains("CP03-1") && back.player.bag.sword == 2 && back.player.bag.robe == 1 &&
                   back.player.cultivationXP == 42,

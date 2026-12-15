@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PhamNhanVanDao.Core
 {
     /// <summary>
-    /// Mọi thứ cần lưu của một lần chơi, ghi thành một tệp JSON: người chơi (kèm túi đồ), cốt truyện và sư môn.
+    /// Mọi thứ cần lưu của một lần chơi, ghi thành một tệp JSON: người chơi (kèm túi đồ), cốt truyện, sư môn và nhiệm vụ.
     /// Thêm dữ liệu mới thì thêm trường vào đây (có giá trị mặc định), tăng <see cref="SaveGame.Version"/> nếu
     /// cần chuyển đổi dữ liệu cũ.
     /// </summary>
@@ -18,6 +18,7 @@ namespace PhamNhanVanDao.Core
         public PlayerState player = new();
         public SectStory story = new();
         public PeakProgress peaks = new();
+        public QuestLog quests = new();
 
         internal static SaveData Fresh()
         {
@@ -32,9 +33,11 @@ namespace PhamNhanVanDao.Core
             player ??= new PlayerState();
             story ??= new SectStory();
             peaks ??= new PeakProgress();
+            quests ??= new QuestLog();
             player.Validate();
             story.Validate();
             peaks.Validate();
+            quests.Validate();
             player.FollowStory(story.step, false);
         }
     }

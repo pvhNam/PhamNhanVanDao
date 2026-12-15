@@ -4,6 +4,7 @@ using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Interaction;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
+using PhamNhanVanDao.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -30,7 +31,8 @@ namespace PhamNhanVanDao.World
         private SectMapDisplay map;
         private DayNightCycle sky;
         private RectTransform hud, book, detail;
-        private Text shortcut, challenge;
+        private Text challenge;
+        private HudCard shortcut;
         private Font font;
         private int selected, taskIndex=-1, strokes, blocks;
         private bool confirming, puzzle, ward;
@@ -78,8 +80,9 @@ namespace PhamNhanVanDao.World
                 events.transform.SetParent(transform,false);
                 events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
-            shortcut=Button(hud,25,24,315,46,"",Panel,()=>Open(-1));
-            journal=Button(hud,25,77,315,46,"",Jade,OpenJournal);
+            // các thẻ ở góc trên trái: nhiệm vụ trên cùng, dưới là sổ bái sư, túi đồ và nút hướng dẫn
+            journal=HudCard.Create(hud,20,20,368,62,"J",font,OpenJournal,accent:true);
+            shortcut=HudCard.Create(hud,20,90,154,58,"P",font,()=>Open(-1));
             AddBagShortcut();
             Pixel=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,Texture2D.whiteTexture.width,Texture2D.whiteTexture.height),
                 new Vector2(.5f,.5f),Texture2D.whiteTexture.width);
@@ -159,7 +162,7 @@ namespace PhamNhanVanDao.World
                     quest=Place(-2,point);
                 book.SetAsLastSibling();
             }
-            shortcut.text="P    Sổ bái sư   ·   "+(string.IsNullOrEmpty(progress.school) ? "Chưa nhập phong" : Peak.All.First(p=>p.Group==progress.school).Name);
+            shortcut.Set("SỔ BÁI SƯ",string.IsNullOrEmpty(progress.school) ? "Chưa nhập phong" : Peak.All.First(p=>p.Group==progress.school).Name);
         }
 
         private void OnDestroy()
@@ -175,8 +178,6 @@ namespace PhamNhanVanDao.World
             var keys=Keyboard.current;
             bool opened=book.gameObject.activeSelf;
             ShowShortcuts(LabelsVisible && player.enabled);
-            shortcut.transform.parent.gameObject.SetActive(LabelsVisible && player.enabled);
-            journal.transform.parent.gameObject.SetActive(LabelsVisible && player.enabled);
             if (!opened)
             {
                 if(keys!=null && keys.tabKey.wasPressedThisFrame) OpenBag();

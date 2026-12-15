@@ -66,6 +66,13 @@ namespace PhamNhanVanDao.SkillTrial
 
         public void SetOpponentHealth(float hp) => TargetHealth = Mathf.Clamp(hp,1,MaxTargetHealth);
 
+        /// <summary>Trận nhiệm vụ: vào trận với khí huyết, linh lực thật của nhân vật (cùng thang 100) thay vì số của sân tập.</summary>
+        public void Carry(float health, float qi)
+        {
+            Health = Mathf.Clamp(health, 1f, MaxHealth);
+            Qi = Mathf.Clamp(qi, 0f, MaxQi);
+        }
+
         public float Remaining(TrialSkill skill, float now) =>
             readyAt.TryGetValue(skill.id, out float ready) ? Mathf.Max(0f, ready - now) : 0f;
 
@@ -91,6 +98,14 @@ namespace PhamNhanVanDao.SkillTrial
         }
 
         public void RecoverQi(float amount) => Qi = Mathf.Clamp(Qi + amount, 0f, MaxQi);
+
+        /// <summary>Trừ linh lực cho việc không phải chiêu (né bằng Shift). Thiếu thì không trừ, trả về false.</summary>
+        public bool TrySpendQi(float amount)
+        {
+            if (Qi < amount) return false;
+            Qi -= amount;
+            return true;
+        }
 
         public float OutgoingDamage(float coefficient, float now) =>
             Power * coefficient / 100f * (EmpowerUntil > now ? 1.12f : 1f);
