@@ -17,6 +17,10 @@ namespace PhamNhanVanDao.Player
         [SerializeField] private DirectionSprites up;
         [SerializeField] private DirectionSprites left;
         [SerializeField] private DirectionSprites right;
+        [SerializeField] private DirectionSprites upLeft;
+        [SerializeField] private DirectionSprites upRight;
+        [SerializeField] private DirectionSprites downLeft;
+        [SerializeField] private DirectionSprites downRight;
         [SerializeField, Min(1f)] private float framesPerSecond = 7f;
 
         private SpriteRenderer spriteRenderer;
@@ -37,6 +41,20 @@ namespace PhamNhanVanDao.Player
             if (direction.sqrMagnitude < 0.0001f)
                 return;
             Heading = direction.normalized;
+            // Each facing spans 45 degrees, including on analog sticks.
+            const float diagonalThreshold = 0.38268343f; // sin(22.5°)
+            if (Mathf.Abs(Heading.x) > diagonalThreshold && Mathf.Abs(Heading.y) > diagonalThreshold)
+            {
+                DirectionSprites diagonal = Heading.y > 0f
+                    ? (Heading.x > 0f ? upRight : upLeft)
+                    : (Heading.x > 0f ? downRight : downLeft);
+                if (diagonal.idle != null)
+                {
+                    facing = diagonal;
+                    return;
+                }
+            }
+
             facing = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
                 ? (direction.x > 0f ? right : left)
                 : (direction.y > 0f ? up : down);

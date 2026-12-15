@@ -1,26 +1,21 @@
-﻿<Project ToolsVersion="Current">
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
-    <BaseIntermediateOutputPath>Temp\obj\$(Configuration)\$(MSBuildProjectName)</BaseIntermediateOutputPath>
-    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
-  </PropertyGroup>
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
-  <ItemGroup>
-    <ProjectCapability Include="Unity" />
-  </ItemGroup>
-  <PropertyGroup>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <EnableDefaultItems>false</EnableDefaultItems>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <LangVersion>9.0</LangVersion>
-    <Configurations>Debug;Release</Configurations>
+  </PropertyGroup>
+  <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>10.0.20506</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
     <RootNamespace></RootNamespace>
+    <ProjectGuid>{4FBF6F91-12B3-4DA0-7610-8202DDCDCD5A}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <AssemblyName>Assembly-CSharp</AssemblyName>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
     <BaseDirectory>.</BaseDirectory>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -44,22 +39,23 @@
     <AllowUnsafeBlocks>False</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>
-    <NoStandardLibraries>true</NoStandardLibraries>
-    <NoStdLib>true</NoStdLib>
     <NoConfig>true</NoConfig>
-    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
-    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <NoStdLib>true</NoStdLib>
+    <AddAdditionalExplicitAssemblyReferences>false</AddAdditionalExplicitAssemblyReferences>
+    <ImplicitlyExpandNETStandardFacades>false</ImplicitlyExpandNETStandardFacades>
+    <ImplicitlyExpandDesignTimeFacades>false</ImplicitlyExpandDesignTimeFacades>
   </PropertyGroup>
   <PropertyGroup>
+    <ProjectTypeGuids>{E097FAD1-6243-4DAD-9C02-E9B9EFC3FFC1};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <UnityProjectGenerator>Package</UnityProjectGenerator>
     <UnityProjectGeneratorVersion>2.0.22</UnityProjectGeneratorVersion>
-    <UnityProjectGeneratorStyle>SDK</UnityProjectGeneratorStyle>
+    <UnityProjectGeneratorStyle>Legacy</UnityProjectGeneratorStyle>
     <UnityProjectType>Game:1</UnityProjectType>
     <UnityBuildTarget>StandaloneWindows64:19</UnityBuildTarget>
     <UnityVersion>6000.5.4f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\phamv\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\Microsoft\Visual Studio Tools for Unity\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
@@ -75,14 +71,23 @@
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Schools.cs" />
     <Compile Include="Assets\Scripts\World\PeakStandard.cs" />
     <Compile Include="Assets\Scripts\World\SectMapDisplay.cs" />
+    <Compile Include="Assets\Scripts\UI\GameHud.Quests.cs" />
     <Compile Include="Assets\Scripts\World\SectAmbience.cs" />
+    <Compile Include="Assets\Scripts\Quests\QuestBook.cs" />
     <Compile Include="Assets\Scripts\World\OccluderFade.cs" />
     <Compile Include="Assets\Scripts\World\TruyenTongTran.cs" />
+    <Compile Include="Assets\Scripts\UI\HoverTint.cs" />
+    <Compile Include="Assets\Scripts\UI\HudCard.cs" />
     <Compile Include="Assets\Scripts\World\DayNightCycle.cs" />
     <Compile Include="Assets\Scripts\World\BridgeArch.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
+    <Compile Include="Assets\Scripts\UI\GameHud.cs" />
     <Compile Include="Assets\Scripts\Interaction\Interactable.cs" />
+    <Compile Include="Assets\Scripts\UI\GameHud.Guide.cs" />
+    <Compile Include="Assets\Scripts\Quests\QuestDefinition.cs" />
     <Compile Include="Assets\SkillTrial\TrialCatalog.cs" />
+    <Compile Include="Assets\Scripts\Core\QuestLog.cs" />
+    <Compile Include="Assets\Scripts\Core\AssemblyInfo.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Finale.cs" />
     <Compile Include="Assets\Scripts\World\TongMonBackdrop.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Story.cs" />
@@ -97,16 +102,22 @@
     <Compile Include="Assets\Scripts\World\TongMonView.cs" />
     <Compile Include="Assets\Scripts\World\FollowCamera2D.cs" />
     <Compile Include="Assets\Scripts\Interaction\DialogueBox.cs" />
+    <Compile Include="Assets\Scripts\World\SectPeaks.Quests.cs" />
+    <Compile Include="Assets\Scripts\Core\SaveGame.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Sword.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Cinematic.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.UI.cs" />
+    <Compile Include="Assets\Scripts\Core\PlayerState.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Signatures.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.cs" />
     <Compile Include="Assets\Scripts\Interaction\Npc.cs" />
+    <Compile Include="Assets\Scripts\UI\UiKit.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.cs" />
+    <Compile Include="Assets\Scripts\Quests\QuestTracker.cs" />
     <Compile Include="Assets\Scripts\World\BannerSway.cs" />
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
+    <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.VanKiem.cs" />
     <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\Interaction\PlayerInteractor.cs" />
@@ -1316,16 +1327,13 @@
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
-  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
-  <ItemGroup>
-    <ProjectCapability Remove="LaunchProfiles" />
-    <ProjectCapability Remove="SharedProjectReferences" />
-    <ProjectCapability Remove="ReferenceManagerSharedProjects" />
-    <ProjectCapability Remove="ProjectReferences" />
-    <ProjectCapability Remove="ReferenceManagerProjects" />
-    <ProjectCapability Remove="COMReferences" />
-    <ProjectCapability Remove="ReferenceManagerCOM" />
-    <ProjectCapability Remove="AssemblyReferences" />
-    <ProjectCapability Remove="ReferenceManagerAssemblies" />
-  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="GenerateTargetFrameworkMonikerAttribute" />
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it.
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
 </Project>

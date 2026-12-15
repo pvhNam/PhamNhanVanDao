@@ -2678,6 +2678,34 @@ MonoBehaviour:
     - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 918561054834401596, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
     - {fileID: 5634876351198682074, guid: 8e577d991d54439da4ebafdd0d386955, type: 3}
+  upLeft:
+    idle: {fileID: 1149851142769758975, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    walk:
+    - {fileID: 1046601482134545293, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 818806720393608046, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 4301263184636557029, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 818806720393608046, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+  upRight:
+    idle: {fileID: 2066665741285601885, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    walk:
+    - {fileID: 1187825893872960876, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 1347133821605277646, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 2102996117141973159, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 1347133821605277646, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+  downLeft:
+    idle: {fileID: 768689423307276824, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    walk:
+    - {fileID: 4111107503968585892, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 2121858181257871759, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 374838440537887598, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 2121858181257871759, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+  downRight:
+    idle: {fileID: 994763873138466118, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    walk:
+    - {fileID: 1056993687280890120, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 3321739301023272303, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 1707374763882455217, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
+    - {fileID: 3321739301023272303, guid: 99195709c9414bee9b5fcf0c6f2aabf5, type: 3}
   framesPerSecond: 7
 --- !u!212 &576438334
 SpriteRenderer:
