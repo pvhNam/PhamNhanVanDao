@@ -20,7 +20,7 @@ namespace PhamNhanVanDao.SkillTrial
         private readonly Transform root;
         private readonly DragonSpine dragon;
         private int used, handStyle;
-        private readonly int equippedStyle = Array.IndexOf(Names, Player.HeroBag.Models[Player.HeroBag.Load().sword]);
+        private readonly int equippedStyle = Array.IndexOf(Names, Player.HeroBag.Models[Core.SaveGame.Player.bag.sword]);
         private string action;
         private float begin, peak, echoUntil;
         private Vector2 destination, origin, echo;

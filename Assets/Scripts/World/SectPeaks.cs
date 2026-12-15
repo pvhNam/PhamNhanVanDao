@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Interaction;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
@@ -49,8 +50,8 @@ namespace PhamNhanVanDao.World
             map=display;
             Interactor=hero.GetComponent<PlayerInteractor>();
             sky=FindAnyObjectByType<DayNightCycle>();
-            story=SectStory.Load();
-            progress=PeakProgress.Read();
+            story=SaveGame.Current.story;
+            progress=SaveGame.Current.peaks;
             if (!Peak.All.Any(p=>p.Group==progress.school)) progress.school="";
             catalog=JsonUtility.FromJson<TrialCatalog>(Resources.Load<TextAsset>("SkillTrial/catalog").text);
             selected=Mathf.Max(0,Array.FindIndex(Peak.All,p=>p.Group==progress.school));

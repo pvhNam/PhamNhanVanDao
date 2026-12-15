@@ -1,3 +1,4 @@
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Interaction;
 using PhamNhanVanDao.World;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace PhamNhanVanDao.Player
         private bool riding;
         private Vector2 aim;
         private int resumed;
-        public readonly HeroBag Bag = HeroBag.Load();
+        public readonly HeroBag Bag = SaveGame.Player.bag;
 
         public float Altitude { get; private set; }
         public bool Flying { get; private set; }
@@ -34,6 +35,7 @@ namespace PhamNhanVanDao.Player
         {
             view = camera;
             look = sprite;
+            Bag.EndBoost(); // túi đồ dùng chung qua các scene, còn hiệu lực đan dược hết khi rời cảnh
         }
 
         public void Resume() => resumed = Time.frameCount;
@@ -116,25 +118,24 @@ namespace PhamNhanVanDao.Player
         }
     }
 
+    // Lưu trong PlayerState (SaveGame.Player.bag), không tự đọc hay ghi tệp.
     [System.Serializable]
     internal sealed class HeroBag
     {
-        private const string Key = "PNVD.ThanhHuyenTong.Bag.v1";
         public int pills = 3;
         public int sword, robe, charm;
         public static readonly string[] Models = { "KimVan", "BangTam", "TuTinh", "HacLong" };
         public float Boost { get; private set; }
 
-        public static HeroBag Load()
+        internal void Validate()
         {
-            var bag = new HeroBag();
-            if (PlayerPrefs.HasKey(Key)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(Key), bag);
-            bag.pills = Mathf.Max(0, bag.pills);
-            bag.sword = Mathf.Clamp(bag.sword, 0, Models.Length - 1);
-            bag.robe = Mathf.Clamp(bag.robe, 0, 4);
-            bag.charm = Mathf.Clamp(bag.charm, 0, 3);
-            return bag;
+            pills = Mathf.Max(0, pills);
+            sword = Mathf.Clamp(sword, 0, Models.Length - 1);
+            robe = Mathf.Clamp(robe, 0, 4);
+            charm = Mathf.Clamp(charm, 0, 3);
         }
+
+        internal void EndBoost() => Boost = 0;
 
         public void EquipSword(int index) { sword = index; Save(); }
         public void Wear(int index) { robe = index; Save(); }
@@ -149,10 +150,6 @@ namespace PhamNhanVanDao.Player
             Save();
         }
 
-        private void Save()
-        {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
-            PlayerPrefs.Save();
-        }
+        private static void Save() => SaveGame.Save();
     }
 }

@@ -56,6 +56,23 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 
   `blender -b --factory-startup -P Tools/Blender/nhan_vat_ninji.py -- <thư mục> final --palette=chap_su --idle --name=ChapSu`
 
+### Lưu game
+
+- **Tệp lưu:** toàn bộ tiến độ nằm trong một tệp `save0.json`:
+  - Trên Windows, tệp ở `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Phàm Nhân Vấn Đạo\`.
+  - Gồm người chơi (`PlayerState`: máu, linh lực, cảnh giới, tầng, tu vi, thân phận, túi đồ), cốt truyện và sư môn.
+  - Game tự lưu mỗi khi tiến độ đổi.
+- **Bản sao lưu:** mỗi lần ghi, bản trước được giữ ở `save0.json.bak`. Nếu tệp chính hỏng, game dùng bản sao lưu và đổi tên tệp hỏng thành `save0.json.hong`.
+- **Tiến độ cũ:** lần đầu chạy bản này, tiến độ cũ lưu trong PlayerPrefs được chuyển sang tệp.
+- **Menu Tools → Phàm Nhân Vấn Đạo → Lưu game:**
+  - **Mở thư mục lưu.**
+  - **Xoá bản lưu (chơi lại từ đầu).**
+  - **Tự kiểm tra lưu game:** chạy thử ghi, đọc, tệp hỏng và chuyển tiến độ cũ trong một thư mục tạm.
+- **Code:** nằm trong `Assets/Scripts/Core`.
+  - `SaveGame.Current` là bản đang chơi. Sửa dữ liệu xong thì gọi `SaveGame.Save()`.
+  - Dữ liệu mới cần lưu thì thêm trường vào `SaveData` hoặc `PlayerState`. Không dùng PlayerPrefs riêng.
+  - Sự kiện chung nằm trong `GameEvents`: `RealmChanged` khi cảnh giới tăng, `EnemyDefeated` khi thắng một trận.
+
 Kiến trúc thành trì cũ (mô hình FBX, `FortressProjection`, `SectFortressSetup`, `fortress.py`) được chuyển sang `Logs/LuuTru_ThanhTriCu_20261209`.
 
 Thư mục `Tools/Blender/References` còn giữ ảnh **Leafy Grass** của Charlotte Baglioni (CC0, [Poly Haven](https://polyhaven.com/a/leafy_grass)) và hai model **Chinese Teahouse**, **Stilt House** của Vinish.dev ([nguồn](https://vinish.dev/free-3d-models/chinese-buildings), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Map hiện tại không dùng các tệp này.

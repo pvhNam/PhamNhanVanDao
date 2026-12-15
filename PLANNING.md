@@ -9,6 +9,18 @@
 | `QuestDefinition` | `id`, `prerequisites`, `objectives`, `rewards` | `Q01`, gặp trưởng thôn, không có nhiệm vụ tiên quyết |
 | `WorldState` | `sceneId`, `spawnId` | `thanh_van_thon`, `start` |
 
+Tình trạng đến 15/12/2026:
+
+- **Đã làm:**
+  - `PlayerState` (`Assets/Scripts/Core/PlayerState.cs`) có đủ các trường trên, trừ `mentorId`. Sư phụ nằm ở `PeakProgress.school`.
+  - Cả người chơi, cốt truyện và sư môn lưu chung một tệp qua `SaveGame`.
+  - Sự kiện `EnemyDefeated` và `RealmChanged` nằm trong `GameEvents`.
+- **Chưa làm:**
+  - `ItemDefinition`: vật phẩm còn viết thẳng trong `SectPeaks.Inventory.cs`.
+  - `QuestDefinition`: nhiệm vụ còn là chuỗi `ChapterStep` trong `SectStory.cs`.
+  - `WorldState`.
+  - Sự kiện `ItemCollected`.
+
 Dùng ID ổn định, tách định nghĩa cố định khỏi trạng thái lúc chơi. Các sự kiện tích hợp ban đầu gồm `ItemCollected(itemId, quantity)`, `EnemyDefeated(enemyId)` và `RealmChanged(realm, stage)`. Quest nhận sự kiện để cập nhật mục tiêu. Các dịch vụ kiểm tra điều kiện trước khi sửa trạng thái, sau đó mới phát sự kiện để cập nhật giao diện. Đây là hợp đồng đề xuất để ba vai trò duyệt trước khi triển khai module.
 
 ## Việc của prototype

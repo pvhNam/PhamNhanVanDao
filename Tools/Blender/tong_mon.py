@@ -3,9 +3,10 @@
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- preview <out.png> [ppu] [samples]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- view <out.png> <u0> <u1> <v0> <v1> <ppu> [samples]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- views <prefix> <samples> u0,u1,v0,v1,ppu ...
-    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- tiles <out_dir> [samples] [A,D,O,B,L] [--only=1_2,...]
+    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- tiles <out_dir> [samples] [A,D,O,B,L,M] [--only=1_2,...]
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- cover <tile_dir> <out_dir>
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- data <out_dir> [--no-maps]
+    blender -b --factory-startup -P Tools/Blender/tong_mon.py -- list <file.txt>
     blender -b --factory-startup -P Tools/Blender/tong_mon.py -- save <file.blend>
 
 Bố cục nằm trong tong_mon_layout.py, bộ phận riêng trong tong_mon_parts.py, nhà cửa và đồ vật lấy từ
@@ -13,7 +14,9 @@ sect_assets.py (cùng bộ kit với Cửu Tầng Tháp). Camera trực giao nh�
 màn hình u = x, v = y·sin30 + z·cos30; độ sâu d = y·cos30 − z·sin30.
 
 tiles: các ô nền 32×32 đơn vị (64 px/đơn vị) cho Unity — A_ màu, D_ độ sâu 16 bit (d từ −128 đến 128), B_ cảnh khi
-nhà / cây / tường ẩn hẳn (cảnh phía sau khi vật che mờ đi), O_ số hiệu vật che 16 bit, L_ đèn đêm (nửa độ phân giải).
+nhà / cây / tường ẩn hẳn (cảnh phía sau khi vật che mờ đi), O_ số hiệu vật che 16 bit, L_ đèn đêm (nửa độ phân giải),
+M_ mặt nạ chuyển động (nửa độ phân giải; R nước, G thác và bọt, B lá / cỏ / lúa). Bỏ trống danh sách lớp thì chỉ có A,D,B,L.
+list: tên và toạ độ mọi vật đặt theo mẫu, để so hai lần dựng xem sửa bố cục có làm xê dịch chỗ khác không.
 cover: TongMon_Cover.bytes — số hiệu và độ sâu thô (8 điểm / đơn vị) để Unity biết vật nào đang che nhân vật.
 data: TongMon.json (ô nền, va chạm, truyền tống trận, đèn, khói, hồ, khu), TongMon_Height.bytes (độ cao đi được, int16
 xăng-ti-mét), TongMon_Shade.bytes (độ rọi nắng 0..255), TongMon_Map.jpg (bản đồ từ trên xuống) và _walk.png để xem.

@@ -1,4 +1,5 @@
 using System;
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.World;
 using System.Collections.Generic;
 using UnityEngine;
@@ -65,9 +66,9 @@ namespace PhamNhanVanDao.SkillTrial
             if (PeakTraining.School != null)
             {
                 practiceSchool = Array.IndexOf(SchoolKeys,PeakTraining.School);
-                practice = PeakProgress.Read();
+                practice = SaveGame.Current.peaks;
                 if(PeakTraining.Battle || PeakTraining.Mission==ChapterStep.Lesson)
-                    mission=SectStory.Load();
+                    mission=SaveGame.Current.story;
             }
             BuildLayout();
             ResetTrial();
@@ -175,6 +176,7 @@ namespace PhamNhanVanDao.SkillTrial
                     victory=true;
                     attackAt=0;
                     if(mission.step==PeakTraining.Mission) mission.Next();
+                    GameEvents.RaiseEnemyDefeated(SectStory.OpponentId(PeakTraining.Mission));
                 }
                 if(victory) statusText.text="Đã thắng · Nhấn Esc về tông môn và J để xem nhiệm vụ tiếp theo.";
                 else if(state.Health<=0) statusText.text="Thất bại · Nhấn R để thử lại hoặc Esc để về tông môn.";
