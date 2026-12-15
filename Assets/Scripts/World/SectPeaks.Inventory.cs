@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using PhamNhanVanDao.UI;
 using UnityEngine.UI;
 
 namespace PhamNhanVanDao.World
 {
     public sealed partial class SectPeaks
     {
-        private Text bagButton, actionKeys;
+        private HudCard bagButton;
+        private RectTransform guideButton;
         private bool inBag;
         private enum BagPage { Swords, Robes, Supplies, Keepsakes }
         private static readonly string[] BagTabs = {"Linh kiếm", "Trang phục", "Vật phẩm", "Kỷ vật"};
@@ -27,20 +29,21 @@ namespace PhamNhanVanDao.World
         private void AddBagShortcut()
         {
             portrait=player.GetComponentInChildren<Player.PlayerSpriteAnimation>(true).Portrait;
-            bagButton=Button(hud,25,130,315,46,"Tab    Túi trữ vật",Panel,OpenBag);
-            actionKeys=Label(hud,25,183,360,32,"",17,Paper,true);
-            actionKeys.gameObject.AddComponent<Outline>().effectColor=Color.black;
+            bagButton=HudCard.Create(hud,182,90,154,58,"Tab",font,OpenBag);
+            // phím hành động (nhảy, bay, đâm kiếm…) nằm trong bảng hướng dẫn, mở bằng nút này hoặc phím H
+            guideButton=HudCard.Icon(hud,344,97,44,UiKit.GuideIcon(),"H",font,GameHud.ToggleGuide);
         }
 
         private void ShowShortcuts(bool show)
         {
-            bagButton.transform.parent.gameObject.SetActive(show);
-            actionKeys.gameObject.SetActive(show);
+            journal.Show(show);
+            shortcut.Show(show);
+            bagButton.Show(show);
+            if(guideButton.gameObject.activeSelf!=show) guideButton.gameObject.SetActive(show);
             if(!show) return;
-            var hero=player.Actions;
-            actionKeys.text=hero.Flying ? "F   Hạ xuống       K   Đâm kiếm" : "Space   Nhảy      F   Bay      K   Đâm kiếm";
-            string title=hero.Bag.Boost>0 ? $"Tab    Túi trữ vật   ·   Tăng tốc {Mathf.CeilToInt(hero.Bag.Boost)}s" : "Tab    Túi trữ vật";
-            if (bagButton.text!=title) bagButton.text=title;
+            float boost=player.Actions.Bag.Boost;
+            if(boost>0) bagButton.Set("TÚI TRỮ VẬT",$"Tăng tốc {Mathf.CeilToInt(boost)}s",Gold);
+            else bagButton.Set("TÚI TRỮ VẬT","Trang bị, vật phẩm",Muted);
         }
 
         private void OpenBag()

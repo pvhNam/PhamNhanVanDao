@@ -1,0 +1,134 @@
+using System;
+using PhamNhanVanDao.Player;
+using PhamNhanVanDao.World;
+using UnityEngine;
+
+namespace PhamNhanVanDao.Core
+{
+    /// <summary>
+    /// Cảnh giới tu luyện. Lưu thành số trong tệp lưu: chỉ thêm cảnh giới mới vào cuối, không đổi thứ tự.
+    /// </summary>
+    internal enum Realm
+    {
+        PhamNhan,
+        LuyenKhi,
+        TrucCo,
+        KetDan,
+        NguyenAnh
+    }
+
+    /// <summary>
+    /// Thân phận trong tông môn. Lưu thành số như <see cref="Realm"/>: chỉ thêm vào cuối.
+    /// </summary>
+    internal enum SectRank
+    {
+        ChuaNhapMon,
+        TapDich,
+        NgoaiMon,
+        NoiMon,
+        ChanTruyen
+    }
+
+    /// <summary>
+    /// Trạng thái của người chơi theo hợp đồng dữ liệu trong PLANNING.md: mã, tên, máu, linh lực, cảnh giới, tầng,
+    /// tu vi, thân phận trong tông và túi đồ. Sư phụ nằm ở <see cref="PeakProgress.school"/>. Chỉ có một bản, nằm
+    /// trong <see cref="SaveGame.Current"/>; sửa xong thì gọi <see cref="SaveGame.Save"/>.
+    /// </summary>
+    [Serializable]
+    internal sealed class PlayerState
+    {
+        public const float MaxHp = 100f;
+        public const float MaxQi = 100f;
+        /// <summary>Linh lực tự hồi mỗi giây khi nghỉ tay.</summary>
+        public const float QiRegenPerSecond = 3f;
+        /// <summary>Tiêu linh lực xong phải nghỉ chừng này giây mới bắt đầu hồi.</summary>
+        public const float QiRegenDelay = 1.5f;
+        /// <summary>Khí huyết tự hồi mỗi giây ở tông môn (sau trận nhiệm vụ bị thương).</summary>
+        public const float HpRegenPerSecond = 1f;
+
+        public string id = "player_01";
+        public string name = "";
+        public float hp = MaxHp;
+        public float qi;
+        public Realm realm;
+        /// <summary>Tầng trong cảnh giới: Luyện Khí 1–9; Trúc Cơ trở lên 1 = sơ kỳ, 2 = trung kỳ, 3 = hậu kỳ.</summary>
+        public int stage;
+        public int cultivationXP;
+        public SectRank sectRank;
+        public HeroBag bag = new();
+
+        // lúc (Time.time) bắt đầu được hồi linh lực; chỉ dùng lúc chơi, không ghi vào tệp lưu
+        [NonSerialized] private float qiRestUntil;
+
+        /// <summary>Sửa giá trị hỏng hoặc thiếu sau khi đọc tệp lưu.</summary>
+        internal void Validate()
+        {
+            if (string.IsNullOrEmpty(id)) id = "player_01";
+            name ??= "";
+            hp = Mathf.Clamp(hp, 0f, MaxHp);
+            qi = Mathf.Clamp(qi, 0f, MaxQi);
+            if (!Enum.IsDefined(typeof(Realm), realm)) realm = Realm.PhamNhan;
+            if (!Enum.IsDefined(typeof(SectRank), sectRank)) sectRank = SectRank.ChuaNhapMon;
+            stage = Mathf.Max(0, stage);
+            cultivationXP = Mathf.Max(0, cultivationXP);
+            bag ??= new HeroBag();
+            bag.Validate();
+        }
+
+        /// <summary>
+        /// Tiêu linh lực nếu đủ. Thiếu thì không trừ gì, phát <see cref="GameEvents.QiShort"/> và trả về false.
+        /// Chưa ghi tệp: linh lực đổi liên tục, nó được lưu cùng lần <see cref="SaveGame.Save"/> kế tiếp.
+        /// </summary>
+        internal bool TrySpendQi(float amount)
+        {
+            if (qi < amount)
+            {
+                GameEvents.RaiseQiShort();
+                return false;
+            }
+            qi -= amount;
+            qiRestUntil = Time.time + QiRegenDelay;
+            return true;
+        }
+
+        /// <summary>Hồi linh lực theo thời gian, sau quãng nghỉ <see cref="QiRegenDelay"/> kể từ lần tiêu gần nhất.</summary>
+        internal void RegenerateQi(float deltaTime)
+        {
+            if (qi >= MaxQi || Time.time < qiRestUntil) return;
+            qi = Mathf.Min(MaxQi, qi + QiRegenPerSecond * deltaTime);
+        }
+
+        /// <summary>Hồi khí huyết theo thời gian. Tông môn chưa có gì gây sát thương nên không cần quãng nghỉ.</summary>
+        internal void RegenerateHp(float deltaTime)
+        {
+            if (hp < MaxHp) hp = Mathf.Min(MaxHp, hp + HpRegenPerSecond * deltaTime);
+        }
+
+        /// <summary>
+        /// Nâng cảnh giới và thân phận theo các mốc của cốt truyện (cùng mốc với <see cref="SectStory.Rank"/>).
+        /// Chỉ nâng, không hạ, để sau này hệ thống tu luyện có thể đưa người chơi đi xa hơn truyện.
+        /// </summary>
+        internal void FollowStory(ChapterStep step, bool announce)
+        {
+            if (step >= ChapterStep.Water) Promote(SectRank.TapDich);
+            if (step >= ChapterStep.Duel) Promote(SectRank.NgoaiMon);
+            if (step >= ChapterStep.Elder) Promote(SectRank.NoiMon);
+
+            var (toRealm, toStage) =
+                step >= ChapterStep.Inner ? (Realm.TrucCo, 3) :
+                step >= ChapterStep.Outer ? (Realm.LuyenKhi, 9) :
+                step >= ChapterStep.Jade ? (Realm.LuyenKhi, 5) :
+                step >= ChapterStep.Breath ? (Realm.LuyenKhi, 1) :
+                (Realm.PhamNhan, 0);
+            if (toRealm < realm || toRealm == realm && toStage <= stage) return;
+            realm = toRealm;
+            stage = toStage;
+            if (announce) GameEvents.RaiseRealmChanged(realm, stage);
+        }
+
+        private void Promote(SectRank rank)
+        {
+            if (rank > sectRank) sectRank = rank;
+        }
+    }
+}

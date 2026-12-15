@@ -14,7 +14,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sect_kit as K  # noqa: E402
-from sect_kit import (TAU, blob, box, cyl, flower, footprint_circle, footprint_poly, footprint_rect,  # noqa: E402
+from sect_kit import (TAU, blob, block_rect, box, cyl, flower, footprint_circle, footprint_poly, footprint_rect,  # noqa: E402
+                      walk_floor, walk_stairs,
                       grass, hip_roof, lathe, leaf_cloud, night_light, panel, rail_line, sphere, steps, tube)
 from mathutils import Vector  # noqa: E402
 
@@ -60,17 +61,25 @@ def LEAF_GREEN():
 
 # ---------------------------------------------------------------- building parts
 
-def podium(p, W, D, h, stairs=None, stairs_n=3, rim=True):
-    """Stone platform W x D, top at z = h, with optional front stairs `stairs` wide."""
+def podium(p, W, D, h, stairs=None, stairs_n=3, rim=True, landing=None):
+    """Stone platform W x D, top at z = h, with optional front stairs `stairs` wide.
+    Đi lại: bệ đặc; bậc đi lên được. landing: y của mặt trước nhà, có thì mở chiếu nghỉ từ đầu bậc tới đó (đứng trước
+    cửa). Nhà mở mặt trước thì tự khai báo thêm walk_floor cho sàn trong nhà."""
     box(p + " podium", (0, 0, h / 2), (W, D, h), K.stone_blocks())
     if rim:
         box(p + " podium rim", (0, 0, h - 0.035), (W + 0.08, D + 0.08, 0.07), K.STONE_LIGHT())
     box(p + " floor", (0, 0, h + 0.005), (W - 0.04, D - 0.04, 0.02), K.paving())
+    walk_floor(-W / 2, -D / 2, W / 2, D / 2, h, open=False)
     if stairs:
         steps(p + " stairs", (0, -D / 2, h), stairs, 0.17, h, stairs_n, K.STONE_LIGHT())
         for sx in (-1, 1):
             box(f"{p} stair cheek {sx}", (sx * (stairs / 2 + 0.07), -D / 2 - stairs_n * 0.085, h / 2 - 0.02),
                 (0.14, stairs_n * 0.17, h - 0.04), K.STONE())
+            # má bậc: không bước ngang ra khỏi bậc (lệch ra ngoài một chút để ít ăn vào bề ngang bậc)
+            block_rect(sx * (stairs / 2 + 0.1), -D / 2 - stairs_n * 0.085, 0.07, stairs_n * 0.085)
+        walk_stairs(0, stairs, -D / 2, 0.17, stairs_n, h)
+        if landing is not None:
+            walk_floor(-(stairs / 2 + 0.14), -D / 2, stairs / 2 + 0.14, landing, h)
 
 
 def column(p, x, y, z0, h, r=0.085, mat=None):
@@ -211,7 +220,7 @@ def roof(p, W, D, z_eave, rise, colors=K.ROOF_BLUE, over=0.55, lift=0.2, ridge_m
 @asset("DiscipleHouse", 0)
 def disciple_house():
     W, D, ph = 4.2, 2.4, 0.3
-    podium("house", W + 0.7, D + 0.6, ph, stairs=1.1)
+    podium("house", W + 0.7, D + 0.6, ph, stairs=1.1, landing=-D / 2 - 0.09)
     zt = hall("house", W, D, ph, 1.5, ["wall", "window", "door", "window", "wall"])
     top = roof("house", W, D, zt, 1.0, K.ROOF_BLUE, over=0.55)
     ridge_pearl("house", 0, 0, top + 0.05)
@@ -222,7 +231,7 @@ def disciple_house():
 def library():
     """Tàng Kinh Các: two storeys, lit reading windows, a gabled porch over the door."""
     W, D, ph = 7.0, 3.0, 0.4
-    podium("lib", W + 0.8, D + 0.8, ph, stairs=1.4)
+    podium("lib", W + 0.8, D + 0.8, ph, stairs=1.4, landing=-D / 2 - 0.09)
     zt = hall("lib", W, D, ph, 1.5, ["window", "window", "window", "door", "window", "window", "window"],
               sides="window")
     # lower eave skirt up to the upper storey
@@ -255,6 +264,10 @@ def martial_hall():
     W, D, ph = 7.8, 2.8, 0.25
     podium("dojo", W + 0.6, D + 0.6, ph, stairs=2.2, stairs_n=2)
     zt = hall("dojo", W, D, ph, 1.6, ["open"] * 7, sides="wall", frieze=BLUE_FRIEZE())
+    # đi vào trong: từ mép bệ tới trước giá binh khí ở vách sau; cột mặt trước chặn, lối vào giữa các cột
+    walk_floor(-W / 2 + 0.15, -(D + 0.6) / 2, W / 2 - 0.15, D / 2 - 0.35, ph + 0.02)
+    for i in range(1, 7):
+        block_rect(-W / 2 + W * i / 7, -D / 2, 0.09, 0.09)
     # dark wooden floor with the sect emblem
     box("dojo boards", (0, 0, ph + 0.02), (W - 0.1, D - 0.1, 0.03), WOOD_FLOOR())
     cyl("dojo emblem ring", (0, -0.15), 0.85, ph + 0.035, ph + 0.045, K.GOLD(), n=40)
@@ -280,7 +293,6 @@ def martial_hall():
     for sx in (-1, 1):
         hanging_lantern(f"dojo lantern {sx}", sx * (W / 2 - 0.05), -D / 2 - 0.05, ph + 1.6)
         hanging_lantern(f"dojo lantern in {sx}", sx * (W / 2 - 2.25), -D / 2 - 0.05, ph + 1.6, light=False)
-    # back and sides block; the open front is walkable up to the floor edge
     footprint_rect(0, 0, (W + 0.6) / 2, (D + 0.6) / 2)
 
 
@@ -323,16 +335,33 @@ def main_hall():
         lathe(f"main censer {sx}", [(0.0, ph), (0.16, ph + 0.02), (0.22, ph + 0.18), (0.2, ph + 0.34), (0.23, ph + 0.38),
                                     (0.0, ph + 0.38)], K.bronze(), center=(x, y), n=16)
     footprint_rect(0, 0.05, (W + 1.0) / 2, (D + 0.9) / 2)
+    # đi lại: bậc dưới lên lối dọc mặt trước thềm thấp, bậc giữa lên chiếu nghỉ trước ba cửa; phần còn lại của hai thềm đặc
+    y_low, y_up = -(D + 1.8) / 2, -(D + 0.9) / 2 + 0.05
+    walk_floor(-(W + 2.0) / 2, y_low, (W + 2.0) / 2, (D + 1.8) / 2, 0.36, open=False)
+    walk_floor(-(W + 1.0) / 2, y_up, (W + 1.0) / 2, (D + 0.9) / 2 + 0.05, ph, open=False)
+    walk_floor(-(W + 2.0) / 2, y_low, (W + 2.0) / 2, y_up, 0.36)
+    walk_stairs(0, 2.6, y_low, 0.17, 2, 0.36)
+    walk_stairs(0, 2.2, y_up, 0.17, 2, ph, z_bot=0.36)
+    walk_floor(-1.75, y_up, 1.75, -D / 2 - 0.09, ph)
+    for sx in (-1, 1):
+        block_rect(sx * 1.48, y_up + 0.05, 0.38, 0.07)                # lan can hai bên đầu bậc trên
+        block_rect(sx * 1.4, y_low - 0.17, 0.07, 0.17)                # hai bên bậc dưới
 
 
 @asset("ArtifactPavilion", 0)
 def artifact_pavilion():
     """Vạn Khí Các: teal-roofed treasure pavilion, glowing display cases on both floors."""
     W, D, ph = 7.2, 3.2, 0.45
-    podium("vk", W + 0.8, D + 0.8, ph, stairs=1.8, stairs_n=3)
+    podium("vk", W + 0.8, D + 0.8, ph, stairs=1.8, stairs_n=3, landing=-D / 2 - 0.09)
     teal_glow = (0.25, 0.95, 0.85)
     zt = hall("vk", W, D, ph, 1.75, ["tallwindow", "tallwindow", "open", "open", "open", "tallwindow", "tallwindow"],
               sides="window")
+    # vào trong qua ba gian mở, tới trước vách trưng bày; cột giữa các gian và ba bệ ngọc chặn
+    walk_floor(-1.45, -D / 2 - 0.09, 1.45, D / 2 - 0.55, ph)
+    for x in (-W / 14, W / 14):
+        block_rect(x, -D / 2, 0.09, 0.09)
+    for x in (-1.0, 0.0, 1.0):
+        block_rect(x, 0.3, 0.22, 0.22)
     # display niches seen through the open bays
     box("vk inner wall", (0, D / 2 - 0.4, ph + 0.9), (W * 0.45, 0.06, 1.7),
         K.emissive((0.05, 0.25, 0.22), teal_glow, 0.6, glow_strength=0.8, name="DisplayWall"))
@@ -483,6 +512,11 @@ def study():
     steps("study stairs", (0, cy - PD / 2, ph), 1.0, 0.17, ph, 3, K.STONE_LIGHT())
     for sx in (-1, 1):
         box(f"study stair cheek {sx}", (sx * 0.57, cy - PD / 2 - 0.255, ph / 2 - 0.02), (0.14, 0.51, ph - 0.04), K.STONE())
+        block_rect(sx * 0.6, cy - PD / 2 - 0.255, 0.07, 0.255)
+    # đi lại: bệ đặc, bậc và lối giữa hiên lên tới cửa (bàn viết và bình quyển trục hai bên chắn phần hiên còn lại)
+    walk_floor(-PW / 2, cy - PD / 2, PW / 2, cy + PD / 2, ph, open=False)
+    walk_stairs(0, 1.0, cy - PD / 2, 0.17, 3, ph)
+    walk_floor(-0.64, cy - PD / 2, 0.64, -D / 2 - 0.09, ph)
     zt = hall("study", W, D, ph, 1.4, ["window", "door", "window"], sides="window", frieze=BLUE_FRIEZE())
     slate = ((0.022, 0.025, 0.03), (0.085, 0.09, 0.1))
     roof("study", W, D, zt, 0.95, slate, over=0.65)

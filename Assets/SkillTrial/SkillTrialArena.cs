@@ -1,4 +1,5 @@
 using System;
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.World;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,6 +28,9 @@ namespace PhamNhanVanDao.SkillTrial
         }
 
         private SectStory mission;
+        // trận nhiệm vụ: khí huyết, linh lực của nhân vật lúc vào sân; R đánh lại từ số này, rời sân thì ghi kết quả về nhân vật
+        private bool carried;
+        private float carriedHealth, carriedQi;
         private float nextAttack,opponentMax=TrialState.MaxTargetHealth;
         private bool victory;
         private int practiceSchool = -1;
@@ -65,9 +69,15 @@ namespace PhamNhanVanDao.SkillTrial
             if (PeakTraining.School != null)
             {
                 practiceSchool = Array.IndexOf(SchoolKeys,PeakTraining.School);
-                practice = PeakProgress.Read();
+                practice = SaveGame.Current.peaks;
                 if(PeakTraining.Battle || PeakTraining.Mission==ChapterStep.Lesson)
-                    mission=SectStory.Load();
+                    mission=SaveGame.Current.story;
+                if(PeakTraining.Battle)
+                {
+                    carried=true;
+                    carriedHealth=SaveGame.Player.hp;
+                    carriedQi=SaveGame.Player.qi;
+                }
             }
             BuildLayout();
             ResetTrial();
@@ -81,6 +91,13 @@ namespace PhamNhanVanDao.SkillTrial
         {
             stage?.Dispose();
             if (radiance) Destroy(radiance);
+            if (carried)
+            {
+                // thua thì còn thoi thóp 1 khí huyết, về tông môn tự hồi dần
+                SaveGame.Player.hp = Mathf.Max(1f, state.Health);
+                SaveGame.Player.qi = state.Qi;
+                SaveGame.Save();
+            }
         }
 
         private void ResetTrial()
@@ -88,6 +105,7 @@ namespace PhamNhanVanDao.SkillTrial
             state.Reset();
             if(PeakTraining.Battle)
             {
+                if(carried) state.Carry(carriedHealth,carriedQi);
                 opponentMax=PeakTraining.Mission switch
                 {
                     ChapterStep.Outer=>80, ChapterStep.Duel=>105, ChapterStep.Inner=>140, _=>185
@@ -126,7 +144,9 @@ namespace PhamNhanVanDao.SkillTrial
             totalDamage=0;
             chainText.text="";
             visuals.Clear();
-            statusText.text = "Space thi triển chiêu đã chọn. K đâm kiếm ở cự ly gần.";
+            statusText.text = carried
+                ? "Trận thật: mang theo khí huyết, linh lực hiện có. Space thi triển chiêu, K đâm kiếm không tốn linh lực."
+                : "Space thi triển chiêu đã chọn. K đâm kiếm ở cự ly gần.";
         }
 
         private void Update()
@@ -175,6 +195,7 @@ namespace PhamNhanVanDao.SkillTrial
                     victory=true;
                     attackAt=0;
                     if(mission.step==PeakTraining.Mission) mission.Next();
+                    GameEvents.RaiseEnemyDefeated(SectStory.OpponentId(PeakTraining.Mission));
                 }
                 if(victory) statusText.text="Đã thắng · Nhấn Esc về tông môn và J để xem nhiệm vụ tiếp theo.";
                 else if(state.Health<=0) statusText.text="Thất bại · Nhấn R để thử lại hoặc Esc để về tông môn.";
@@ -222,6 +243,10 @@ namespace PhamNhanVanDao.SkillTrial
                 if (keyboard.kKey.wasPressedThisFrame && !swordLocked && Now >= castUntil &&
                     state.Health > 0 && state.TargetHealth > 0 && Now >= state.DodgeUntil)
                     BasicThrust();
+                else if (keyboard.leftShiftKey.wasPressedThisFrame && state.Health > 0 && Now >= state.DodgeUntil && !swordLocked &&
+                         !freeCast && !state.TrySpendQi(1f))
+                    statusText.text = carried ? "Thiếu linh lực để né (mỗi lần né tốn 1)."
+                        : "Thiếu linh lực để né (mỗi lần né tốn 1). Bấm R để làm mới sân thử.";
                 else if (keyboard.leftShiftKey.wasPressedThisFrame && state.Health > 0 && Now >= state.DodgeUntil && !swordLocked)
                 {
                     // A short practice dodge gives every school a way to test a timed counter.
@@ -324,7 +349,8 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if (!state.TrySpend(skill, Now, freeCast, out string reason))
             {
-                statusText.text = reason;
+                // trận thật: R chỉ đánh lại từ lúc vào sân, không nạp đầy linh lực
+                statusText.text = carried && state.Qi < skill.qi ? "Thiếu linh lực. Dùng K đâm kiếm, không tốn linh lực." : reason;
                 return false;
             }
             Vector2 start = player;

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using PhamNhanVanDao.UI;
 using UnityEngine.UI;
 
 namespace PhamNhanVanDao.World
@@ -8,7 +9,7 @@ namespace PhamNhanVanDao.World
     public sealed partial class SectPeaks
     {
         private SectStory story;
-        private Text journal;
+        private HudCard journal;
         private bool reading;
         private PeakStandard waypoint;
 
@@ -26,7 +27,8 @@ namespace PhamNhanVanDao.World
                 Destroy(waypoint.gameObject);
                 waypoint=null;
             }
-            journal.text=story.Ended ? "J    Hồi ký   ·   Đã hoàn thành" : "J    "+story.Read().Title;
+            if(story.Ended) journal.Set("HỒI KÝ","Đã hoàn thành");
+            else journal.Set("NHIỆM VỤ",story.Read().Title);
             if(story.Started && !story.Ended && story.step!=ChapterStep.Lesson && story.step!=ChapterStep.Vow)
             {
                 if(quest && quest.Position==Destination)
@@ -59,8 +61,10 @@ namespace PhamNhanVanDao.World
             panel.anchorMin=panel.anchorMax=panel.pivot=new(.5f,.5f);
             panel.anchoredPosition=Vector2.zero;
             Box(panel,0,0,996,3,Gold);
-            Label(panel,35,21,736,32,"PHÀM NHÂN VẤN ĐẠO     /     "+Chapter.ToUpperInvariant(),16,Gold,true);
+            Label(panel,35,21,590,32,"PHÀM NHÂN VẤN ĐẠO     /     "+(sideTab ? "NHIỆM VỤ PHỤ" : Chapter.ToUpperInvariant()),16,Gold,true);
+            Button(panel,636,20,186,37,sideTab ? "Chính tuyến" : SideTabCaption,sideTab ? Row : Jade,()=>{sideTab=!sideTab;DrawJournal();});
             Button(panel,834,20,130,37,"Esc   Đóng",Row,Close);
+            if(sideTab){DrawSideQuests(panel);return;}
             Label(panel,33,65,914,55,page.Title,34,Paper,true);
             Label(panel,36,120,915,30,page.Place,18,Muted);
             Box(panel,35,163,925,1,Row);

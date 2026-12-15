@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.World;
 using UnityEngine;
@@ -10,8 +11,9 @@ namespace PhamNhanVanDao.Interaction
     /// chuyện. Đối tượng này nằm trên mặt bằng như nhân vật chính; hình (<see cref="SpriteRenderer"/> con) được dựng đứng
     /// vào cảnh Thanh Huyền Tông theo độ cao mặt đất, bị nhà cửa đứng trước che đúng, tối đi trong bóng râm. Ở scene
     /// phẳng (không có <see cref="TongMonView"/>) hình đứng ngay tại chỗ.
-    /// Lời thoại nằm trong một <see cref="DialogueData"/>; nhiệm vụ sau này nghe <see cref="Talked"/> để biết người chơi
-    /// đã nói chuyện xong với ai (theo <see cref="Id"/>) và có thể đổi <see cref="Dialogue"/>.
+    /// Lời thoại nằm trong một <see cref="DialogueData"/>. Hệ thống nhiệm vụ đặt <see cref="Script"/> để thay lời một lần
+    /// trò chuyện (giao việc, nghe báo tin) và <see cref="VerbFor"/> để đổi chữ trên lời nhắc; <see cref="Talked"/> báo
+    /// người chơi đã nói chuyện xong với ai (theo <see cref="Id"/>).
     /// </summary>
     public sealed class Npc : Interactable
     {
@@ -38,6 +40,28 @@ namespace PhamNhanVanDao.Interaction
         /// <summary>Người chơi vừa nói chuyện xong với một NPC.</summary>
         public static event Action<Npc> Talked;
 
+        /// <summary>Lời nói thay lời thoại thường cho một lần trò chuyện, và việc làm khi nói xong.</summary>
+        internal sealed class Talk
+        {
+            public IReadOnlyList<DialogueData.Line> Lines;
+            public Action Done;
+        }
+
+        /// <summary>Hỏi NPC có lời riêng cho lần nói chuyện này không (nhiệm vụ đặt vào). Trả null là nói lời thường.</summary>
+        internal static Func<Npc, Talk> Script;
+
+        /// <summary>Chữ trên lời nhắc thay cho <see cref="Verb"/> thường (ví dụ "Nhận nhiệm vụ"). Trả null là chữ thường.</summary>
+        internal static Func<Npc, string> VerbFor;
+
+        // Project tắt nạp lại domain khi bấm Play: bỏ người nghe và lời thay của lần chơi trước.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearStatics()
+        {
+            Talked = null;
+            Script = null;
+            VerbFor = null;
+        }
+
         private Transform player;
         private DayNightCycle sky;
         private Vector3 headAnchor;
@@ -45,10 +69,12 @@ namespace PhamNhanVanDao.Interaction
         private bool inScene;
 
         public string Id => id;
+        /// <summary>Hướng NPC nhìn khi đứng yên: chỗ người chơi đứng nói chuyện là phía trước mặt.</summary>
+        internal Facing Rest => facing;
         internal Sprite Portrait => down;
         internal SpriteRenderer Image => body;
         public override string Title => displayName;
-        public override string Verb => verb;
+        public override string Verb => VerbFor?.Invoke(this) ?? verb;
         public override Vector3 PromptAnchor => headAnchor;
         public override bool CanInteract => base.CanInteract && !IsTalking && dialogue != null;
 
@@ -130,11 +156,13 @@ namespace PhamNhanVanDao.Interaction
                 Debug.LogWarning("Scene chưa có hộp thoại (DialogueBox trên Canvas).", this);
                 return;
             }
+            Talk talk = Script?.Invoke(this);
             IsTalking = true;
             Turn(FacingOf((Vector2)who.transform.position - Position));
-            box.Show(dialogue, displayName, who.Player, () =>
+            box.Show(talk != null ? talk.Lines : dialogue != null ? dialogue.Lines : null, displayName, who.Player, () =>
             {
                 IsTalking = false;
+                talk?.Done?.Invoke();
                 Talked?.Invoke(this);
             });
         }

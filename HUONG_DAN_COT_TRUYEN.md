@@ -64,4 +64,4 @@ Ba mục **Mật lệnh** trong sổ P dẫn tới ba thư mời riêng. Thử t
 
 ## Phạm vi bản thử
 
-Bản đồ dùng cảnh Thanh Huyền Tông hiện có. Thanh Vân Thôn, Hậu Sơn và Vạn Thú Sâm Lâm được thể hiện bằng các đoạn truyện và điểm tương tác trên bản đồ. Bốn trận đấu dùng chung võ đài. Sân luyện ghi nhận mỗi chiêu khi thi triển thành công, kể cả chiêu hỗ trợ. Tiến độ lưu bằng PlayerPrefs trên máy đang chơi.
+Bản đồ dùng cảnh Thanh Huyền Tông hiện có. Thanh Vân Thôn, Hậu Sơn và Vạn Thú Sâm Lâm được thể hiện bằng các đoạn truyện và điểm tương tác trên bản đồ. Bốn trận đấu dùng chung võ đài. Sân luyện ghi nhận mỗi chiêu khi thi triển thành công, kể cả chiêu hỗ trợ. Tiến độ lưu trong tệp `save0.json` trên máy đang chơi (xem mục **Lưu game** trong README). Muốn chơi lại từ đầu, chọn **Tools → Phàm Nhân Vấn Đạo → Lưu game → Xoá bản lưu**.
