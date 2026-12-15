@@ -65,6 +65,7 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
@@ -86,38 +87,53 @@
     <Compile Include="Assets\Scripts\UI\GameHud.Guide.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestDefinition.cs" />
     <Compile Include="Assets\SkillTrial\TrialCatalog.cs" />
+    <Compile Include="Assets\Scripts\World\GuardianSkin.cs" />
+    <Compile Include="Assets\SkillTrial\PixelVolley.cs" />
     <Compile Include="Assets\Scripts\Core\QuestLog.cs" />
+    <Compile Include="Assets\Scripts\World\CelestialWisp.cs" />
     <Compile Include="Assets\Scripts\Core\AssemblyInfo.cs" />
+    <Compile Include="Assets\Scripts\World\TreasureStage.cs" />
+    <Compile Include="Assets\SkillTrial\SkillTrialArena.Impact.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Finale.cs" />
     <Compile Include="Assets\Scripts\World\TongMonBackdrop.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Story.cs" />
     <Compile Include="Assets\Scripts\World\PeakTraining.cs" />
     <Compile Include="Assets\Scripts\World\BagIcon.cs" />
+    <Compile Include="Assets\Scripts\World\Guardians.cs" />
     <Compile Include="Assets\Scripts\Player\AfterImageTrail.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.cs" />
     <Compile Include="Assets\Scripts\World\AmbienceSprites.cs" />
     <Compile Include="Assets\Scripts\World\HeroActionView.cs" />
     <Compile Include="Assets\Scripts\World\SectStory.cs" />
+    <Compile Include="Assets\Scripts\World\SectCombat.cs" />
+    <Compile Include="Assets\Scripts\UI\GameHud.Combat.cs" />
     <Compile Include="Assets\SkillTrial\TrialStage.cs" />
     <Compile Include="Assets\Scripts\World\TongMonView.cs" />
+    <Compile Include="Assets\SkillTrial\SkillMotion.cs" />
     <Compile Include="Assets\Scripts\World\FollowCamera2D.cs" />
     <Compile Include="Assets\Scripts\Interaction\DialogueBox.cs" />
+    <Compile Include="Assets\Scripts\World\TreasureStats.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Quests.cs" />
     <Compile Include="Assets\Scripts\Core\SaveGame.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Sword.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Cinematic.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.cs" />
+    <Compile Include="Assets\Scripts\World\SectCombatView.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.UI.cs" />
     <Compile Include="Assets\Scripts\Core\PlayerState.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Signatures.cs" />
+    <Compile Include="Assets\SkillTrial\PixelStage.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.cs" />
+    <Compile Include="Assets\Scripts\World\TreasureCatalog.cs" />
     <Compile Include="Assets\Scripts\Interaction\Npc.cs" />
     <Compile Include="Assets\Scripts\UI\UiKit.cs" />
+    <Compile Include="Assets\Scripts\World\SacredFlights.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestTracker.cs" />
     <Compile Include="Assets\Scripts\World\BannerSway.cs" />
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
     <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
+    <Compile Include="Assets\Scripts\World\GearRadar.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.VanKiem.cs" />
     <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\Interaction\PlayerInteractor.cs" />
@@ -130,13 +146,17 @@
   <ItemGroup>
     <None Include="Assets\Art\TongMon\TongMonBackdrop.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\Relic.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\TreasureIcon.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\MyriadSky.cginc" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\Guardian.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\CelestialImpact.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\CloudCourt.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\TreasureStage.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\CelestialSky.cginc" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\AirborneHero.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TrainingHall.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\MyriadLight.shader" />
+    <None Include="Assets\StreamingAssets\Celestial-Credits.txt" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Credits.txt" />
   </ItemGroup>
   <ItemGroup>

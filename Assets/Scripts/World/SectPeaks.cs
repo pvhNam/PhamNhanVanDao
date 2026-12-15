@@ -168,6 +168,7 @@ namespace PhamNhanVanDao.World
         private void OnDestroy()
         {
             foreach(var preview in previews) if(preview) Destroy(preview);
+            if(cutout) Destroy(cutout);
             if (Pixel) Destroy(Pixel);
             if (unlit) Destroy(unlit);
         }
@@ -181,12 +182,20 @@ namespace PhamNhanVanDao.World
             if (!opened)
             {
                 if(keys!=null && keys.tabKey.wasPressedThisFrame) OpenBag();
+                else if(keys!=null && keys.bKey.wasPressedThisFrame) OpenDragon();
                 else if(keys!=null && keys.jKey.wasPressedThisFrame) OpenJournal();
                 else if(keys!=null && keys.pKey.wasPressedThisFrame && LabelsVisible && player.enabled) Open(-1);
                 return;
             }
             if (frame==Time.frameCount) return;
-            if (keys!=null && (keys.escapeKey.wasPressedThisFrame || (inBag && keys.tabKey.wasPressedThisFrame) || keys.pKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)) { Close(); return; }
+            if (keys!=null && (keys.escapeKey.wasPressedThisFrame || (inBag && keys.tabKey.wasPressedThisFrame) || (watching && keys.bKey.wasPressedThisFrame) || keys.pKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)) { Close(); return; }
+            if(inBag)
+            {
+                if(keys?.leftArrowKey.wasPressedThisFrame==true) Browse(-1);
+                else if(keys?.rightArrowKey.wasPressedThisFrame==true) Browse(1);
+                else if(watching && keys?.cKey.wasPressedThisFrame==true) ChangeLens();
+                return;
+            }
             if(ward)
             {
                 float phase=Mathf.Repeat(Time.unscaledTime-wardStart,1.6f);
@@ -212,6 +221,7 @@ namespace PhamNhanVanDao.World
 
         private void Close()
         {
+            StopWatching();
             inBag=reading=ward=puzzle=confirming=false;
             book.gameObject.SetActive(false);
             map.enabled=true;

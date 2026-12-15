@@ -9,7 +9,7 @@ namespace PhamNhanVanDao.UI
     // xem vừa đi được; tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
     internal sealed partial class GameHud
     {
-        private const float GuideWidth = 720f, GuideHeight = 474f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
+        private const float GuideWidth = 720f, GuideHeight = 504f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
 
         private RectTransform guide;
         private int guideFrame = -1;
@@ -67,8 +67,9 @@ namespace PhamNhanVanDao.UI
             y = Entry(28f, y, "Nhảy", "Space");
             y = Entry(28f, y, "Ngự kiếm bay / hạ xuống", "F");
             y = Section(28f, y + 12f, "CHIẾN ĐẤU");
-            y = Entry(28f, y, "Đâm kiếm theo hướng nhìn", "K");
-            y = Entry(28f, y, "Đâm về phía con trỏ", "Chuột trái");
+            y = Entry(28f, y, "Đánh thường · giữ liên đòn", "K");
+            y = Entry(28f, y, "Đánh theo hướng trỏ", "Chuột trái");
+            y = Entry(28f, y, "Đặt / thu mộc nhân", "T");
             y = Section(28f, y + 12f, "LINH LỰC");
             UiKit.Label(guide, 28f, y, Column, 44f, "Ngự kiếm tốn 1 mỗi 2 giây trên không, khinh công tốn 1 mỗi lần chạy. " +
                 "Nghỉ tay một lúc thì linh lực tự hồi.", font, 13, UiKit.Muted);

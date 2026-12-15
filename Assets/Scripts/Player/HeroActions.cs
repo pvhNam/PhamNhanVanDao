@@ -3,47 +3,46 @@ using PhamNhanVanDao.Interaction;
 using PhamNhanVanDao.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.EventSystems;
 
 namespace PhamNhanVanDao.Player
 {
     // Movement stays on the collision plane. Only TongMonView projects the elevation.
     internal sealed class HeroActions
     {
-        private const float JumpDuration = .74f, FlightHeight = 2.35f, ThrustDuration = .43f;
+        private const float JumpDuration = .74f, FlightHeight = 2.35f;
         // ngự kiếm: cất cánh tốn 1 linh lực, rồi cứ FlightQiSeconds giây trên không lại tốn 1; hạ xuống thì không tốn
         private const float FlightQiCost = 1f, FlightQiSeconds = 2f;
-        private readonly TongMonView view;
         private readonly PlayerSpriteAnimation look;
-        private float jump, flightTime, thrust, landTime, flightBill;
+        private float jump, flightTime, landTime, flightBill;
         private bool riding;
-        private Vector2 aim;
         private int resumed;
         public readonly HeroBag Bag = SaveGame.Player.bag;
+        public readonly SectCombat Combat;
 
         public float Altitude { get; private set; }
         public bool Flying { get; private set; }
         public bool Riding => riding;
         public bool Jumping => jump > 0;
-        public bool Attacking => thrust > 0;
-        public Vector2 Facing => Attacking ? aim : look.Heading;
+        public bool Attacking => Combat.Active;
+        public Vector2 Facing => Attacking ? Combat.Aim : look.Heading;
+        public Vector3 Grip => look.Grip;
         public float JumpPhase => Jumping ? 1 - jump / JumpDuration : 0;
-        public float StrikePhase => Attacking ? 1 - thrust / ThrustDuration : 0;
+        public float StrikePhase => Combat.Phase;
         public float Landing => Mathf.Clamp01(landTime / .27f);
-        public float Extension => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.16f,.37f,StrikePhase))
-            * (1 - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,1,StrikePhase)));
+        public float Extension => Combat.Extension;
 
         public HeroActions(TongMonView camera, PlayerSpriteAnimation sprite)
         {
-            view = camera;
             look = sprite;
+            Combat = new SectCombat(camera, sprite, Bag);
             Bag.EndBoost(); // túi đồ dùng chung qua các scene, còn hiệu lực đan dược hết khi rời cảnh
         }
 
         public void Resume() => resumed = Time.frameCount;
         public void Reset()
         {
-            Altitude = jump = flightTime = thrust = landTime = 0;
+            Combat.Cancel();
+            Altitude = jump = flightTime = landTime = 0;
             Flying = riding = false;
         }
 
@@ -52,11 +51,11 @@ namespace PhamNhanVanDao.Player
             if (Time.frameCount == resumed || DialogueBox.IsOpen || DialogueBox.ClosedFrame == Time.frameCount) return;
             var keys = Keyboard.current;
             if (keys != null && (keys.tabKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame ||
-                keys.pKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame)) return;
+                keys.pKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame || keys.mKey.wasPressedThisFrame ||
+                keys.bKey.wasPressedThisFrame)) return;
 
             float dt = Time.deltaTime;
             landTime = Mathf.Max(0, landTime - dt);
-            thrust = Mathf.Max(0, thrust - dt);
             Bag.Tick(dt);
             if (keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
             {
@@ -88,20 +87,7 @@ namespace PhamNhanVanDao.Player
                 if (!Jumping) Land();
             }
 
-            if (Attacking) return;
-            var mouse = Mouse.current;
-            bool click = mouse != null && mouse.leftButton.wasPressedThisFrame &&
-                (!EventSystem.current || !EventSystem.current.IsPointerOverGameObject());
-            if (!click && keys?.kKey.wasPressedThisFrame != true) return;
-            Vector2 direction = input;
-            if (click)
-            {
-                Vector2 centre = view.View.WorldToScreenPoint(view.Hero.position + Vector3.up * .35f);
-                direction = mouse.position.ReadValue() - centre;
-                direction.y /= Mathf.Sin(TongMonView.Elevation * Mathf.Deg2Rad);
-            }
-            aim = direction.sqrMagnitude > .01f ? direction.normalized : look.Heading;
-            thrust = ThrustDuration;
+            Combat.Tick(input, Altitude, dt);
         }
 
         private void Land()
@@ -116,10 +102,12 @@ namespace PhamNhanVanDao.Player
             {
                 float t = StrikePhase;
                 if (t < .18f) return Vector2.zero;
-                if (t < .59f) return aim * (11f * Mathf.Sin((t - .18f) / .41f * Mathf.PI));
+                if (t < .59f) return Combat.StepVelocity;
                 movement *= Mathf.InverseLerp(.59f, 1, t);
             }
             float factor = Flying ? 2.25f + .65f * (sprint - 1) : sprint;
+            if (Flying) factor *= 1 + Bag.Stats.Flight * .01f;
+            if (!riding && !Jumping) factor *= 1 + Bag.Stats.Run * .01f;
             if (Flying && Bag.charm == 2) factor *= 1.2f;
             if (!riding && !Jumping && Bag.charm == 3) factor *= 1.15f;
             return movement * (speed * factor * (Bag.Boost > 0 ? 1.25f : 1));
@@ -132,8 +120,16 @@ namespace PhamNhanVanDao.Player
     {
         public int pills = 3;
         public int sword, robe, charm;
+        public int weapon, relic;
+        public TreasureStats Stats => TreasureStats.Sum(weapon,relic);
+        public int PowerBonus => Stats.Power;
+        public int GuardBonus => Stats.Guard;
+        public int FocusBonus => Stats.Focus;
+        public int ReachBonus => Stats.Reach;
         public static readonly string[] Models = { "KimVan", "BangTam", "TuTinh", "HacLong" };
         public float Boost { get; private set; }
+
+        public static HeroBag Load() => SaveGame.Player.bag;
 
         internal void Validate()
         {
@@ -141,11 +137,15 @@ namespace PhamNhanVanDao.Player
             sword = Mathf.Clamp(sword, 0, Models.Length - 1);
             robe = Mathf.Clamp(robe, 0, 4);
             charm = Mathf.Clamp(charm, 0, 3);
+            if (weapon < 0 || weapon > TreasureCatalog.Weapons.Length) weapon = 0;
+            if (relic < 0 || relic > TreasureCatalog.Relics.Length) relic = 0;
         }
 
         internal void EndBoost() => Boost = 0;
 
-        public void EquipSword(int index) { sword = index; Save(); }
+        public void EquipSword(int index) { sword = index; weapon = 0; Save(); }
+        public void EquipWeapon(int id) { weapon = id; Save(); }
+        public void ToggleRelic(int id) { relic = id == relic ? 0 : id; Save(); }
         public void Wear(int index) { robe = index; Save(); }
         public void ChangeCharm(int index) { charm = charm == index ? 0 : index; Save(); }
 

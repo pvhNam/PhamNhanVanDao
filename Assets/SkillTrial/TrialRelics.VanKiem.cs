@@ -11,40 +11,130 @@ namespace PhamNhanVanDao.SkillTrial
         public const string Myriad="VK01-1";
         // One timeline drives the visible tip, collision and damage. Indices are in
         // launch order, including the twelve red sentinels and the finishing blade.
-        public const int SilverCount=144, GuardCount=12, Last=SilverCount+GuardCount;
+        public const int Count=350, GuardCount=12, Last=Count-1, SilverCount=Last-GuardCount;
         public const float Finish=9.82f;
-        private const float Flight=.86f;
-        public static float Launch(int i) => i<SilverCount ? 1.18f+i*.046f :
-            i<Last ? 7.86f+(i-SilverCount)*.085f : 9.12f;
+        public const float SealRadius=146.5f;
+        internal const float Flight=1.11f;
+        public const int Opening=12;
+        public static float Launch(int i)
+        {
+            if(i<Opening)return 1.47f+i*.054f;
+            if(i<SilverCount)
+            {
+                // Five surges. The slope stays positive, preserving contact order.
+                float x=(i-Opening)/(float)(SilverCount-Opening);
+                return 2.12f+5.38f*x-.022f*Sin(5*Circle*x);
+            }
+            return i<Last ? 7.54f+(i-SilverCount)*.089f : 9.12f;
+        }
         public static float Arrival(int i) => i==Last ? Finish : Launch(i)+Flight;
-
-        public static float PowerShare(int i) => i<SilverCount ? 3f/(7*SilverCount) :
-            i<Last ? 2f/(7*GuardCount) : 2f/7;
+        public static float PowerShare(int i) => i<SilverCount ? .7f/SilverCount :
+            i<Last ? .15f/GuardCount : .15f;
 
         private static float Lane(int i) => Repeat(i*.618034f+.31f,1)*2-1;
+        public const int HaloCount=24;
+        public static float HaloAngle(float age) => age*.66f+.08f*Sin(age*3);
+        // Randomness belongs to the seal, not to the game's combat RNG.
+        private readonly System.Random sealRandom = new();
+        private readonly Vector2[] endpoints = new Vector2[Count];
+        private readonly Vector2[] exits = new Vector2[Count];
+        private readonly Vector2[] segmentOrigin = new Vector2[Count];
+        private readonly float[] segmentStart = new float[Count];
 
-        // Target and endpoint are locked at release. The contact spark and the
-        // mesh share the same endpoint, including the small spread on the torso.
-        private readonly Vector2[] endpoints = new Vector2[Last+1];
+        private Vector2 SampleSeal(Vector2 torso)
+        {
+            // Uniform area, with a small inset for the glint. At point blank
+            // range only the part of the seal behind the target can fire.
+            const float radius=SealRadius-12;
+            Vector2 center=Gate;
+            float right=Max(center.x-34,torso.x-55);
+            Vector2 point;
+            do
+            {
+                float angle=Circle*(float)sealRandom.NextDouble();
+                float r=radius*Sqrt((float)sealRandom.NextDouble());
+                point=center+Oval(angle,r,r);
+            }
+            while(point.x>right || point.x < -496 || point.y>276);
+            return point;
+        }
+
+        public void ReleaseBlade(int i, Vector2 torso)
+        {
+            // Sample once. Re-aiming and redrawing the wake must never move
+            // the launch point. The finishing sword still descends from above.
+            if(i!=Last)
+            {
+                exits[i]=SampleSeal(torso);
+                segmentOrigin[i]=exits[i];
+                segmentStart[i]=0;
+            }
+            AimBlade(i,torso);
+        }
+
+        public void Redirect(int i,Vector2 torso)
+        {
+            float age=CastAge;
+            if(i!=Last && age<Arrival(i))
+            {
+                // Change course at the current tip without moving the original
+                // flash or resetting the arrival time.
+                segmentOrigin[i]=TrailPoint(i,age);
+                segmentStart[i]=Progress(i,age);
+            }
+            AimBlade(i,torso);
+        }
 
         public void AimBlade(int i, Vector2 torso)
         {
-            endpoints[i] = torso + Up * (i==Last ? 0 : Lane(i)*18);
+            endpoints[i]=torso+(i==Last?Vector2.zero:new Vector2(-14,Lane(i)*11));
         }
 
         public Vector2 Endpoint(int i) => endpoints[i];
 
+        public Vector2 ContactDirection(int i)
+        {
+            return i==Last ? Vector2.down : (endpoints[i]-segmentOrigin[i]).normalized;
+        }
+
+        private float landingHeight, landingTime;
+        public void CancelMyriad()
+        {
+            landingHeight=Elevation;
+            landingTime=Time.time;
+            action=null;
+            procession?.Hide();
+        }
+
         private Vector2 Source(int i, Vector2 gate)
         {
-            if(i==Last) return gate;
-            float width=Min(SealWidth,origin.x-gate.x-4);
-            if(i>=SilverCount)
-            {
-                float angle=Circle*((i-SilverCount)*5+.5f)/GuardCount;
-                return gate+Oval(angle,width*.73f,SealHeight*.91f);
-            }
-            float lane=Lane(i);
-            return gate+new Vector2(width*.61f*Sqrt(1-lane*lane)*Sin(i*31),lane*SealHeight*.91f);
+            return gate+Oval(Circle*Repeat(i*.381966f,1),109,109);
+        }
+
+        public Vector2 HaloCenter => Gate;
+        public Vector2 LaunchPoint(int i) => exits[i];
+
+        private static float Progress(int i,float age)
+        {
+            float u=InverseLerp(Launch(i),Arrival(i),age);
+            return u*(.9f+.1f*u*u*u);
+        }
+
+        public Vector2 TrailPoint(int i,float age)
+        {
+            // Tip and wake share one straight line per target. Only speed
+            // changes during the flight, with no vertical displacement.
+            float t=Progress(i,age), start=segmentStart[i];
+            if(t<start)return Vector2.Lerp(exits[i],segmentOrigin[i],t/start);
+            return Vector2.Lerp(segmentOrigin[i],endpoints[i],InverseLerp(start,1,t));
+        }
+
+        public Vector2 PixelTip(int i,float age)
+        {
+            if(i!=Last)return TrailPoint(i,age);
+            float u=InverseLerp(Launch(i),Arrival(i),age);
+            Vector2 end=endpoints[i];
+            return end+Up*(Max(240,280-end.y)*(1-u*u*u)-52);
         }
 
         private Vector2 ReadyTip(int i,Vector2 source)
@@ -71,7 +161,7 @@ namespace PhamNhanVanDao.SkillTrial
         {
             get
             {
-                if(!MyriadActive) return 0;
+                if(!MyriadActive) return landingHeight*(1-SmoothStep(0,1,(Time.time-landingTime)/.17f));
                 float s=CastAge;
                 float height=Min(127,148-origin.y)+5*Sin(s*2.75f);
                 return height*Ease(.06f,1.07f,s)*(1-Ease(Finish-.04f,LandedAt,s));
@@ -87,14 +177,13 @@ namespace PhamNhanVanDao.SkillTrial
         private static readonly Color Amber=new(1,.55f,.12f);
         private static readonly Vector2 Right=Vector2.right;
         // The seal rises with the caster and settles before the first launch.
-        private const float SealHeight=222f;
-        private const float SealWidth=140f;
+        private const float SealHeight=241f;
+        private const float SealWidth=157f;
         private Vector2 Gate
         {
             get
             {
-                float y=Clamp(origin.y+38,-110,0);
-                return new Vector2(Max(origin.x-104,-451),Lerp(y,Min(24,origin.y+157),Ease(.06f,1.07f,CastAge)));
+                return origin+new Vector2(-21,36+Elevation);
             }
         }
         public Vector4 SealGeometry => new(SealWidth,SealHeight,0,0);

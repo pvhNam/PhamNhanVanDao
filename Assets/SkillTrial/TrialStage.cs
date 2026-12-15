@@ -25,7 +25,7 @@ namespace PhamNhanVanDao.SkillTrial
         public readonly TrialRelics Relics;
         public float Sky => Relics.Sky(Time.time);
 
-        public TrialStage(Transform parent, Texture arena)
+        public TrialStage(Transform parent, Texture arena, int sword, Treasure weapon)
         {
             var stage = new GameObject("Võ đài 3D").transform;
             stage.SetParent(parent, false);
@@ -54,7 +54,7 @@ namespace PhamNhanVanDao.SkillTrial
             backdrop.transform.SetPositionAndRotation(camera.transform.forward * 13f, camera.transform.rotation);
             backdrop.transform.localScale = new Vector3(1008f / Pixels, 568f / Pixels, 1);
             backdrop.GetComponent<Renderer>().sharedMaterial = ground;
-            Relics = new TrialRelics(camera);
+            Relics = new TrialRelics(camera, sword, weapon);
             ground.SetVector("_SealGeometry",Relics.SealGeometry);
             disciple = new Fighter(stage, "Disciple", shader);
             opponent = new Fighter(stage, PeakTraining.Mission==ChapterStep.Tiger ? "Tiger" : "Sparring", shader);
@@ -75,7 +75,7 @@ namespace PhamNhanVanDao.SkillTrial
             ground.SetVector("_AllyFoot", new Vector4(ally.x, ally.y));
             float sky=Sky;
             ground.SetVector("_Sky",new Vector4(sky,Time.time,0,0));
-            ground.SetVector("_Myriad",Relics.Seal);
+            ground.SetVector("_Myriad",Vector4.zero);
             opponent.Show(sky<.79f);
             companion.Show(sky<.79f);
             Vector2 hero=Vector2.Lerp(player,new Vector2(0,-137+68*phase),sky);
@@ -102,7 +102,7 @@ namespace PhamNhanVanDao.SkillTrial
                 "SwordThrow" or "SwordCall" or "SwordWard" or "SwordPalm" or "SwordBrace";
             disciple.Lift(sky);
             disciple.Hand.localScale=Vector3.one*.001f;
-            Relics.Animate(Time.time,Hilt,Tip,!unarmed && sky<.56f);
+            Relics.Animate(Time.time,Hilt,Tip,!unarmed && sky<.56f,clip is "Idle" or "Run");
             disciple.Material.SetColor("_Tint", hidden ? new Color(.16f,.43f,.58f) : Color.white);
             string reaction = dead ? "Death" : hurt > 0 ? "Hit" : attack > 0 ? "Attack" : "Idle";
             float progress = dead ? 1 : hurt > 0 ? 1 - hurt / .4f : attack > 0 ?

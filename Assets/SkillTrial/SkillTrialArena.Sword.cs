@@ -29,7 +29,7 @@ namespace PhamNhanVanDao.SkillTrial
         }
 
         private static readonly SwordMove Sweep = new(BladeForm.Sweep, "SwordWide", .68f, 61, 154, .38f, .30f);
-        private static readonly SwordMove Thrust = new(BladeForm.Thrust, "SwordThrust", .59f, 58, 128, .87f, .32f);
+        private static readonly SwordMove Thrust = new(BladeForm.Thrust, "SwordThrust", .59f, 59, 128, .87f, .32f);
         private static readonly SwordMove Riposte = new(BladeForm.Riposte, "SwordCounter", .53f, 70, 141, .68f, .26f);
         private static readonly SwordMove Triple = new(BladeForm.Combo, "SwordCombo", 1.36f, 62, 152, .57f, .22f, .56f, 1.03f);
         private static readonly SwordMove Cleave = new(BladeForm.Cleave, "SwordHeavy", .91f, 109, 148, .73f, .48f);
@@ -76,8 +76,6 @@ namespace PhamNhanVanDao.SkillTrial
             targetGuard = targetGuard > 0 ? 0 : 62;
             guardBrokenUntil = 0;
             statusText.text = targetGuard > 0 ? "Mục tiêu dựng hộ thể. Dùng Bích Hà Phá Thuẫn." : "Mục tiêu hạ hộ thể.";
-            if (targetGuard > 0)
-                swordFx.Gather(Dummy + ActorHeight, Vector2.up, Gold, Now, .42f, 0);
         }
 
         // Shared basic attack, independent of the selected school and its skill progression.
@@ -91,13 +89,30 @@ namespace PhamNhanVanDao.SkillTrial
             Vector2 aim = aimManual ? pointer : Dummy;
             if ((aim - player).sqrMagnitude > 1) look = (aim - player).normalized;
             swingAt = Now;
-            statusText.text = "Đâm kiếm";
+            statusText.text = equippedWeapon == null ? "Đâm kiếm" : "Đánh thường · " + equippedWeapon.Name;
+            artCaption.text = $"Đánh thường   ·   Sát thương +{equipment.PowerBonus}%   ·   Tầm +{equipment.ReachBonus}%";
+            artCaption.color = equippedWeapon?.Tint ?? Blue;
+            artName.text = equippedWeapon?.Name ?? "Đâm kiếm";
+            chainText.text = "";
             stage.Relics.Cast(BasicStab.id, player, aim, Now, Now + Thrust.Contacts[0]);
-            StartSword(BasicStab, Thrust, look, Blue);
+            stage.StopCast();
+            StartSword(BasicStab, Thrust, look, artCaption.color);
         }
 
         private void StartSword(TrialSkill skill, SwordMove move, Vector2 direction, Color tint)
         {
+            if (skill.id == "CP15-2")
+            {
+                // Draw in the blue blades before the main rain.
+                for (int j=0;j<12;j++)
+                {
+                    float a=j*Mathf.PI/6;
+                    Vector2 p=focus+new Vector2(Mathf.Cos(a)*185, 118+Mathf.Sin(a)*92);
+                    visuals.Spawn("PixelFX/SpiritBlade",p+Vector2.up*103,p,111,19,Color.white,
+                        Now+.08f*j,2.95f-.05f*j,-90,sheetGrid:1);
+                }
+                PixelArt(skill, focus, peakAt);
+            }
             swordMove = move;
             swordStart = player;
             swordDirection = direction;
@@ -111,12 +126,12 @@ namespace PhamNhanVanDao.SkillTrial
                 _ => tint
             };
             swordTint = tint;
-            if (move.Form != BladeForm.Flight) swordFx.Gather(swordStart + ActorHeight, direction, tint, Now, move.Contacts[0], 1);
             float advance = move.Form == BladeForm.Dash ? Metres(skill.range) : move.Step;
             facing = direction.x >= 0 ? -1 : 1;
             castUntil = Now + move.Duration;
 
             float power = skill.power;
+            if (skill == BasicStab) power *= 1 + equipment.PowerBonus / 100f;
             bool counter = skill.id == "CP11-2" && state.CounterUntil > Now;
             bool concealed = skill.id == "CP39-1" && state.StealthUntil > Now;
             if (counter || concealed || skill.id == "CP06-2" && Now - state.LastDash <= 2)
@@ -136,6 +151,21 @@ namespace PhamNhanVanDao.SkillTrial
                     advance = Mathf.Min(advance, Mathf.Max(0f, distanceAhead - 84f));
             }
             swordEnd = Clamp(swordStart + direction * advance);
+            // Line up the painted crossing with the same point used by the swing.
+            // The impact itself is evaluated later, even if this animation misses.
+            float lead=skill.id switch
+            {
+                "CP14-1"=>.13f, "CP11-1"=>.09f, "CP03-2"=>.045f, "CP06-1"=>.034f,
+                "CP06-2"=>.04f, "CP13-1"=>.055f, "CP13-2"=>.078f, _=>0
+            };
+            if(lead>0)
+            {
+                Vector2 delta=Dummy-swordEnd;
+                float reach=Mathf.Min(move.Reach,Metres(skill.range));
+                Vector2 point=delta.magnitude<=reach+HitRadius && Vector2.Dot(direction,delta.normalized)>=move.Alignment
+                    ? Dummy : swordEnd+direction*reach;
+                visuals.Pixel(skill.id,point,Now+move.Contacts[0]-lead,flip:direction.x<0);
+            }
             state.StealthUntil = 0;
             if (move.Form == BladeForm.Dash)
             {
@@ -143,7 +173,6 @@ namespace PhamNhanVanDao.SkillTrial
                 swordEchoUntil = Now + 4f;
                 state.DodgeUntil = Now + .54f;
                 state.LastDash = Now;
-                swordFx.Dash(swordStart + ActorHeight, swordEnd + ActorHeight, tint, Now);
             }
 
             for (int i = 0; i < move.Contacts.Length; ++i)
@@ -182,26 +211,20 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if (move.Form == BladeForm.Dash)
             {
-                Dust(swordEnd, direction, 94);
+                PixelArt(skill, swordEnd, Now);
+                Gesture(skill,0,Now);
                 return;
             }
 
             float reach = Mathf.Min(move.Reach, Metres(skill.range));
-            float tilt = move.Form switch
-            {
-                BladeForm.Cleave => -64,
-                BladeForm.Rising => 55,
-                BladeForm.Combo => index == 1 ? 29 : index == 2 ? -51 : -11,
-                BladeForm.Riposte => 16,
-                _ => -9
-            };
-            swordFx.Cut(origin + ActorHeight, direction, tint, Now, tilt, reach, move.Form == BladeForm.Thrust);
-
+            if (skill == BasicStab) reach *= 1 + equipment.ReachBonus / 100f;
             Vector2 offset = Dummy - origin;
+            if(index==0 && (skill.id=="CP03-1" || move.Form==BladeForm.Riposte))
+                PixelArt(skill,origin+direction*Mathf.Min(reach,offset.magnitude),Now);
             if (offset.sqrMagnitude > (reach + HitRadius) * (reach + HitRadius) ||
                 Vector2.Dot(direction, offset.normalized) < move.Alignment)
             {
-                statusText.text = "Lưỡi kiếm chưa chạm mục tiêu. Tiến gần hoặc chỉnh hướng.";
+                statusText.text = "Chưa chạm mục tiêu. Tiến gần hoặc chỉnh hướng.";
                 return;
             }
 
@@ -213,7 +236,8 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if (skill.id == "CP03-2" && attackAt > Now)
                 attackAt = 0;
-            BladeHit(skill, power, tint, move.Form == BladeForm.Cleave);
+            if(skill==BasicStab) visuals.Pixel(skill.id,Dummy,Now,.7f,direction.x<0);
+            BladeHit(skill, power, tint, move.Form == BladeForm.Cleave,beat:index);
         }
 
         private void ReleaseSword(TrialSkill skill, BladeForm form, Vector2 origin, Vector2 direction, float power, Color tint)
@@ -230,28 +254,33 @@ namespace PhamNhanVanDao.SkillTrial
                     end = Dummy;
             }
             float flight = Mathf.Clamp(Vector2.Distance(origin, end) / 680f, .27f, .74f);
-            bool rollingWave = skill.id == "CP14-2";
-            Vector2 height = ActorHeight * (rollingWave ? .50f : 1f);
-            if (form != BladeForm.Flight)
-                swordFx.Fly(origin + height, end + height, tint, Now, flight, 1, rollingWave);
+            if (form is BladeForm.Frost || skill.id=="CP12-1")
+                visuals.Pixel(skill.id,origin,Now,ray:(hit && form!=BladeForm.Frost ? Dummy : end)-origin,duration:form==BladeForm.Frost ? 1.25f : flight+.28f);
+            else if (form != BladeForm.Flight)
+                visuals.Pixel(skill.id,origin,Now,flip:direction.x<0,duration:flight+.15f,end:end);
             if (!hit)
             {
                 statusText.text = "Kiếm khí lướt qua. Hãy chỉnh hướng ngắm.";
                 return;
             }
             float hitAt = Now + flight * Mathf.Clamp01(Vector2.Distance(origin, Dummy) / Mathf.Max(1, Vector2.Distance(origin, end)));
+            if(skill.id=="CP12-1") hitAt=Now+(flight+.28f)*.77f/1.75f;
+            if(form==BladeForm.Frost)
+            {
+                float ratio=Mathf.Clamp01(Vector2.Distance(origin,Dummy)/Mathf.Max(1,Vector2.Distance(origin,end)));
+                hitAt=Now+1.25f*(.12f+.44f*(1-Mathf.Pow(1-ratio,1/1.7f)))/3;
+            }
             Later(hitAt, () =>
             {
+                if(form==BladeForm.Flight ? Vector2.Distance(end,Dummy)>HitRadius : !SegmentHit(origin,end,Dummy)) return;
                 if (form == BladeForm.Frost)
                 {
                     state.TargetSlowUntil = Now + skill.duration;
-                    visuals.Spawn("ice", Dummy, Dummy, 143, 84, tint, Now, .70f);
                 }
                 if (skill.id == "CP15-2" && Now < swordEchoUntil && Vector2.Distance(swordEcho, Dummy) <= range)
                 {
                     stage.Relics.ConsumeEcho();
-                    swordFx.ConsumeEcho();
-                    swordFx.Fly(swordEcho + ActorHeight, Dummy + ActorHeight, tint, Now, .26f, 1, false);
+                    visuals.Spawn("PixelFX/SpiritBlade", swordEcho+ActorHeight,Dummy+ActorHeight,128,22,Color.white,Now,.26f,Heading(Dummy-swordEcho),sheetGrid:1);
                     power += 60;
                     swordEchoUntil = 0;
                 }
@@ -261,9 +290,8 @@ namespace PhamNhanVanDao.SkillTrial
 
         // Slot zero shares the normal sparring target and its status effects.
         // The two additional stationary opponents only enter the ranged trial.
-        private static readonly Vector2[] formation = { new(65,-34), new(213,-167), new(391,-48) };
-        private readonly float[] flankHealth = new float[formation.Length-1];
-        private readonly float[] flankFlash = new float[formation.Length-1];
+        private readonly float[] flankHealth = new float[Stances.Length-1];
+        private readonly float[] flankFlash = new float[Stances.Length-1];
         private readonly int[] bladeTargets = new int[TrialRelics.Last+1];
         private TrialSkill activeMyriad;
         private int nextLaunch, nextContact, nextEnemy, landed;
@@ -321,23 +349,41 @@ namespace PhamNhanVanDao.SkillTrial
             }
             bladeTargets[index]=slot;
             Vector2 foot=slot>=0 ? formation[slot] : focus;
-            stage.Relics.AimBlade(index,foot+ActorHeight);
-            if(!final) return;
-            if(slot<0)
-            {
-                swordFx.ClearFinale();
-                return;
-            }
-            focus=foot;
-            if(radiance) radiance.SetVector("_Focus",new Vector4(foot.x,foot.y,(int)ArtForm.Sword,1));
-            swordFx.Finale(ArtForm.Sword,player+Vector2.up*stage.Relics.Elevation,foot,
-                ArtProfile(activeMyriad.id).Light,peakAt,windup,activeMyriad.id);
+            stage.Relics.ReleaseBlade(index,foot+ActorHeight);
+            if(final && slot>=0) focus=foot;
+        }
+
+        private void StopEmptyVolley()
+        {
+            // Discard outstanding blades and release movement immediately. The short
+            // landing is purely visual and does not change cooldowns or other skills.
+            activeMyriad=null;
+            castUntil=0;
+            stage.Relics.CancelMyriad();
+            resonance.Stop();
+            EndArt();
+            chainText.text=$"{landed}/{nextLaunch} kiếm trúng\nTổng sát thương  {totalDamage:0.##}";
+            statusText.text="Không còn mục tiêu trong tầm. Đã thu kiếm.";
         }
 
         private void TickMyriad()
         {
             if(activeMyriad==null) return;
+            int fallback=PriorityEnemy(activeMyriad);
+            if(fallback<0)
+            {
+                StopEmptyVolley();
+                return;
+            }
+            for(int i=nextContact;i<nextLaunch;i++)
+            {
+                if(bladeTargets[i]>=0 && InReach(bladeTargets[i],activeMyriad))continue;
+                bladeTargets[i]=fallback;
+                stage.Relics.Redirect(i,formation[fallback]+ActorHeight);
+                if(i==TrialRelics.Last)focus=formation[fallback];
+            }
             float age=stage.Relics.CastAge;
+            int previousLaunch=nextLaunch;
             // Both sequences are monotonic. Merge them chronologically so a
             // low frame rate cannot schedule a new sword at a defeated enemy.
             while(nextContact<=TrialRelics.Last)
@@ -346,10 +392,34 @@ namespace PhamNhanVanDao.SkillTrial
                 float arrival=TrialRelics.Arrival(nextContact);
                 if(Mathf.Min(release,arrival)>age) break;
                 if(release<arrival) LaunchBlade(nextLaunch++);
-                else ResolveBlade(nextContact++);
+                else
+                {
+                    // A frame can contain several contacts. Recheck before processing
+                    // another one, so a kill never leaves extra swords firing.
+                    int slot=bladeTargets[nextContact];
+                    if(slot<0 || !InReach(slot,activeMyriad))
+                        bladeTargets[nextContact]=PriorityEnemy(activeMyriad);
+                    ResolveBlade(nextContact++);
+                    if(nextContact<=TrialRelics.Last && PriorityEnemy(activeMyriad)<0)
+                    {
+                        StopEmptyVolley();
+                        return;
+                    }
+                }
+            }
+            if(landed==0 && nextLaunch!=previousLaunch)
+            {
+                chainText.color=TextMain;
+                chainText.text=$"Đã phóng {nextLaunch}/{TrialRelics.Count} kiếm";
             }
             if(age<TrialRelics.Finish) return;
-            if(PriorityEnemy(activeMyriad)<0) statusText.text="Đã hạ các mục tiêu trong tầm. Bấm R để thử lại.";
+            chainText.text=$"{landed:N0}/{nextLaunch:N0} kiếm trúng\nTổng sát thương  {totalDamage:0.##}";
+            if(PriorityEnemy(activeMyriad)<0)
+            {
+                // Keep the impact already fired by the finisher, but unlock controls.
+                castUntil=recovery=0;
+                statusText.text="Đã hạ các mục tiêu trong tầm. Bấm R để thử lại.";
+            }
             activeMyriad=null;
         }
 
@@ -358,43 +428,49 @@ namespace PhamNhanVanDao.SkillTrial
             int slot=bladeTargets[index];
             if(slot<0 || !InReach(slot,activeMyriad)) return;
             bool final=index==TrialRelics.Last;
+            if (final || index%9==0)
+                visuals.Pixel(TrialRelics.Myriad,formation[slot],Now,final?1.6f:.39f);
+            stage.Relics.AimBlade(index,formation[slot]+ActorHeight);
+            Vector2 incoming=stage.Relics.ContactDirection(index);
+            if(final)
+            {
+                Vector2 center=formation[slot];
+                focus=center;
+                visuals.Spawn("PixelFX/MyriadRupture",center,center,715,715,Color.white,Now,.83f,sheetGrid:4);
+                visuals.Spawn("PixelFX/Crack",center+ActorHeight,center+ActorHeight,364,364,Color.white,Now,.44f,sheetGrid:4);
+                visuals.Spawn("PixelFX/Cinders",center,center+Vector2.up*38,428,220,Gold,Now,.68f,sheetGrid:4);
+            }
             bool blocked=slot==0 && targetGuard>0;
-            float before=EnemyHealth(slot), guardBefore=targetGuard;
+            float before=EnemyHealth(slot);
             float power=activeMyriad.power*TrialRelics.PowerShare(index);
             Color tint=blocked || final ? Gold : index<TrialRelics.SilverCount ? Blue : Red;
-            if(slot==0) BladeHit(activeMyriad,power,tint,final,!final);
+            if(slot==0) BladeHit(activeMyriad,power,tint,final,!final,index,incoming);
             else
             {
                 flankHealth[slot-1]=Mathf.Max(0,before-state.OutgoingDamage(power,Now));
-                flankFlash[slot-1]=Now+.095f;
-                if(final)
-                {
-                    swordFx.Impact(formation[slot]+ActorHeight,tint,Now,true);
-                    Dust(formation[slot],swordDirection,164);
-                }
+                Impact(slot,incoming,before-flankHealth[slot-1],final,!final,source:activeMyriad.id,beat:index);
             }
             float lost=before-EnemyHealth(slot);
             totalDamage+=lost;
             landed++;
-            if(!final) swordFx.SwordContact(stage.Relics.Endpoint(index),tint,Now,index);
-            string amount=blocked ? $"Hộ thể −{guardBefore-targetGuard:0.##}" : $"−{lost:0.##} HP";
-            chainText.text=$"{landed} kiếm trúng  ·  {amount}\nTổng sát thương  {totalDamage:0.##}";
+            string amount=blocked?"Hộ thể":$"−{lost:0.000} HP/kiếm";
+            chainText.text=$"{landed:N0} trúng  ·  {amount}\nPhóng {nextLaunch:N0}/{TrialRelics.Count}  ·  −{totalDamage:0.##} HP";
             chainText.color=blocked || final ? Gold : TextMain;
             if(!blocked) statusText.text=$"Trúng {landed} kiếm · {totalDamage:0.##} sát thương";
         }
 
-        private void BladeHit(TrialSkill skill, float power, Color tint, bool heavy, bool rapid=false)
+        private void BladeHit(TrialSkill skill, float power, Color tint, bool heavy, bool rapid=false,int beat=0,Vector2? incoming=null)
         {
             if (state.TargetHealth <= 0)
                 return;
             if (targetGuard > 0)
             {
                 targetGuard = Mathf.Max(0f, targetGuard - TrialState.Power * power / 100f * (skill.id == "CP14-1" ? 1.8f : 1f));
+                Impact(0,incoming??swordDirection,0,heavy,rapid,true,targetGuard<=0,source:skill.id,beat:beat);
                 string guard = targetGuard > 0 ? $"Hộ thể còn {targetGuard:0}" : "Phá hộ thể";
                 if (targetGuard <= 0)
                     guardBrokenUntil = Now + 7f;
                 if(rapid && targetGuard>0) return;
-                swordFx.Impact(Dummy + ActorHeight, Gold, Now, targetGuard <= 0);
                 visuals.Number(guard, Dummy + ActorHeight + Vector2.up * 45, Gold, Now);
                 statusText.text = guard;
                 return;
@@ -410,15 +486,8 @@ namespace PhamNhanVanDao.SkillTrial
                 focusUntil = Now + 4f;
                 lastSwordHit = skill.id;
             }
-            Hit(power, tint, physical: true, rapid: rapid);
-            if (heavy)
-                Dust(Dummy, swordDirection, 164);
-        }
-
-        private void Dust(Vector2 position, Vector2 direction, float size)
-        {
-            visuals.Spawn("smoke", position + Vector2.up * 10, position + direction * 26 + Vector2.up * 23,
-                size, size * .43f, new Color(.84f, .75f, .58f, .61f), Now, .37f, Heading(direction));
+            Hit(power,tint,physical:true,rapid:rapid,incoming:incoming??swordDirection,
+                heavy:heavy||skill.id=="CP15-2",rising:skill.id is "CP03-2" or "CP12-2",source:skill.id,beat:beat);
         }
 
         private static float Heading(Vector2 direction) => Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;

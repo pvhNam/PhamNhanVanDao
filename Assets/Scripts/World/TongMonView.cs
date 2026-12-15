@@ -41,6 +41,7 @@ namespace PhamNhanVanDao.World
         private Transform sprite;
         private PlayerController player;
         private HeroActionView effects;
+        internal SacredFlights Flights { get; private set; }
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
         private Vector3 spriteScale;
@@ -171,6 +172,7 @@ namespace PhamNhanVanDao.World
 
         private void OnDestroy()
         {
+            Flights?.Dispose();
             effects?.Dispose();
             if (airborneMaterial) Destroy(airborneMaterial);
             if (dressedMaterial) Destroy(dressedMaterial);
@@ -205,8 +207,22 @@ namespace PhamNhanVanDao.World
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
             Stand(sprite, onScreen, spriteScale);
-            float lean = action.Attacking ? action.Extension * action.Facing.x * 17 : 0;
-            if (lean != 0) sprite.rotation *= Quaternion.Euler(0,0,-lean);
+            if (action.Attacking)
+            {
+                float t = action.StrikePhase;
+                float wind = Mathf.Sin(Mathf.Clamp01(t / .35f) * Mathf.PI);
+                float lean = action.Combat.Move switch
+                {
+                    0 => 14 * action.Extension - 8 * wind,
+                    1 => 10 * wind - 6 * action.Extension,
+                    _ => 23 * action.Extension - 12 * wind
+                };
+                sprite.rotation *= Quaternion.Euler(0, 0, -lean * action.Facing.x);
+                if (action.Combat.Move == 1)
+                    sprite.localScale = Vector3.Scale(sprite.localScale, new Vector3(1, 1 - .11f * wind, 1));
+                if (action.Combat.Move == 2)
+                    sprite.position += ToView(action.Facing * (.24f * action.Extension - .14f * wind), 0);
+            }
             if (action.Landing > 0) sprite.localScale *= 1 - .1f * action.Landing;
             effects ??= new HeroActionView(transform, action);
             effects.Draw(onScreen, floor, player.Velocity.magnitude);
@@ -224,6 +240,9 @@ namespace PhamNhanVanDao.World
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
                 image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f), height + lift);
             Shade(feet);
+            Flights ??= new SacredFlights(transform);
+            Flights.Advance(onScreen);
+            if(Flights.Watching>=0) { Flights.Observe(view); placed=false; return; }
             MoveCamera(Vector3.Lerp(floor, onScreen, .22f));
             placed = true;
         }
@@ -247,7 +266,7 @@ namespace PhamNhanVanDao.World
         private void MoveCamera(Vector3 hero)
         {
             // một nấc con lăn: ±120 (Windows) hoặc ±1 (đã chuẩn hoá); phím giữ thì phóng liên tục
-            float scroll = scrollAction.ReadValue<float>();
+            float scroll = player.enabled ? scrollAction.ReadValue<float>() : 0;
             if (Mathf.Abs(scroll) > 10f)
                 scroll /= 120f;
             float keys = keyZoomAction.ReadValue<float>();
