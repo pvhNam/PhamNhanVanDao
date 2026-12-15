@@ -38,10 +38,8 @@ namespace PhamNhanVanDao.SkillTrial
         private readonly System.Random sealRandom = new();
         private readonly Vector2[] endpoints = new Vector2[Count];
         private readonly Vector2[] exits = new Vector2[Count];
-        private readonly int[] routes = new int[Count];
-        private readonly Vector2[] bendFrom = new Vector2[Count];
-        private readonly float[] bendStart = new float[Count];
-        private readonly float[] bendEnd = new float[Count];
+        private readonly Vector2[] segmentOrigin = new Vector2[Count];
+        private readonly float[] segmentStart = new float[Count];
 
         private Vector2 SampleSeal(Vector2 torso)
         {
@@ -61,29 +59,30 @@ namespace PhamNhanVanDao.SkillTrial
             return point;
         }
 
-        public void ReleaseBlade(int i, Vector2 torso, int route)
+        public void ReleaseBlade(int i, Vector2 torso)
         {
             // Sample once. Re-aiming and redrawing the wake must never move
             // the launch point. The finishing sword still descends from above.
-            if(i!=Last)exits[i]=SampleSeal(torso);
-            routes[i]=route;
-            bendStart[i]=bendEnd[i]=-1;
+            if(i!=Last)
+            {
+                exits[i]=SampleSeal(torso);
+                segmentOrigin[i]=exits[i];
+                segmentStart[i]=0;
+            }
             AimBlade(i,torso);
         }
 
-        public void Redirect(int i,Vector2 torso,int route)
+        public void Redirect(int i,Vector2 torso)
         {
-            if(i!=Last)
+            float age=CastAge;
+            if(i!=Last && age<Arrival(i))
             {
-                float time=CastAge;
-                Vector2 tip=TrailPoint(i,time);
-                routes[i]=route;
-                AimBlade(i,torso);
-                bendStart[i]=time;
-                bendEnd[i]=Min(time+.21f,Arrival(i));
-                bendFrom[i]=tip-StreamPoint(i,InverseLerp(Launch(i),Arrival(i),time));
+                // Change course at the current tip without moving the original
+                // flash or resetting the arrival time.
+                segmentOrigin[i]=TrailPoint(i,age);
+                segmentStart[i]=Progress(i,age);
             }
-            else AimBlade(i,torso);
+            AimBlade(i,torso);
         }
 
         public void AimBlade(int i, Vector2 torso)
@@ -95,10 +94,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         public Vector2 ContactDirection(int i)
         {
-            // Sample one frame before contact so the spark follows the final
-            // approach, including a late switch to a surviving target.
-            if(i==Last)return Vector2.down;
-            return (endpoints[i]-TrailPoint(i,Arrival(i)-.04f)).normalized;
+            return i==Last ? Vector2.down : (endpoints[i]-segmentOrigin[i]).normalized;
         }
 
         private float landingHeight, landingTime;
@@ -118,32 +114,19 @@ namespace PhamNhanVanDao.SkillTrial
         public Vector2 HaloCenter => Gate;
         public Vector2 LaunchPoint(int i) => exits[i];
 
-        private Vector2 StreamPoint(int i,float u)
+        private static float Progress(int i,float age)
         {
-            Vector2 start=exits[i], end=endpoints[i];
-            float span=Max(0,end.x-start.x);
-            // Each target has a distinct sweep. Start exactly at the sampled
-            // point and gather into the stream in flight, never at a common exit.
-            float mid=(start.y+end.y)*.5f;
-            float dip=routes[i] switch
-            {
-                0 => Min(.47f*span,mid+163),
-                1 => Min(.31f*span,mid-35),
-                _ => Min(.36f*span,mid+55)
-            };
-            float t=u*(.9f+.1f*u*u*u);
-            Vector2 point=Vector2.Lerp(start,end,t);
-            point.y-=4*t*(1-t)*Max(0,dip-Lane(i)*15);
-            return point;
+            float u=InverseLerp(Launch(i),Arrival(i),age);
+            return u*(.9f+.1f*u*u*u);
         }
 
         public Vector2 TrailPoint(int i,float age)
         {
-            float u=InverseLerp(Launch(i),Arrival(i),age);
-            Vector2 tip=StreamPoint(i,u);
-            if(bendEnd[i]>age)
-                tip+=bendFrom[i]*(1-SmoothStep(0,1,InverseLerp(bendStart[i],bendEnd[i],age)));
-            return tip;
+            // Tip and wake share one straight line per target. Only speed
+            // changes during the flight, with no vertical displacement.
+            float t=Progress(i,age), start=segmentStart[i];
+            if(t<start)return Vector2.Lerp(exits[i],segmentOrigin[i],t/start);
+            return Vector2.Lerp(segmentOrigin[i],endpoints[i],InverseLerp(start,1,t));
         }
 
         public Vector2 PixelTip(int i,float age)

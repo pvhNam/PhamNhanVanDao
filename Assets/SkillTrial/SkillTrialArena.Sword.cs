@@ -325,16 +325,9 @@ namespace PhamNhanVanDao.SkillTrial
             return best;
         }
 
-        private readonly int[] streamRoutes = new int[3];
         private void StartMyriad(TrialSkill skill)
         {
             activeMyriad=skill;
-            // Reserve the low sweep for the farthest opponent. Keep the other
-            // routes stable when a target drops out in the middle of a cast.
-            int outer=InReach(2,skill)?2:InReach(1,skill)?1:0;
-            streamRoutes[0]=outer==0?0:1;
-            streamRoutes[1]=outer==1?0:2;
-            streamRoutes[2]=0;
             nextLaunch=nextContact=nextEnemy=landed=0;
             totalDamage=0;
             chainText.text="";
@@ -356,7 +349,7 @@ namespace PhamNhanVanDao.SkillTrial
             }
             bladeTargets[index]=slot;
             Vector2 foot=slot>=0 ? formation[slot] : focus;
-            stage.Relics.ReleaseBlade(index,foot+ActorHeight,slot<0?0:streamRoutes[slot]);
+            stage.Relics.ReleaseBlade(index,foot+ActorHeight);
             if(final && slot>=0) focus=foot;
         }
 
@@ -386,7 +379,7 @@ namespace PhamNhanVanDao.SkillTrial
             {
                 if(bladeTargets[i]>=0 && InReach(bladeTargets[i],activeMyriad))continue;
                 bladeTargets[i]=fallback;
-                stage.Relics.Redirect(i,formation[fallback]+ActorHeight,streamRoutes[fallback]);
+                stage.Relics.Redirect(i,formation[fallback]+ActorHeight);
                 if(i==TrialRelics.Last)focus=formation[fallback];
             }
             float age=stage.Relics.CastAge;

@@ -11,6 +11,8 @@ namespace PhamNhanVanDao.World
         private readonly HeroActions state;
         private readonly Transform board, blade;
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
+        private readonly SpriteRenderer[] edge = new SpriteRenderer[12];
+        private readonly SectCombatView practice;
         private readonly Mesh[] models = new Mesh[HeroBag.Models.Length];
         private readonly Material[] surfaces = new Material[HeroBag.Models.Length];
         private int equipped = -1, heldItem = -1;
@@ -30,6 +32,8 @@ namespace PhamNhanVanDao.World
             glint = Light("Tinh quang");
             pulse = Light("Tiếp đất");
             pulse.sprite = AmbienceSprites.Ripple;
+            for (int i = 0; i < edge.Length; i++) edge[i] = Light("Vệt mũi kiếm");
+            practice = new SectCombatView(owner, actions.Combat.Posts);
         }
 
         private Transform Sword(string title)
@@ -99,16 +103,18 @@ namespace PhamNhanVanDao.World
 
         public void Draw(Vector3 feet, Vector3 floor, float speed)
         {
-            bool fly = state.Riding, attack = state.Attacking;
+            practice.Draw();
+            bool fly = state.Riding, armed = state.Combat.Armed;
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
-            if (blade.gameObject.activeSelf != attack) blade.gameObject.SetActive(attack);
+            if (blade.gameObject.activeSelf != armed) blade.gameObject.SetActive(armed);
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
+            foreach (var part in edge) part.enabled = false;
             if (state.Landing > 0)
             {
                 float span = Mathf.Lerp(2.2f,.42f,state.Landing);
                 Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, state.Landing * .8f);
             }
-            if (!fly && !attack) return;
+            if (!fly && !armed) return;
 
             Equip(state.Bag.sword);
             Vector2 dir = state.Facing;
@@ -124,23 +130,68 @@ namespace PhamNhanVanDao.World
                 Beam(wake, p - along * (.33f + wind * .7f) + Vector3.back * .09f, angle,
                     .39f, length * (1.1f + wind), energy, .62f);
             }
-            if (!attack) return;
-            float extend = state.Extension;
-            float size = Mathf.Clamp01(Mathf.Min(state.StrikePhase * 8, (1-state.StrikePhase) * 7));
-            float reach = (1.26f + .26f * extend) * size * (1 + state.Bag.ReachBonus * .01f);
+            if (armed) DrawStrike(feet);
+        }
+
+        private void DrawStrike(Vector3 feet)
+        {
+            var strike = state.Combat;
+            float t = strike.Phase;
             Color aura = heldItem > 0 ? TreasureCatalog.Weapons[heldItem-1].Tint : energy;
-            Vector3 hand = feet + new Vector3(0,.33f,dir.y > .55f ? -.08f : -.36f) + along * (.12f + .23f * extend);
-            Vector3 tip = hand + along * (.85f * reach);
-            blade.SetPositionAndRotation(tip, heldItem > 0 ? angle : angle * Quaternion.Euler(0, (1-extend)*41, 0));
-            blade.localScale = new Vector3(heldItem > 0 ? 1 : 1.65f,1,1) * reach;
-            tip += Vector3.back * .12f;
-            Beam(shine, tip - along * .43f, angle, .3f, reach * 1.5f, aura, .62f * extend);
-            Beam(flare, tip, angle, .11f, 1.28f, Color.white, extend);
-            Beam(glint, tip, angle, .48f, .085f, Color.white, extend);
+            Vector3 tip = BladeTip(feet, t, out Vector3 hand);
+            Vector3 shaft = tip - hand;
+            Quaternion rotation = Quaternion.Euler(0, 0, 90 + Mathf.Atan2(shaft.y, shaft.x) * Mathf.Rad2Deg);
+            // Gốc model ở mũi, tay cầm ở 85% chiều dài. Giữ chuôi tại bàn tay trong cả cung quét.
+            blade.SetPositionAndRotation(tip, rotation);
+            blade.localScale = new Vector3(heldItem > 0 ? 1 : .95f, 1, 1) * (shaft.magnitude / .85f);
+            if (!strike.Active) return;
+            tip += Vector3.back * .13f;
+            Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * state.Extension);
+            float glimmer = Mathf.Clamp01(1 - Mathf.Abs(t - .4f) * 8);
+            Beam(flare, tip, rotation, .08f, .65f, Color.white, glimmer);
+            Beam(glint, tip, rotation, .35f, .07f, Color.white, glimmer);
+            if (t <= .20f || t > .74f) return;
+            // Lấy mẫu chính đường mũi kiếm, kể cả lúc khựng khi trúng và lúc đổi hướng.
+            Vector3 latest = tip;
+            for (int i = 0; i < edge.Length; i++)
+            {
+                float tail = 1f - (float)i / edge.Length;
+                float past = Mathf.Max(.2f, t - (i + 1) * .014f);
+                Vector3 previous = BladeTip(feet, past, out _) + Vector3.back * .13f;
+                Vector3 segment = latest - previous;
+                if (segment.sqrMagnitude < .00001f) break;
+                Beam(edge[i], (previous + latest) * .5f, Quaternion.FromToRotation(Vector3.up, segment),
+                    (.035f + .16f * tail), segment.magnitude * 3, Color.Lerp(aura, Color.white, tail * .72f),
+                    tail * Mathf.InverseLerp(.74f, .57f, t));
+                latest = previous;
+            }
+        }
+
+        private Vector3 BladeTip(Vector3 feet, float t, out Vector3 hand)
+        {
+            var strike = state.Combat;
+            Vector2 aim = state.Facing;
+            Vector2 dir = Quaternion.Euler(0, 0, strike.Bearing(t)) * aim;
+            Vector3 along = new Vector3(dir.x, .5f * dir.y, 0);
+            float lift = strike.Move == 1 ? Mathf.Lerp(-.44f, .44f, Mathf.InverseLerp(.20f, .60f, t)) : 0;
+            float blend = Mathf.SmoothStep(0, 1, Mathf.Min(t / .18f, (1 - t) / .28f));
+            float side = Mathf.Abs(aim.x) > .4f ? Mathf.Sign(aim.x) : -Mathf.Sign(aim.y);
+            Vector3 guard = new Vector3(.93f * side, .58f + .72f * aim.y, 0);
+            hand = state.Grip;
+            float length = 1.43f * (1 + state.Bag.ReachBonus * .01f);
+            Vector3 cut = along * length + Vector3.up * (.68f + feet.y - hand.y + lift);
+            float angle = Mathf.LerpAngle(Mathf.Atan2(guard.y, guard.x) * Mathf.Rad2Deg,
+                Mathf.Atan2(cut.y, cut.x) * Mathf.Rad2Deg, blend) * Mathf.Deg2Rad;
+            Vector3 shaft = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) *
+                Mathf.Lerp(length, cut.magnitude, blend);
+            // Khi chĩa xuống nam, đưa lưỡi ra trước nền dốc để mũi không bị mặt đất che mất.
+            hand.z = feet.z - .65f + 1.74f * Mathf.Min(0, shaft.y);
+            return hand + shaft;
         }
 
         public void Dispose()
         {
+            practice.Dispose();
             if (itemMesh) Object.Destroy(itemMesh);
             if (itemSkin) Object.Destroy(itemSkin);
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);

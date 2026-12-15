@@ -58,6 +58,7 @@ namespace PhamNhanVanDao.Player
 
         private void OnDisable()
         {
+            Actions?.Combat.Cancel();
             moveAction.Disable();
             sprintAction.Disable();
             MoveInput = Vector2.zero;

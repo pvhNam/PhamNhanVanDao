@@ -46,9 +46,8 @@ namespace PhamNhanVanDao.World
         private void AddBagShortcut()
         {
             portrait=player.GetComponentInChildren<Player.PlayerSpriteAnimation>(true).Portrait;
-            bagButton=Button(hud,25,130,315,46,"Tab    Túi trữ vật",Panel,OpenBag);
-            actionKeys=Label(hud,25,183,360,32,"",17,Paper,true);
-            actionKeys.gameObject.AddComponent<Outline>().effectColor=Color.black;
+            bagButton=HudCard.Create(hud,182,90,154,58,"Tab",font,OpenBag);
+            guideButton=HudCard.Icon(hud,344,97,44,UiKit.GuideIcon(),"H",font,GameHud.ToggleGuide);
         }
 
         private void ShowShortcuts(bool show)
@@ -58,10 +57,9 @@ namespace PhamNhanVanDao.World
             bagButton.Show(show);
             if(guideButton.gameObject.activeSelf!=show) guideButton.gameObject.SetActive(show);
             if(!show) return;
-            var hero=player.Actions;
-            actionKeys.text=hero.Flying ? "F   Hạ xuống       K   Đâm kiếm" : "Space   Nhảy      F   Bay      K   Đâm kiếm";
-            string title=hero.Bag.Boost>0 ? $"Tab    Túi trữ vật   ·   Tăng tốc {Mathf.CeilToInt(hero.Bag.Boost)}s" : "Tab    Túi trữ vật";
-            if (bagButton.text!=title) bagButton.text=title;
+            float boost=player.Actions.Bag.Boost;
+            if(boost>0) bagButton.Set("TÚI TRỮ VẬT",$"Tăng tốc {Mathf.CeilToInt(boost)}s",Gold);
+            else bagButton.Set("TÚI TRỮ VẬT","Trang bị, vật phẩm",Muted);
         }
 
         private void OpenBag()

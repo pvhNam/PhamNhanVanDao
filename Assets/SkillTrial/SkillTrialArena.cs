@@ -94,12 +94,6 @@ namespace PhamNhanVanDao.SkillTrial
             else SelectSchool(1, TrialRelics.Myriad);
         }
 
-        private void OnDestroy()
-        {
-            stage?.Dispose();
-            if (radiance) Destroy(radiance);
-        }
-
         private void ResetTrial()
         {
             state.Reset();
