@@ -206,20 +206,16 @@ namespace PhamNhanVanDao.World
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
             Stand(sprite, onScreen, spriteScale);
-            if (combat.Casting && !combat.Myriad)
-            {
-                // Giữ chân trên nền khi chuyển trọng tâm, kể cả trên bậc thang.
-                float sign = combat.Aim.x < 0 ? -1 : 1;
-                sprite.rotation *= Quaternion.Euler(0,0,-sign*(combat.Pose(0)*1.53f+combat.Pose(9)*.48f));
-                sprite.localScale = Vector3.Scale(sprite.localScale,new Vector3(1+.013f*combat.Pose(2),
-                    1-.015f*combat.Pose(1),1));
-                sprite.position += ToView(combat.Aim*(combat.Pose(0)*.019f),0);
-            }
-            else if (action.Attacking && !combat.Myriad)
+            if (action.Attacking)
             {
                 float t = action.StrikePhase;
                 float wind = Mathf.Sin(Mathf.Clamp01(t / .35f) * Mathf.PI);
-                float lean = WeaponLook.Lean(combat.Form.Style,t,combat.Move);
+                float lean = action.Combat.Move switch
+                {
+                    0 => 14 * action.Extension - 8 * wind,
+                    1 => 10 * wind - 6 * action.Extension,
+                    _ => 23 * action.Extension - 12 * wind
+                };
                 sprite.rotation *= Quaternion.Euler(0, 0, -lean * action.Facing.x);
                 if (action.Combat.Move == 1)
                     sprite.localScale = Vector3.Scale(sprite.localScale, new Vector3(1, 1 - .11f * wind, 1));

@@ -7,10 +7,18 @@ namespace PhamNhanVanDao.Player
     public sealed class PlayerSpriteAnimation : MonoBehaviour
     {
         [System.Serializable]
+        private struct AttackFrame
+        {
+            public Sprite sprite;
+            public Vector2 grip; // Pixel từ góc dưới trái của khung hình.
+        }
+
+        [System.Serializable]
         private struct DirectionSprites
         {
             public Sprite idle;
             public Sprite[] walk;
+            public AttackFrame high, strike, low, lunge;
         }
 
         [SerializeField] private PlayerController player;
@@ -18,10 +26,15 @@ namespace PhamNhanVanDao.Player
         [SerializeField] private DirectionSprites up;
         [SerializeField] private DirectionSprites left;
         [SerializeField] private DirectionSprites right;
+        [SerializeField] private DirectionSprites upLeft;
+        [SerializeField] private DirectionSprites upRight;
+        [SerializeField] private DirectionSprites downLeft;
+        [SerializeField] private DirectionSprites downRight;
         [SerializeField, Min(1f)] private float framesPerSecond = 7f;
 
         private SpriteRenderer spriteRenderer;
         private DirectionSprites facing;
+        private Vector2? attackGrip;
         private float walkTime;
         internal Sprite Portrait => down.idle;
         internal Vector2 Heading { get; private set; } = Vector2.down;
@@ -57,6 +70,9 @@ namespace PhamNhanVanDao.Player
         private Vector3 GripAt(Vector2[,] grips)
         {
                 var current = spriteRenderer.sprite;
+                if (attackGrip is Vector2 grip)
+                    return transform.TransformPoint((grip - current.pivot) / current.pixelsPerUnit);
+
                 int row = Mathf.Abs(Heading.x) > Mathf.Abs(Heading.y)
                     ? (Heading.x > 0 ? 3 : 2) : (Heading.y > 0 ? 1 : 0);
                 int column = 0;
@@ -77,6 +93,20 @@ namespace PhamNhanVanDao.Player
             if (direction.sqrMagnitude < 0.0001f)
                 return;
             Heading = direction.normalized;
+            // Each facing spans 45 degrees, including on analog sticks.
+            const float diagonalThreshold = 0.38268343f; // sin(22.5°)
+            if (Mathf.Abs(Heading.x) > diagonalThreshold && Mathf.Abs(Heading.y) > diagonalThreshold)
+            {
+                DirectionSprites diagonal = Heading.y > 0f
+                    ? (Heading.x > 0f ? upRight : upLeft)
+                    : (Heading.x > 0f ? downRight : downLeft);
+                if (diagonal.idle != null)
+                {
+                    facing = diagonal;
+                    return;
+                }
+            }
+
             facing = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
                 ? (direction.x > 0f ? right : left)
                 : (direction.y > 0f ? up : down);
@@ -92,17 +122,15 @@ namespace PhamNhanVanDao.Player
             if (action != null && (action.Attacking || action.Jumping || action.Riding))
             {
                 int pose = -1;
-                if (action.Combat.Casting)
-                {
-                    var cast=action.Combat;
-                    float toe=cast.Pose(3);
-                    pose=cast.Myriad ? 1 : cast.Frame<1 || cast.Frame>14 ? -1 :
-                        toe>1 ? 0 : toe< -1 ? 2 : cast.Pose(2)>3 ? 1 : -1;
-                }
-                else if (action.Attacking)
+                if (action.Attacking)
                 {
                     float t = action.StrikePhase;
-                    pose = World.WeaponLook.Step(action.Combat.Form.Style,t,action.Combat.Move)-1;
+                    pose = action.Combat.Move switch
+                    {
+                        0 => t < .24f ? 1 : t < .62f ? 0 : 2,
+                        1 => t < .23f ? 2 : t < .64f ? 1 : 0,
+                        _ => t < .26f ? -1 : t < .68f ? 2 : 1
+                    };
                 }
                 else if (action.Jumping) pose = action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
                 spriteRenderer.sprite = pose >= 0 && pose < facing.walk.Length ? facing.walk[pose] : facing.idle;
