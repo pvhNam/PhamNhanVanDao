@@ -1,4 +1,5 @@
 using PhamNhanVanDao.Player;
+using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,6 +19,9 @@ namespace PhamNhanVanDao.World
     public sealed class TongMonView : MonoBehaviour
     {
         public const float Elevation = 30f;
+        // Người rơm cao 31 pixel ở mật độ 22 pixel/đơn vị, tính từ chân đến đỉnh đầu.
+        internal const float CharacterHeight = 31f / 22f;
+        internal const float ChestHeight = CharacterHeight * .48f;
         private static readonly float Sin = Mathf.Sin(Elevation * Mathf.Deg2Rad);
         private static readonly float Cos = Mathf.Cos(Elevation * Mathf.Deg2Rad);
         private const float CameraBack = 500f;
@@ -43,7 +47,7 @@ namespace PhamNhanVanDao.World
         private HeroActionView effects;
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
-        private Vector3 spriteScale;
+        private PlayerSpriteAnimation heroAnimation;
         private Color bodyColor = Color.white;
         private Transform shadow;
         private SpriteRenderer shadowRenderer;
@@ -56,10 +60,12 @@ namespace PhamNhanVanDao.World
         private Vector2 lastFeet;
         private float sun = 1f;
         private float height;
+        private float airFloor;
         private bool placed;
 
         /// <summary>Góc nhìn đang chạy, hoặc null ở bản đồ khác.</summary>
         public static TongMonView Active { get; private set; }
+        internal TongMonBackdrop Backdrop => backdrop;
 
         /// <summary>Khung mặt đất trong cảnh: x đông, y lên trời, z bắc.</summary>
         public static Quaternion GroundRotation => Quaternion.Euler(-Elevation, 0f, 0f);
@@ -80,6 +86,22 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Mặt đất dưới một điểm mặt bằng, trong cảnh.</summary>
         public static Vector3 GroundPoint(Vector2 plan) => ToView(plan, HeightAt(plan));
+
+        // Đo dáng đứng từ chân đến đỉnh đầu, trừ viền 3 px của lưới sprite.
+        // Hình có bệ hoặc hiệu ứng mờ ngoài thân dùng chiều cao đã đo riêng.
+        internal static Vector3 StandingScale(Sprite idle, float visiblePixels = 0f)
+        {
+            if (!idle) return Vector3.one;
+            if (visiblePixels <= 0f)
+            {
+                float top = 0f;
+                foreach (var vertex in idle.vertices) top = Mathf.Max(top, vertex.y);
+                visiblePixels = Mathf.Round(top * idle.pixelsPerUnit) - 3f;
+                if (visiblePixels <= 0f) return Vector3.one;
+            }
+            float scale = CharacterHeight * idle.pixelsPerUnit / visiblePixels;
+            return new Vector3(scale, scale, 1f);
+        }
 
         /// <summary>Độ rọi nắng 0..1 ở một điểm mặt bằng (1 ngoài Thanh Huyền Tông).</summary>
         public static float SunAt(Vector2 plan) =>
@@ -109,8 +131,8 @@ namespace PhamNhanVanDao.World
 
         private void Awake()
         {
-            var animation = GetComponentInChildren<PlayerSpriteAnimation>(true);
-            if (backdrop == null || view == null || animation == null)
+            heroAnimation = GetComponentInChildren<PlayerSpriteAnimation>(true);
+            if (backdrop == null || view == null || heroAnimation == null)
             {
                 Debug.LogError("Thanh Huyền Tông: thiếu nền, camera hoặc hình nhân vật.", this);
                 enabled = false;
@@ -118,21 +140,20 @@ namespace PhamNhanVanDao.World
             }
             Active = this;
             player = GetComponent<PlayerController>();
-            sprite = animation.transform;
+            sprite = heroAnimation.transform;
             body = sprite.GetComponent<SpriteRenderer>();
             bodyColor = body.color;
             groundedMaterial = body.sharedMaterial;
             dressedMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
             dressedMaterial.SetFloat("_Lift", 0);
             airborneMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
-            spriteScale = sprite.localScale;
             Transform found = transform.Find("Shadow");
             if (found != null && found.TryGetComponent(out shadowRenderer))
             {
                 shadow = found;
                 shadow.gameObject.SetActive(true);
                 shadowRenderer.sprite = AmbienceSprites.SoftDot;
-                shadowScale = new Vector3(.91f, .36f, 1);
+                shadowScale = new Vector3(.91f * CharacterHeight, .36f * CharacterHeight, 1);
                 shadowColor = new Color(.045f,.063f,.10f,.72f);
             }
             if (view.TryGetComponent(out FollowCamera2D oldFollow))
@@ -195,6 +216,10 @@ namespace PhamNhanVanDao.World
             var action = player.Actions;
             var combat=action.Combat;
             float lift = action.Altitude+combat.Lift;
+            // Mép tầng nằm thấp hơn chân tường. Nâng người dần trước khi vượt đỉnh rồi hạ theo địa hình.
+            float support = action.OverWall ? Mathf.Max(height, action.WallBase) : height;
+            airFloor = placed && action.Altitude > 0 ? Mathf.MoveTowards(airFloor, support, Time.deltaTime * 18f) : height;
+            float feetHeight = airFloor + lift;
             int outfit = action.Bag.robe;
             Material poseMaterial = lift > 0 ? airborneMaterial : outfit == 0 ? groundedMaterial : dressedMaterial;
             if (poseMaterial != groundedMaterial && poseMaterial.GetFloat("_Robe") != outfit)
@@ -202,25 +227,28 @@ namespace PhamNhanVanDao.World
             if (body.sharedMaterial != poseMaterial) body.sharedMaterial = poseMaterial;
             if (shadowRenderer) shadowRenderer.enabled = lift > 0;
             Vector3 floor = ToView(feet, height);
-            Vector3 onScreen = ToView(feet, height + lift);
+            Vector3 onScreen = ToView(feet, feetHeight);
+            // Lúc bay cao, vẽ cả người và kiếm ở trước mái. Bóng vẫn nằm ở độ sâu mặt đất.
+            if (action.Riding && action.Altitude >= WallCrossing.Clearance)
+                onScreen.z = backdrop.ForegroundDepth;
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
-            Stand(sprite, onScreen, spriteScale);
-            if (action.Attacking)
+            Stand(sprite, onScreen, heroAnimation.StandingScale);
+            // The attack sheet already contains the reach of each pose. Keep
+            // only a small weight shift here so the feet stay over the ground.
+            if (combat.Casting && !combat.Myriad)
+            {
+                float lean = combat.Pose(0) * .75f + combat.Pose(9) * .23f;
+                sprite.rotation *= Quaternion.Euler(0, 0, -lean * combat.Aim.x);
+                sprite.localScale = Vector3.Scale(sprite.localScale,
+                    new Vector3(1 + .006f * combat.Pose(2), 1 - .007f * combat.Pose(1), 1));
+                sprite.position += ToView(combat.Aim * (combat.Pose(0) * .008f), 0);
+            }
+            else if (action.Attacking && !combat.Myriad)
             {
                 float t = action.StrikePhase;
-                float wind = Mathf.Sin(Mathf.Clamp01(t / .35f) * Mathf.PI);
-                float lean = action.Combat.Move switch
-                {
-                    0 => 14 * action.Extension - 8 * wind,
-                    1 => 10 * wind - 6 * action.Extension,
-                    _ => 23 * action.Extension - 12 * wind
-                };
+                float lean = .32f * WeaponLook.Lean(combat.Form.Style, t, combat.Move);
                 sprite.rotation *= Quaternion.Euler(0, 0, -lean * action.Facing.x);
-                if (action.Combat.Move == 1)
-                    sprite.localScale = Vector3.Scale(sprite.localScale, new Vector3(1, 1 - .11f * wind, 1));
-                if (action.Combat.Move == 2)
-                    sprite.position += ToView(action.Facing * (.24f * action.Extension - .14f * wind), 0);
             }
             if (action.Landing > 0) sprite.localScale *= 1 - .1f * action.Landing;
             effects ??= new HeroActionView(transform, action);
@@ -237,10 +265,11 @@ namespace PhamNhanVanDao.World
             Bounds image = body.bounds;
             float half = image.extents.x * coverWidth;
             backdrop.TrackHero(onScreen + new Vector3(0f, 0f, -FeetBias), Rect.MinMaxRect(image.center.x - half,
-                image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f), height + lift);
+                image.min.y, image.center.x + half, image.max.y - image.size.y * 0.08f), feetHeight);
             Shade(feet);
             if(combat.HiddenTime>Time.time) body.color *= new Color(.76f,.75f,1,.43f);
-            MoveCamera(Vector3.Lerp(floor, onScreen, .22f));
+            float followLift = Mathf.Lerp(.22f, .62f, Mathf.InverseLerp(1.5f, 4.1f, action.Altitude));
+            MoveCamera(Vector3.Lerp(floor, onScreen, followLift), onScreen.y);
             if(combat.Quake>0)
                 view.transform.position+= new Vector3(Mathf.Sin(Time.time*139),Mathf.Cos(Time.time*107),0)*(.105f*combat.Quake);
             placed = true;
@@ -249,7 +278,8 @@ namespace PhamNhanVanDao.World
         /// <summary>Tối đi trong bóng nhà, bóng cây lúc ban ngày; bóng dưới chân nhạt đi khi đã đứng trong râm.</summary>
         private void Shade(Vector2 feet)
         {
-            float lit = Mathf.InverseLerp(0.25f, 0.85f, backdrop.SunAt(feet));
+            float lit = Mathf.Max(Mathf.InverseLerp(.25f, .85f, backdrop.SunAt(feet)),
+                Mathf.InverseLerp(2f, WallCrossing.Clearance, player.Actions.Altitude));
             sun = Mathf.MoveTowards(sun, lit, Time.deltaTime * 2.5f);
             float night = sky != null ? sky.Darkness : 0f;
             float k = Mathf.Lerp(sun, 1f, night);
@@ -262,7 +292,7 @@ namespace PhamNhanVanDao.World
             }
         }
 
-        private void MoveCamera(Vector3 hero)
+        private void MoveCamera(Vector3 hero, float feetY)
         {
             // một nấc con lăn: ±120 (Windows) hoặc ±1 (đã chuẩn hoá); phím giữ thì phóng liên tục
             float scroll = player.enabled ? scrollAction.ReadValue<float>() : 0;
@@ -271,15 +301,44 @@ namespace PhamNhanVanDao.World
             float keys = keyZoomAction.ReadValue<float>();
             targetZoom = Mathf.Clamp(targetZoom - scroll * 0.9f - keys * Time.deltaTime * 6f, zoomRange.x, zoomRange.y);
             zoom = Mathf.Lerp(zoom, targetZoom, 1f - Mathf.Exp(-Time.deltaTime * 10f));
-            view.orthographicSize = zoom;
-
-            float halfH = zoom, halfW = zoom * view.aspect;
+            float halfH = zoom;
+            var cast = player.Actions.Combat;
+            if (cast.Myriad)
+            {
+                // Hold the eye line above the rising caster, then pan toward the
+                // actual last target as the great sword falls. Preserve wheel zoom.
+                float age=cast.Age;
+                float open=Mathf.SmoothStep(0,1,age/.48f)*(1-Mathf.SmoothStep(0,1,(age-1.05f)/.64f));
+                float land=Mathf.SmoothStep(0,1,(age-TrialRelics.Finish)/.65f);
+                float release=Mathf.SmoothStep(0,1,(age-1.08f)/.7f)*(1-land);
+                float close=Mathf.SmoothStep(0,1,(age-TrialRelics.Launch(TrialRelics.Last))/.52f)*(1-land);
+                var target=cast.Launched==TrialRelics.Count ? cast.Targets[TrialRelics.Last].Ground : GroundPoint(cast.Goal);
+                var delta=target-hero;
+                hero.x+=Mathf.Clamp(delta.x,-9,9)*(.29f*release+.19f*close);
+                hero.y+=1.68f*open+(.46f+Mathf.Clamp(delta.y,-4,4)*.28f)*release+.69f*close;
+                halfH+=Mathf.Max(0,5.8f-zoom)*Mathf.Max(open,release)+.44f*release-.36f*close;
+            }
+            else if (cast.Manifesting)
+            {
+                float open = cast.Mountain.Presence;
+                float attack = cast.PalmStrike ? Mathf.SmoothStep(0,1,Mathf.Min(cast.CastPhase,1-cast.CastPhase)*5) : 0;
+                Vector3 delta = attack>0 ? GroundPoint(cast.Goal)-hero : Vector3.zero;
+                hero.x += Mathf.Clamp(delta.x,-6,6) * .34f * open * attack;
+                hero.y += (1.34f + Mathf.Clamp(delta.y,0,3) * .18f * attack) * open;
+                halfH = Mathf.Lerp(zoom, Mathf.Max(6f+(cast.Mountain.Ultimate ? 1.45f*attack : 0), zoom), open);
+            }
+            view.orthographicSize = halfH;
+            float halfW = halfH * view.aspect;
             Rect r = backdrop.Bounds;
             var goal = new Vector2(Clamp(hero.x, r.xMin, r.xMax, halfW), Clamp(hero.y + lookAbove, r.yMin, r.yMax, halfH));
             Vector3 now = view.transform.position;
             Vector2 at = placed
                 ? Vector2.Lerp(now, goal, 1f - Mathf.Exp(-Time.deltaTime * follow))
                 : goal;
+            // Khi phóng sát, giữ cả đầu lẫn chân trong khung lúc vượt vách giữa hai tầng.
+            float low = feetY + CharacterHeight - halfH * .82f;
+            float high = feetY + halfH * .72f;
+            at.y = Clamp(Mathf.Clamp(at.y, low, high), r.yMin, r.yMax, halfH);
             view.transform.SetPositionAndRotation(new Vector3(at.x, at.y, -CameraBack), Quaternion.identity);
         }
 

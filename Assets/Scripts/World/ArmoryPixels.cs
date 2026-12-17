@@ -133,7 +133,7 @@ namespace PhamNhanVanDao.World
             return bigger;
         }
 
-        void Outline(int radius)
+        internal void Outline(int radius)
         {
             var line=new Color32(18,17,34,235);
             for(int y=radius;y<h-radius;y++)
@@ -152,12 +152,12 @@ namespace PhamNhanVanDao.World
         {
              1=>(15,43,46), 2=>(21,35,52), 3=>(16,40,46), 4=>(15,42,47),
              5=>(17,39,46), 6=>(22,31,43), 8=>(14,43,35), 9=>(37,40,135),
-            10=>(14,42,48),11=>(22,35,63),12=>(24,34,53),13=>(28,29,45),
-            14=>(15,42,44),15=>(22,32,43),16=>(14,40,58),17=>(15,42,28),
+            10=>(13,41,48),11=>(22,35,63),12=>(24,34,53),13=>(28,29,45),
+            14=>(15,42,44),15=>(22,32,43),16=>(12,39,58),17=>(15,42,28),
             18=>(18,37,45),19=>(28,39,90),20=>(16,40,52),21=>(14,42,45),
             22=>(14,41,45),23=>(19,35,35),24=>(15,41,46),25=>(29,27,42),
             26=>(28,11,90),27=>(41,15,-135),28=>(16,39,45),29=>(15,42,45),
-            30=>(28,12,-90),31=>(28,39,90),32=>(34,24,35),33=>(20,44,46),
+            30=>(28,12,-90),31=>(28,39,90),32=>(34,24,35),33=>(19,43,46),
             34=>(13,45,45),35=>(17,43,52),36=>(18,43,47),37=>(28,36,90),
             _=>throw new System.ArgumentOutOfRangeException(nameof(k))
         };
@@ -221,15 +221,30 @@ namespace PhamNhanVanDao.World
                 low=Min(low,u);high=Max(high,u);wide=Max(wide,Abs(Vector2.Dot(delta,right)));
             }
             var expanded=tile.Expand().Expand();
+            // Stretch only a strip above the hand in the held sprite. Keep the
+            // original proportions of the head and the unmodified inventory icon.
+            (float strip,float extra)=key switch
+            {
+                16 => (15,18), // Huyết Ma Liêm
+                20 => (12,13), // Xích Kim Phủ
+                22 => (15,12), // Huyết Ma Phủ
+                33 => (5,30),  // Phá Sơn Chùy
+                _ => (0,0)
+            };
+            high+=extra;
             float scale=Min(248/(high-low+1),123/(wide+1));
             palm=Clamp(RoundToInt(128-(low+high)*.5f*scale),7,248);
             for(int y=0;y<h;y++)
-            for(int x=0;x<w;x++)
             {
-                var p=pivot+(right*(x-127.5f)+up*(y+.5f-palm))/scale;
-                int u=FloorToInt(p.x*4),v=FloorToInt(p.y*4);
-                if(u<0 || v<0 || u>=expanded.w || v>=expanded.h) continue;
-                Data[y*w+x]=expanded.Data[v*expanded.w+u];
+                float row=(y+.5f-palm)/scale;
+                if(extra>0) row-=extra*Clamp01(row/(strip+extra));
+                for(int x=0;x<w;x++)
+                {
+                    var p=pivot+right*((x-127.5f)/scale)+up*row;
+                    int u=FloorToInt(p.x*4),v=FloorToInt(p.y*4);
+                    if(u<0 || v<0 || u>=expanded.w || v>=expanded.h) continue;
+                    Data[y*w+x]=expanded.Data[v*expanded.w+u];
+                }
             }
             Outline(1);
             return icon;

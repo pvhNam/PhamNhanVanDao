@@ -62,6 +62,22 @@ namespace PhamNhanVanDao.World
 
         private static Vector3 Project(Vector2 v) => new Vector3(v.x,v.y*.5f,0);
 
+        // In a side view the visible fist can be behind the other one. Use
+        // the character's facing so the prop clears the hair and shoulders.
+        private (float angle,float outward) Guard(int hand)
+        {
+            float outward=hand==0 ? state.GuardSide : -state.GuardSide;
+            if(weapon.Form.Style==HandStyle.Shot) outward=Sign(state.Grip.x-state.OtherGrip.x);
+            float tilt=weapon.Rest;
+            if(Abs(state.Facing.x)>.924f &&
+                weapon.Form.Style is HandStyle.Sword or HandStyle.Saber or HandStyle.Heavy or HandStyle.Axe)
+            {
+                outward=Sign(state.Facing.x);
+                tilt=Min(tilt,38);
+            }
+            return (90-outward*(90-tilt),outward);
+        }
+
         // Guard height, preparation and follow-through. Negative keys are the
         // three alternate flying swords; positives are the stable inventory IDs.
         private (float height,float draw,float finish) SwordPose => (heldItem>0 ? heldItem : -equipped) switch
@@ -93,7 +109,7 @@ namespace PhamNhanVanDao.World
             for(int i=0;i<(weapon.Form.Paired?2:1);i++)
             {
                 Vector3 hand=i==0?state.Grip:state.OtherGrip;
-                float outward=Sign(hand.x-(i==0?state.OtherGrip.x:state.Grip.x));
+                if(i==1) props[i].sortingOrder=state.OtherHandOrder;
                 hand.z=feet.z-1.25f;
                 if(style==HandStyle.Twin)
                 {
@@ -120,7 +136,7 @@ namespace PhamNhanVanDao.World
                         (c.Casting?c.Age<c.Arrival+i*c.PairGap+.08f:c.Phase<.91f)) continue;
                 }
                 float drive=c.Active?Window(phase,0,.16f):0;
-                float rest=90-outward*(90-weapon.Rest);
+                var (rest,outward)=Guard(i);
                 float bearing=rest;
                 float size=weapon.Height*(1-weapon.Palm/256f);
                 bool solid=c.Active && melee && (!c.Casting || c.Skill.IsWeapon && !c.Projectile && !c.SelfCast);
@@ -181,7 +197,7 @@ namespace PhamNhanVanDao.World
             props[index].sprite=TwinEmber.Model;
             props[index].flipX=false;
             float sign=right ? 1:-1;
-            float guard=90-sign*facing*29;
+            float guard=90-sign*state.GuardSide*31;
             float angle=guard;
             float length=weapon.Height*(1-TwinEmber.Grip/256f);
             float hit=0;
@@ -226,8 +242,7 @@ namespace PhamNhanVanDao.World
             else
             {
                 // Both points clear the face even while the walk frames swap hands.
-                float outward=Sign(grip.x-(right?state.OtherGrip.x:state.Grip.x));
-                angle=90-outward*31+2.1f*Sin(3*Time.time+sign);
+                angle=guard+2.1f*Sin(3*Time.time+sign);
             }
             var tip=Polar(angle)*length;
             var at=grip;
@@ -294,7 +309,7 @@ namespace PhamNhanVanDao.World
             float scale=shaft.magnitude/(1-weapon.Palm/256f);
             float angle=Atan2(shaft.y,shaft.x)*Rad2Deg-90;
             wrist.z+=1.74f*Min(0,shaft.y);
-            Beam(prop,wrist,Quaternion.Euler(0,0,angle),scale*flex.x,scale*flex.y,Color.white,1);
+            Beam(prop,wrist,Quaternion.Euler(0,0,angle),scale*weapon.WidthScale*flex.x,scale*flex.y,Color.white,1);
             Sparkles(index,wrist,shaft);
         }
 

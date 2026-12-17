@@ -8,7 +8,6 @@ namespace PhamNhanVanDao.World
     // Unscaled, local animation. It never changes gear, enters combat or spends qi.
     internal sealed class WeaponPreview : MonoBehaviour
     {
-        PlayerSpriteAnimation frames;
         RawImage hero;
         WeaponLook look;
         readonly RawImage[] props=new RawImage[2];
@@ -17,9 +16,11 @@ namespace PhamNhanVanDao.World
         RectTransform[] cord;
         Image ripple;
         RawImage bolt;
-        float began;
-        const float BodySize=266;
-        const float Floor=321;
+        float? began;
+        // HeroFront.png is a single portrait. The grip points are relative to
+        // its full transparent canvas, in bottom-left normalized coordinates.
+        static readonly Vector2 MainPalm=new(322f/1060f,1-987f/1484f);
+        static readonly Vector2 OtherPalm=new(738f/1060f,1-987f/1484f);
 
         T Layer<T>(string label) where T : Graphic
         {
@@ -31,10 +32,9 @@ namespace PhamNhanVanDao.World
             return layer;
         }
 
-        internal void Setup(PlayerSpriteAnimation source,RawImage body,WeaponLook weapon)
+        internal void Setup(RawImage body,WeaponLook weapon)
         {
-            frames=source; hero=body; look=weapon;
-            hero.rectTransform.pivot=new Vector2(.5f,0);
+            hero=body; look=weapon;
             for(int i=0;i<(look.Form.Paired?2:1);i++)
             {
                 var glow=aura[i]=Layer<Image>("Linh quang");
@@ -69,11 +69,10 @@ namespace PhamNhanVanDao.World
                 bolt.texture=WeaponLook.Get(37).Flight.texture;
                 bolt.material=WeaponLook.PixelMaterial;
                 bolt.rectTransform.sizeDelta=new Vector2(98,98);
-                bolt.rectTransform.localRotation=Quaternion.Euler(0,0,-90);
+                bolt.rectTransform.localRotation=Quaternion.Euler(0,0,90);
             }
             ripple=Layer<Image>("Dư âm");
             ripple.sprite=AmbienceSprites.Ring;
-            began=Time.unscaledTime+1.25f;
             Sample(0);
         }
 
@@ -81,9 +80,9 @@ namespace PhamNhanVanDao.World
         void Update()
         {
             if(look==null) return;
-            float clock=Time.unscaledTime-began;
-            float t=clock<0?0:Repeat(clock,4.25f)/(1.13f*look.Form.Speed);
-            Sample(t<1?t:0);
+            float t=began.HasValue ? (Time.unscaledTime-began.Value)/(1.13f*look.Form.Speed) : 0;
+            if(t>=1) { began=null; t=0; }
+            Sample(t);
         }
 
         static Vector2 Axis(float a) => new(Cos(a*Deg2Rad),Sin(a*Deg2Rad));
@@ -91,37 +90,35 @@ namespace PhamNhanVanDao.World
         {
             bool active=t>0 && t<1;
             var style=look.Form.Style;
-            int row=active?3:0;
-            int column=active?WeaponLook.Step(style,t,0):0;
-            Sprite frame=frames.PreviewFrame(row,column);
-            var tex=frame.texture;
-            var rect=frame.rect;
-            float span=rect.height*.89f;
-            hero.texture=tex;
-            hero.uvRect=new Rect((rect.x+frame.pivot.x-span*.5f)/tex.width,
-                (rect.y+rect.height*.075f)/tex.height,span/tex.width,span/tex.height);
-            float lean=active?WeaponLook.Lean(style,t,0):0;
-            var turn=Quaternion.Euler(0,0,-lean);
-            float drive=SmoothStep(1,0,Abs(t-look.Beat(0))/.23f);
-            float step=SmoothStep(0,1,Min(t/.15f,(1-t)/.19f));
-            var basePoint=new Vector2(246-step*(look.Form.Ranged?81:68)+drive*12,-Floor+step*5);
-            hero.rectTransform.localRotation=turn;
-            hero.rectTransform.anchoredPosition=basePoint;
+            // Keep the same frontal portrait throughout the equipment preview.
+            var pose=WeaponLook.BasicPose(style,t,0);
+            var body=hero.rectTransform;
+            float lean=active ? .24f*WeaponLook.Lean(style,t,0) : 0;
+            var turn=Quaternion.Euler(0,0,lean);
+            body.localRotation=turn;
             ripple.enabled=false;
             if(bolt) bolt.enabled=false;
             for(int i=0;i<(look.Form.Paired?2:1);i++)
             {
-                var pixel=PlayerSpriteAnimation.Palm(row,column,i==1);
-                var palm=basePoint+(Vector2)(turn*((pixel-new Vector2(frame.pivot.x,rect.height*.075f))*(BodySize/span)));
+                var socket=Rect.NormalizedToPoint(body.rect,i==0 ? MainPalm : OtherPalm);
+                var palm=body.anchoredPosition+(Vector2)(turn*socket);
                 float phase=t-look.Beat(i);
                 float hit=SmoothStep(1,0,Abs(phase)/.16f);
-                float angle=active?look.Swing(phase,i,0):i==0?look.Rest:180-look.Rest;
+                // The main hand is on the viewer's left. Mirror
+                // the second arc outwards and stagger it using its own release beat.
+                float side=i==0 ? -1 : 1;
+                float angle=active ? look.Swing(phase,0,0) : look.Rest;
                 if(style==HandStyle.Chime) angle+=Sin(phase*32)*hit*(look.Key==26?24:6);
                 if(style==HandStyle.Lyre) angle+=Sin(phase*49)*hit*6;
-                // Keep the follow-through inside the raised dais.
-                angle=DeltaAngle(0,angle);
-                if(angle < -90) angle+=360;
-                angle=Clamp(angle,-24,202);
+                // Keep the wider silhouettes inside the stage and above the name.
+                (float lower,float upper)=look.Key switch
+                {
+                    16 => (13,63),
+                    20 or 22 or 33 => (-15,65),
+                    _ => (-25,72)
+                };
+                angle=Clamp(DeltaAngle(0,angle),lower,pose==BattlePose.Lunge ? 37 : upper);
+                if(side<0) angle=180-angle;
                 var dir=Axis(angle);
                 var prop=props[i];
                 prop.texture=look.Flight && active && phase>0 && phase<.41f ? look.Flight.texture : look.Held;
@@ -135,9 +132,10 @@ namespace PhamNhanVanDao.World
                     flight=InverseLerp(0,.31f,phase);
                     if(flight>0 && phase<.41f)
                     {
-                        angle=i==0?7:-7;
+                        angle=side<0 ? 173 : 7;
                         dir=Axis(angle);
-                        palm+=dir*(flight*Max(45,470-palm.x-reach));
+                        float room=side<0 ? palm.x-27 : 470-palm.x;
+                        palm+=dir*(flight*Max(0,room-reach));
                     }
                     prop.color=new Color(1,1,1,1-SmoothStep(0,1,(phase-.23f)/.08f)+SmoothStep(0,1,(phase-.41f)/.10f));
                 }
@@ -151,11 +149,10 @@ namespace PhamNhanVanDao.World
                 rt.pivot=new Vector2(.5f,look.Palm/(256f*crop));
                 rt.anchoredPosition=palm;
                 rt.localRotation=Quaternion.Euler(0,0,angle-90);
-                float width=height*look.Held.width/look.Held.height;
+                float width=height*look.WidthScale*look.Held.width/look.Held.height;
                 float slice=lash?.145f:1;
                 rt.sizeDelta=new Vector2(width*flex.x*slice,height*flex.y*crop);
-                bool flip=i==1 && style==HandStyle.Gloves;
-                prop.uvRect=new Rect(flip?1:(1-slice)*.5f,0,flip?-1:slice,crop);
+                prop.uvRect=new Rect(.5f-side*slice*.5f,0,side*slice,crop);
                 var glow=aura[i];
                 glow.rectTransform.anchoredPosition=palm+dir*(lash?24:reach*.67f);
                 glow.rectTransform.sizeDelta=Vector2.one*(.63f*height+hit*53);
@@ -180,7 +177,7 @@ namespace PhamNhanVanDao.World
                     if(bolt)
                     {
                         bolt.enabled=true;
-                        bolt.rectTransform.anchoredPosition=palm+new Vector2(50+f*158,10);
+                        bolt.rectTransform.anchoredPosition=new Vector2(Lerp(palm.x-42,54,f),palm.y+10);
                         bolt.color=new Color(1,1,1,1-SmoothStep(0,1,(f-.61f)/.39f));
                     }
                     else if(style is not (HandStyle.Arrows or HandStyle.Needle))
@@ -189,7 +186,7 @@ namespace PhamNhanVanDao.World
                         float r=33+f*89;
                         ripple.rectTransform.sizeDelta=new Vector2(look.Form.Ranged?r*.46f:r,r);
                         ripple.rectTransform.anchoredPosition=new Vector2(
-                            Min(441,palm.x+(look.Form.Ranged?48+f*170:reach*.86f)),Max(-264,palm.y));
+                            Max(62,palm.x-(look.Form.Ranged?48+f*170:reach*.86f)),Max(-252,palm.y));
                         tint.a=.82f*(1-f);
                         ripple.color=tint;
                     }
@@ -206,9 +203,10 @@ namespace PhamNhanVanDao.World
             {
                 float f=(j+1)/24f;
                 float wave=Sin((f*(look.Key==17?1.52f:.86f)-phase*2.2f)*2*PI);
-                var free=start+new Vector2(81*Sin(f*PI*1.5f)-74*f*wind,(wave*(20+60*wind)+96*wind-34)*f);
-                var end=Vector2.Lerp(start,new Vector2(464,-192),f)+Vector2.up*(wave*12);
+                var free=start+new Vector2(-81*Sin(f*PI*1.5f)+74*f*wind,(wave*(20+60*wind)+96*wind-34)*f);
+                var end=Vector2.Lerp(start,new Vector2(33,-192),f)+Vector2.up*(wave*12);
                 var point=Vector2.Lerp(free,end,power);
+                point.y=Clamp(point.y,-306,-42);
                 var d=point-last;
                 for(int n=0;n<=1;n++)
                 {

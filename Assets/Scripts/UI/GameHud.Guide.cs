@@ -65,13 +65,13 @@ namespace PhamNhanVanDao.UI
             float y = Section(28f, 88f, "DI CHUYỂN");
             y = Entry(28f, y, "Đi lại", "W A S D", "Mũi tên");
             y = Entry(28f, y, "Khinh công (giữ để chạy)", "Shift");
-            y = Entry(28f, y, "Nhảy", "Space");
-            y = Entry(28f, y, "Ngự kiếm bay / hạ xuống", "F");
+            y = Entry(28f, y, "Nhảy · bấm đôi vượt tường", "Space");
+            y = Entry(28f, y, "Ngự kiếm / hạ xuống", "F");
             y = Section(28f, y + 12f, "CHIẾN ĐẤU");
             y = Entry(28f, y, "Đánh thường · giữ liên đòn", "K");
             y = Entry(28f, y, "Đánh theo hướng trỏ", "Chuột trái");
-            y = Entry(28f, y, "Đặt / thu mộc nhân", "T");
-            y = Entry(28f, y, "Mở sổ 101 chiêu thức", "B");
+            y = Entry(28f, y, "Đặt / thu người rơm", "T");
+            y = Entry(28f, y, "Mở sổ chiêu thức", "B");
             y = Entry(28f, y, "Thi triển chiêu đã gán", "1 – 5");
             y = Section(28f, y + 12f, "LINH LỰC");
             UiKit.Label(guide, 28f, y, Column, 44f, "Ngự kiếm tốn 1 mỗi 2 giây trên không, khinh công tốn 1 mỗi lần chạy. " +

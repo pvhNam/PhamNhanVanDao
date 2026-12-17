@@ -75,9 +75,17 @@ namespace PhamNhanVanDao.SkillTrial
     public sealed partial class SkillTrialArena
     {
         private RawImage fieldCue, markCue, runeCue, guardCue, discCue, gateCue, echoCue, innerSeal;
+        private RawImage avatarCue, palmCue, awakeningCue;
+        private readonly UltimateCinematic cinematic = new(compact:true);
         private PixelVolley flying;
         private void BuildPixelCues()
         {
+            awakeningCue=Actor("Linh khí khai chiêu","PixelFX/"+UltimateSequence.Lotus,420,420);
+            awakeningCue.rectTransform.pivot=new Vector2(.5f,1-UltimateSequence.Feet/256f);
+            awakeningCue.enabled=false;
+            avatarCue=Actor("Pháp Tướng","PixelFX/"+MountainArt.Body,365,365);
+            avatarCue.rectTransform.pivot=new Vector2(.5f,1-MountainArt.Feet/(float)MountainArt.CellSize);
+            avatarCue.enabled=false;
             visuals.LoadPixelBook(catalog.skills);
             fieldCue=Actor("Phạm vi trận","PixelFX/Reticle",1,1);
             markCue=Actor("Mốc","PixelFX/HaloDisc",60,35);
@@ -107,6 +115,29 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void UpdatePixelCues()
         {
+            var mountain=state.Mountain;
+            bool palm=form==ArtForm.Mountain && Now<recovery;
+            float phase=palm ? Mathf.Clamp01((Now-swingAt)/mountain.Length) : 0;
+            var grid=new Vector2Int(MountainArt.Grid,MountainArt.Grid);
+            avatarCue.enabled=mountain.Active;
+            palmCue.enabled=palm;
+            if(avatarCue.enabled)
+            {
+                avatarCue.uvRect=TrialVisuals.Tile(mountain.AvatarCell(phase),grid);
+                avatarCue.color=new Color(1,1,1,Mathf.Min(1,mountain.Remaining*3));
+                avatarCue.rectTransform.anchoredPosition=player+Vector2.up*8;
+                avatarCue.rectTransform.sizeDelta=Vector2.one*Mathf.Min(365*mountain.AvatarScale,(arena.rect.height*.5f-player.y-8)*1.15f);
+            }
+            if(palm)
+            {
+                int count=grid.x*grid.y;
+                palmCue.uvRect=TrialVisuals.Tile(Mathf.Min(count-1,Mathf.FloorToInt(phase*count)),grid);
+                palmCue.rectTransform.anchoredPosition=focus;
+                bool front=MountainArt.InFront(phase);
+                int actors=stage.FirstActor.GetSiblingIndex();
+                if(front!=(palmCue.transform.GetSiblingIndex()>actors))
+                    palmCue.transform.SetSiblingIndex(front ? dummyLabel.transform.GetSiblingIndex()-1 : actors);
+            }
             bool field=zone!=null && zone.Placed<=Now && Now<zone.Until;
             if(field) fieldCue.rectTransform.sizeDelta=Vector2.one*(zone.Radius*64/26);
             Cue(fieldCue,field,zone?.Point??default,Now*12,new Color(.4f,1,.87f,.56f));
@@ -116,6 +147,17 @@ namespace PhamNhanVanDao.SkillTrial
             Cue(discCue,discActive && Now>=discAt,discPoint+ActorHeight,Now*420,redirected?Gold:Color.white);
             Cue(echoCue,swordEchoUntil>Now,swordEcho+ActorHeight,-90,Blue);
             var relics=stage.Relics;
+            var intro=new UltimateSequence(relics.MyriadActive,mountain,palm,
+                relics.MyriadActive ? relics.CastAge : Now-swingAt);
+            cinematic.Draw(transform,intro);
+            awakeningCue.enabled=intro.Rise<1;
+            if(awakeningCue.enabled)
+            {
+                const int n=UltimateSequence.Grid;
+                awakeningCue.texture=visuals.Texture("PixelFX/"+(intro.Sword?UltimateSequence.Gale:UltimateSequence.Lotus));
+                awakeningCue.uvRect=TrialVisuals.Tile(Mathf.FloorToInt(intro.Rise*n*n),new Vector2Int(n,n));
+                awakeningCue.rectTransform.anchoredPosition=player;
+            }
             Vector4 seal=relics.Seal;
             Cue(gateCue,seal.w>0,new Vector2(seal.x,seal.y),0,new Color(1,1,1,seal.w));
             Cue(innerSeal,seal.w>0,new Vector2(seal.x,seal.y),-seal.z*48,new Color(.43f,1,.8f,seal.w));
@@ -133,6 +175,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void PixelArt(TrialSkill skill, Vector2 at, float when)
         {
+            if(skill.id==MountainArt.Id) return; // Both layers already follow the cast clock.
             Vector2? ray=null;
             float life=0;
             switch(skill.id)

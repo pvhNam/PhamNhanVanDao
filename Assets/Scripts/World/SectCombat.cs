@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace PhamNhanVanDao.World
 {
-    // Chỉ mộc nhân đăng ký ở đây nhận đòn. NPC, linh thú và tiến độ đấu trong cốt truyện độc lập.
+    // Chỉ người rơm đăng ký ở đây nhận đòn. NPC và tiến độ đấu trong cốt truyện độc lập.
     internal sealed partial class SectCombat
     {
         internal sealed class Post
@@ -66,10 +66,14 @@ namespace PhamNhanVanDao.World
         private readonly RaycastHit2D[] hits = new RaycastHit2D[8];
         private readonly ContactFilter2D solid = new() { useTriggers = false };
         private readonly List<RaycastResult> uiHits = new();
-        public readonly Post[] Posts = { new(), new(), new() };
+        // Giữ hai bia ban đầu và ô đặt bằng T, sau đó đến các cọc trên nền hai sân.
+        private const int FirstYardPost = 3;
+        public readonly Post[] Posts = new Post[FirstYardPost + TongMonBackdrop.TrainingSites.Length];
+        public Post NearbyPost { get; private set; }
+        private readonly HashSet<Collider2D> yardBases = new();
         private Post Portable => Posts[2];
         private bool ready, queued;
-        private int contacts;
+        private readonly int[] contacts;
         private float remaining, nextUntil, pause, stepSpeed, armedUntil;
         private Vector2 buffered;
         public bool Active => Casting || remaining > 0;
@@ -100,6 +104,8 @@ namespace PhamNhanVanDao.World
             view = map;
             look = sprite;
             bag = equipment;
+            for (int i = 0; i < Posts.Length; i++) Posts[i] = new Post();
+            contacts = new int[Posts.Length];
             Form=WeaponForm.For(bag.weapon);
             LoadSkills();
         }
@@ -111,22 +117,47 @@ namespace PhamNhanVanDao.World
             StopCast();
         }
 
+        private void SetUpYards()
+        {
+            Posts[0].Place(new Vector2(-13f, -24f)); // sân Ngoại Môn
+            Posts[1].Place(new Vector2(-10f, 3f));   // sân Nội Môn
+            var nearby = new Collider2D[8];
+            for (int i = 0; i < TongMonBackdrop.TrainingSites.Length; i++)
+            {
+                Vector2 feet = TongMonBackdrop.TrainingSites[i];
+                Posts[FirstYardPost + i].Place(feet);
+                // Đế cọc vẫn chặn bước chân. Chỉ bỏ qua đúng khung đế khi xét đường trúng đòn.
+                int count = Physics2D.OverlapCircle(feet, .35f, solid, nearby);
+                for (int j = 0; j < count; j++)
+                {
+                    if (nearby[j] is not EdgeCollider2D edge || edge.pointCount != 5) continue;
+                    Bounds b = edge.bounds;
+                    if (((Vector2)b.center - feet).sqrMagnitude < .0001f && b.size.x < .6f && b.size.y < .6f)
+                        yardBases.Add(edge);
+                }
+            }
+            ready = true;
+        }
+
         public void Tick(Vector2 input, float altitude, float dt)
         {
-            if (!ready)
-            {
-                Posts[0].Place(new Vector2(-13f, -24f)); // sân Ngoại Môn
-                Posts[1].Place(new Vector2(-10f, 3f));  // sân Nội Môn
-                ready = true;
-            }
+            if (!ready) SetUpYards();
             Vector2 feet = view.transform.position;
+            NearbyPost = null;
+            float nearest = 3f * 3f;
             foreach (var post in Posts)
             {
-                if (post.Placed && (post.Feet - feet).sqrMagnitude < 9)
-                    armedUntil = Mathf.Max(armedUntil, Time.time + .5f);
-                if (post.Placed && post.Hp < post.Capacity && post.Age >= (post.Hp == 0 ? 2f : 6f))
+                if (!post.Placed) continue;
+                float distance = (post.Feet - feet).sqrMagnitude;
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    NearbyPost = post;
+                }
+                if (post.Hp < post.Capacity && post.Age >= (post.Hp == 0 ? 2f : 6f))
                     post.Recover();
             }
+            if (NearbyPost != null) armedUntil = Mathf.Max(armedUntil, Time.time + .5f);
 
             var keys = Keyboard.current;
             if (!Active) Form = WeaponForm.For(bag.weapon);
@@ -161,6 +192,11 @@ namespace PhamNhanVanDao.World
             }
 
             if (!queued && keys?.kKey.isPressed != true) return;
+            if(Manifesting)
+            {
+                Begin(Mountain.Art,feet,queued ? buffered : input,true);
+                return;
+            }
             Aim = queued ? buffered : input.sqrMagnitude > .01f ? input.normalized : look.Heading;
             Move = Time.time < nextUntil ? (Move + 1) % 3 : 0;
             look.Face(Aim);
@@ -169,7 +205,7 @@ namespace PhamNhanVanDao.World
             remaining = Duration;
             pause = 0;
             queued = false;
-            contacts = 0;
+            System.Array.Clear(contacts, 0, contacts.Length);
             basicOrigin = feet;
             BasicTo = feet + Aim * Reach;
             if (Form.Style == HandStyle.Twin)
@@ -222,8 +258,8 @@ namespace PhamNhanVanDao.World
             for (int i = 0; i < Posts.Length; i++)
             {
                 var post = Posts[i];
-                int bit = 1 << (i + beat*Posts.Length);
-                if (!post.Placed || post.Hp == 0 || (contacts & bit) != 0) continue;
+                int bit = 1 << beat;
+                if (!post.Placed || post.Hp == 0 || (contacts[i] & bit) != 0) continue;
                 Vector2 origin=Form.Ranged ? basicOrigin : feet;
                 Vector2 delta = post.Feet - origin;
                 if (delta.magnitude > Reach + .32f || Vector2.Dot(delta, Aim) <= 0) continue;
@@ -252,10 +288,10 @@ namespace PhamNhanVanDao.World
                 }
                 if (contact <= from || contact > to) continue;
                 float height = TongMonView.HeightAt(origin) + altitude;
-                if ((!Form.Ranged && Mathf.Abs(height - TongMonView.HeightAt(post.Feet)) > .95f) || !Clear(origin, delta, .05f))
+                if ((!Form.Ranged && Mathf.Abs(height - TongMonView.HeightAt(post.Feet)) > .95f) || !Clear(origin, delta, .05f, forAttack: true))
                     continue;
                 post.Hit(Move, Damage(power,post), delta.normalized, Form.Name(Move));
-                contacts |= bit;
+                contacts[i] |= bit;
                 if(!Form.Ranged)
                 {
                     remaining = Duration * (1 - contact);
@@ -280,20 +316,30 @@ namespace PhamNhanVanDao.World
                 Vector2 delta = Quaternion.Euler(0, 0, angle) * forward * 1.7f;
                 Vector2 point = feet + delta;
                 if (Mathf.Abs(TongMonView.HeightAt(point) - height) > .32f || !Clear(feet, delta, .36f)) continue;
-                if ((Posts[0].Feet - point).sqrMagnitude < 1.5f || (Posts[1].Feet - point).sqrMagnitude < 1.5f) continue;
+                bool occupied = false;
+                foreach (Post post in Posts)
+                    if (post != Portable && post.Placed && (post.Feet - point).sqrMagnitude < 1.5f)
+                    {
+                        occupied = true;
+                        break;
+                    }
+                if (occupied) continue;
                 Portable.Place(point,sturdy ? 5000 : Post.MaxHp);
                 look.Face(delta);
                 armedUntil = Time.time + .5f;
                 return;
             }
-            if (GameHud.Instance) GameHud.Instance.Announce("Hãy ra chỗ bằng phẳng, thoáng hơn để đặt mộc nhân.");
+            if (GameHud.Instance) GameHud.Instance.Announce("Hãy ra chỗ bằng phẳng, thoáng hơn để đặt người rơm.");
         }
 
-        private bool Clear(Vector2 feet, Vector2 delta, float radius)
+        private bool Clear(Vector2 feet, Vector2 delta, float radius, bool forAttack = false)
         {
             int count = Physics2D.CircleCast(feet, radius, delta.normalized, solid, hits, delta.magnitude);
             for (int i = 0; i < count; i++)
+            {
+                if (forAttack && yardBases.Contains(hits[i].collider)) continue;
                 if (!hits[i].transform.IsChildOf(view.transform)) return false;
+            }
             return count < hits.Length;
         }
 
@@ -308,7 +354,7 @@ namespace PhamNhanVanDao.World
                 if (Mathf.Abs(offset.x) <= .55f && offset.y >= -.08f && offset.y < 1.5f)
                     return (post.Feet - feet).normalized;
             }
-            Vector2 direction = point - (Vector2)view.Hero.position - Vector2.up * .45f;
+            Vector2 direction = point - (Vector2)view.Hero.position - Vector2.up * TongMonView.ChestHeight;
             direction.y /= Mathf.Sin(TongMonView.Elevation * Mathf.Deg2Rad);
             return direction.sqrMagnitude > .01f ? direction.normalized : look.Heading;
         }

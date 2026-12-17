@@ -150,6 +150,9 @@ namespace PhamNhanVanDao.SkillTrial
             aimView.color = new Color(1f, .86f, .51f, .74f);
             BuildPixelCues();
             stage = new PixelStage(arena, visuals);
+            palmCue=Actor("Trấn Sơn Chưởng","PixelFX/"+MountainArt.Palm,1,1);
+            palmCue.rectTransform.pivot=new Vector2(.5f,1-MountainArt.Seal/(float)MountainArt.CellSize);
+            palmCue.enabled=false;
             visuals.FirstActor=stage.FirstActor;
             dummyLabel = ArenaLabel("Máu mục tiêu");
             allyLabel = ArenaLabel("Máu đồng môn");

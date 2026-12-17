@@ -100,11 +100,13 @@ const manuals = [
 ];
 const book=new Map([['VK01-1','lightning/zap-hit']]);
 manuals.forEach((row,i)=>row.split(' ').forEach((id,j)=>book.set('CP'+String(i+1).padStart(2,'0')+'-'+(j+1),id)));
-const skills=JSON.parse(readFileSync(dest+'/../catalog.json','utf8').replace(/^\uFEFF/,'')).skills;
+const skills=JSON.parse(readFileSync(dest+'/../catalog.json','utf8').replace(/^\uFEFF/,'')).skills.filter(s=>s.id!=='PT01-1');
 if(skills.length!==book.size || skills.some(s=>!book.has(s.id)) || new Set(book.values()).size!==book.size)throw Error('Missing or shared effect');
 const effects=[...book.values(),'impacts/hit-spark'];
 const clips=[];
-for(const id of process.argv.includes("--stage") ? [] : effects){
+const dharmaOnly=process.argv.includes('--dharma');
+const introOnly=process.argv.includes('--intro');
+for(const id of process.argv.includes("--stage") || dharmaOnly || introOnly ? [] : effects){
  const custom=id==='sword-rain', mod=custom?null:await import(source+'/fx/'+id+'.js');
  const {size:[w,h],origin:[x,y],duration}=custom?{size:[224,240],origin:[112,212],duration:2.6}:mod.meta;
  const grid=Math.min(custom?8:duration>=3?7:duration<1?4:6,Math.floor(2048/Math.max(w,h)));
@@ -135,15 +137,42 @@ for(const id of process.argv.includes("--stage") ? [] : effects){
  clips.push({skill:[...book].find(pair=>pair[1]===id)?.[0]??"basic-thrust",family:custom?"sword":id.split("/")[0],name,grid,w,h,x,y,duration});
  console.log(name,grid,w,h,x,y,duration);
 }
-if(clips.length)writeFileSync(dest+'/clips.json',JSON.stringify({clips},null,2)+'\n');
 // In-world cues. Draw with PixelFX's indexed painter, just like the one-shot clips.
-function stamp(name,w,h,draw){
- const frame=createFrame(w,h),px=new Uint8ClampedArray(w*h*4);
- draw(painterFor(frame).place(w>>1,h>>1,false));
- composite(frame,px,null);
+function stamp(name,w,h,draw,grid=1){
+ // A cell owns its glow buffer. No light can leak across the atlas seam.
+ const cw=w/grid,ch=h/grid,px=new Uint8ClampedArray(cw*ch*4);
  const raw=Buffer.alloc((w*4+1)*h);
- for(let row=0;row<h;row++) raw.set(px.subarray(row*w*4,(row+1)*w*4),row*(w*4+1)+1);
+ for(let i=0;i<grid*grid;i++){
+  const frame=createFrame(cw,ch);
+  draw(painterFor(frame).place(cw>>1,ch>>1,false),i);
+  composite(frame,px,null);
+  const start=Math.floor(i/grid)*ch*(w*4+1)+(i%grid)*cw*4+1;
+  for(let row=0;row<ch;row++) raw.set(px.subarray(row*cw*4,(row+1)*cw*4),start+row*(w*4+1));
+ }
  save(dest+'/'+name+'.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',Buffer.concat([uint(w),uint(h),Buffer.from([8,6,0,0,0])])),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
+}
+if(clips.length || introOnly){
+ const {openings}=await import('./PixelOpenings.mjs');
+ openings(stamp,hex,WHITE);
+ if(introOnly)process.exit(0);
+}
+if(clips.length || dharmaOnly){
+ const {dharma,resonance}=await import('./PixelDharma.mjs');
+ const palm=dharma(stamp,hex,WHITE);
+ const rows=clips.length?clips:JSON.parse(readFileSync(dest+'/clips.json','utf8')).clips.filter(c=>c.skill!==palm.skill);
+ rows.push(palm);
+ writeFileSync(dest+'/clips.json',JSON.stringify({clips:rows},null,2)+'\n');
+ const audio=dest+'/../Resonance/';
+ for(const [key,wave] of Object.entries(resonance())){
+  writeFileSync(audio+key+'.wav',wave);
+  const guid=createHash('md5').update('PNVD/'+key+'.wav').digest('hex');
+  writeFileSync(audio+key+'.wav.meta',readFileSync(audio+'CP50-1.wav.meta','utf8').replace(/guid: .*/, 'guid: '+guid));
+ }
+ if(dharmaOnly){
+  const {courtyard}=await import('./PixelCourt.mjs');
+  courtyard((k,...args)=>{if(k==='Casting4')stamp(k,...args)},hex,WHITE,sparkle);
+  process.exit(0);
+ }
 }
 const polar=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
 function circle(p,r,c,a=1,n=600){

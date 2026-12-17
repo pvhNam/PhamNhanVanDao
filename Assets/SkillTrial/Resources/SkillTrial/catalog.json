@@ -2006,6 +2006,26 @@
       "duration": 5
     },
     {
+      "id": "PT01-1",
+      "name": "Pháp Tướng Trấn Sơn",
+      "school": "Thủ Sơn phong",
+      "group": "guard",
+      "realm": "Nguyên Anh",
+      "qi": 36,
+      "cd": 24,
+      "manual": "Kim Thân Trấn Nhạc Kinh",
+      "target": "Điểm chỉ định trong 6 m",
+      "description": "Triệu pháp thân 15 giây, miễn sát thương và hiệu ứng bất lợi. Vẫn di chuyển được. Bấm K đánh chưởng, dùng lại chiêu để giáng Thiên Thủ một lần.",
+      "kind": "dharma",
+      "mode": "Area",
+      "fx": "MountainPalm",
+      "range": 6.0,
+      "radius": 2.8,
+      "power": 260,
+      "bonusPower": 780,
+      "duration": 15
+    },
+    {
       "id": "CP46-1",
       "name": "Thạch Tâm Hộ Thể",
       "school": "Thủ Sơn phong",

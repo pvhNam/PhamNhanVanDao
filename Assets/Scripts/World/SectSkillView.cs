@@ -17,6 +17,30 @@ namespace PhamNhanVanDao.World
         private readonly Sprite seal, disc;
         private readonly Sprite[] swords=new Sprite[3];
         private readonly AudioSource sound;
+        private readonly UltimateCinematic cinematic = new();
+        private readonly SectClip lotus = Awakening(UltimateSequence.Lotus);
+        private readonly SectClip gale = Awakening(UltimateSequence.Gale);
+        private readonly SectClip rupture = new()
+        {
+            name="MyriadRupture",grid=4,w=256,h=256,x=128,y=128
+        };
+        private static SectClip Awakening(string name) => new()
+        {
+            name=name,grid=UltimateSequence.Grid,w=256,h=256,x=128,y=UltimateSequence.Feet
+        };
+        private readonly SectClip avatar = new()
+        {
+            name=MountainArt.Body, grid=MountainArt.Grid, w=MountainArt.CellSize, h=MountainArt.CellSize,
+            x=MountainArt.CellSize/2, y=MountainArt.Feet
+        };
+        private bool charging;
+        private int formSerial;
+        private float avatarOffset;
+        private readonly SectClip heaven = new()
+        {
+            name=MountainArt.Heaven, grid=MountainArt.Grid, w=MountainArt.CellSize, h=MountainArt.CellSize,
+            x=MountainArt.CellSize/2, y=MountainArt.Seal
+        };
         private Vector3 gate;
 
         public SectSkillView(Transform root,SectCombat combat)
@@ -86,10 +110,24 @@ namespace PhamNhanVanDao.World
             return sprites[cell];
         }
 
-        public void Draw(Vector3 hero)
+        public void Draw(Vector3 hero,Vector3 floor)
         {
             int last=used;
             used=0;
+            var cue=new UltimateSequence(c.Myriad,c.Mountain,c.PalmStrike,c.Age);
+            cinematic.Draw(owner,cue);
+            if(cue.Rise<1)
+            {
+                float span=cue.Sword?7.1f:8.75f;
+                floor.z=TongMonView.Active.Backdrop.ForegroundDepth;
+                Show(Cell(cue.Sword?gale:lotus,cue.Rise),floor,span,span,Color.white,-3);
+            }
+            if(charging && (!c.PalmStrike || serial!=c.CastSerial))
+            {
+                sound.Stop();
+                charging=false;
+            }
+            if(c.Manifesting) Guardian(hero);
             if(c.GuardTime>Time.time)
                 Show(disc,hero+Vector3.up*.44f,1.67f,1.67f,new Color(.56f,.93f,1,.7f),6,Time.time*47);
             if(c.MarkId!=null)
@@ -106,14 +144,59 @@ namespace PhamNhanVanDao.World
                 if(serial!=c.CastSerial)
                 {
                     serial=c.CastSerial;
-                    var audio=Resources.Load<AudioClip>("SkillTrial/Resonance/"+c.Skill.id);
-                    if(audio) sound.PlayOneShot(audio);
-                    gate=TongMonView.GroundPoint(c.Start)+new Vector3(c.Aim.x<0?.76f:-.76f,1.99f,-.2f);
+                    charging=c.PalmStrike;
+                    if(!charging || c.Mountain.Ultimate)
+                    {
+                        var audio=Resources.Load<AudioClip>("SkillTrial/Resonance/"+c.Skill.id);
+                        if(audio) sound.PlayOneShot(audio);
+                    }
+                    gate=TongMonView.GroundPoint(c.Start)+new Vector3(c.Aim.x<0?.76f:-.76f,
+                        1.49f+TongMonView.ChestHeight,-.2f);
                 }
                 if(c.Myriad) Volley();
+                else if(c.PalmStrike) Palm();
                 else Technique(hero);
             }
             for(int i=used;i<last;i++) pool[i].enabled=false;
+        }
+
+        private void Guardian(Vector3 hero)
+        {
+            var form=c.Mountain;
+            if(formSerial!=form.Serial)
+            {
+                formSerial=form.Serial;
+                avatarOffset=0;
+                var bell=Resources.Load<AudioClip>("SkillTrial/Resonance/"+MountainArt.Id);
+                if(bell) sound.PlayOneShot(bell);
+            }
+            float phase=c.PalmStrike ? c.CastPhase : 0;
+            float dx=c.Goal.x-c.Start.x;
+            float offset=c.PalmStrike ? -Sign(dx)*Clamp(3.6f-Abs(dx),0,1.55f) : 0;
+            avatarOffset=MoveTowards(avatarOffset,offset,Time.deltaTime*5);
+            hero.z=TongMonView.Active.Backdrop.ForegroundDepth;
+            float size=7.4f*form.AvatarScale+(c.PalmStrike && form.Ultimate ? .82f*Sin(PI*phase) : 0);
+            var body=Cell(avatar,(form.AvatarCell(phase)+.5f)/(MountainArt.Grid*MountainArt.Grid));
+            Show(body,hero+new Vector3(avatarOffset,.23f,0),size,size,new Color(1,1,1,Min(1,form.Remaining*3)),-2);
+            Show(disc,hero+Vector3.up*.55f,1.88f,1.88f,new Color(1,.78f,.32f,.48f*form.Presence),-1,Time.time*42);
+        }
+
+        private void Palm()
+        {
+            if(charging && c.Beat>0)
+            {
+                charging=false;
+                var impact=Resources.Load<AudioClip>(c.Mountain.ImpactSound);
+                if(impact) sound.PlayOneShot(impact);
+            }
+            float width=MountainArt.PalmWidth(c.Mountain.Radius);
+            Vector3 sealPoint=TongMonView.GroundPoint(c.Goal);
+            // The disc spans several map tiles. Draw in front of their depth texture,
+            // but keep actors above the indicator until the downward strike.
+            sealPoint.z=TongMonView.Active.Backdrop.ForegroundDepth;
+            bool strike=MountainArt.InFront(c.CastPhase);
+            var sheet=c.Mountain.Ultimate ? heaven : SectArts.Clips[c.Skill.id];
+            Show(Cell(sheet,c.CastPhase),sealPoint,width,width,Color.white,strike?11:-1);
         }
 
         private void Technique(Vector3 hero)
@@ -124,7 +207,7 @@ namespace PhamNhanVanDao.World
             float age=c.Age, side=c.Aim.x<0?-1:1;
             float focus=InverseLerp(0,c.Release,age);
             Vector3 target=TongMonView.GroundPoint(c.Goal);
-            Vector3 chest=hero+Vector3.up*.48f;
+            Vector3 chest=hero+Vector3.up*TongMonView.ChestHeight;
             Vector3 point=target+Vector3.up*.66f;
             if(age<c.Release)
             {
@@ -217,12 +300,14 @@ namespace PhamNhanVanDao.World
                 Blade(at,Vector3.down,3.62f*(1-InverseLerp(.54f,1,t)),2);
                 float r=1+6*t;
                 Show(AmbienceSprites.Ripple,at,r,r*.55f,new Color(1,.83f,.32f,1-t),11);
-                Show(Cell(SectArts.Clips["CP30-2"],t),at,5.5f,5.5f,Color.white,14);
+                at.z=TongMonView.Active.Backdrop.ForegroundDepth;
+                Show(Cell(rupture,t),at,8.5f,8.5f,Color.white,14);
             }
         }
 
         public void Dispose()
         {
+            cinematic.Dispose();
             foreach(var sprite in allocated) Object.Destroy(sprite);
         }
     }

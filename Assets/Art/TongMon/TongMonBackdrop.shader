@@ -50,6 +50,8 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 float4 _MainTex_TexelSize;
                 float4 _Area;
                 float _DepthHalf;
+                float _TrainingCount;
+                float4 _TrainingSites[10];
             CBUFFER_END
 
             // rgb: ánh sáng chung (màu × cường độ của Global Light 2D); a: độ tối (0 ngày, 1 đêm)
@@ -160,10 +162,22 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
 
                 // Vật che đang mờ: hiện cảnh phía sau và không che nhân vật nữa (cả vật, không chỉ quanh nhân vật).
                 float fade = 0.0;
+                uint id = 0u;
                 if (_TongMonLook.z > 0.5)
                 {
-                    uint id = (uint)round(SAMPLE_TEXTURE2D(_IdTex, sampler_point_clamp, input.uv).r * 65535.0);
+                    id = (uint)round(SAMPLE_TEXTURE2D(_IdTex, sampler_point_clamp, input.uv).r * 65535.0);
                     fade = id > 0u ? LOAD_TEXTURE2D(_TongMonFade, uint2(id & 255u, id >> 8)).r : 0.0;
+                }
+
+                // Chỉ thay cọc cũ và bóng của nó bằng mặt sân B. Vật che khác vẫn giữ độ sâu riêng.
+                float clean = 0.0;
+                for (int i = 0; i < (int)_TrainingCount; ++i)
+                {
+                    float3 site = _TrainingSites[i].xyz;
+                    if (id != 0u && id != (uint)site.z) continue;
+                    float2 p = input.screen - site.xy;
+                    float2 edge = min(p + float2(0.5, 0.4), float2(1.2, 2.0) - p);
+                    clean = max(clean, smoothstep(0.0, 0.12, min(edge.x, edge.y)));
                 }
 
                 // chuyển động: lấy màu lệch đi một chút; điểm lệch tới phải cùng loại (lá với lá, nước với nước), nếu
@@ -191,10 +205,10 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 color = color * (1.0 + extra) + extra * 0.15;
                 color = lerp(color, half3(0.93, 0.96, 0.97), foam * 0.55);
 
-                if (fade > 0.0)
+                if (fade > 0.0 || clean > 0.0)
                 {
                     half3 behind = SAMPLE_TEXTURE2D_BIAS(_BehindTex, sampler_MainTex, artUV, -0.45).rgb;
-                    color = lerp(color, behind, fade * _TongMonLook.y);
+                    color = lerp(color, behind, max(clean, fade * _TongMonLook.y));
                 }
 
                 half3 lamps = SAMPLE_TEXTURE2D(_LampTex, sampler_linear_clamp, uv).rgb;
@@ -202,7 +216,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
 
                 float4 clip = TransformWorldToHClip(float3(input.screen, d));
                 depth = clip.z / clip.w;
-                if (fade > 0.02 || encoded > 0.9999)
+                if (clean > 0.0 || fade > 0.02 || encoded > 0.9999)
                 {
                     #if UNITY_REVERSED_Z
                         depth = 0.0;

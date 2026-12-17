@@ -1,0 +1,73 @@
+"""Lưới vượt tường Thanh Huyền Tông. Chạy riêng với thư mục chứa TongMon.json hoặc qua tong_mon.py data."""
+import json
+import sys
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+
+import tong_mon_layout as layout
+
+
+def floors(data):
+    """Quét lại các vòng va chạm đã xuất, chỉ giữ đất liền đi tới được từ điểm xuất hiện."""
+    g = data["grid"]
+    scan = np.zeros((g["ny"], g["nx"]), dtype=bool)
+    for wall in data["walls"]:
+        points = np.asarray(wall["points"]).reshape(-1, 2)
+        cells = (points - (g["x0"], g["y0"])) / g["cell"]
+        for (x, y), (u, v) in zip(cells, np.roll(cells, -1, axis=0)):
+            if y == v:
+                continue
+            rows = np.arange(round(min(y, v)), round(max(y, v)))
+            cols = np.floor(x + (rows + .5 - y) * (u - x) / (v - y) + .5).astype(int)
+            scan[rows, cols] ^= True
+    walk = np.cumsum(scan, axis=1) % 2 != 0
+    reachable = np.zeros_like(walk)
+    start = data["spawn"]
+    pending = deque([(int((start["y"] - g["y0"]) / g["cell"]), int((start["x"] - g["x0"]) / g["cell"]))])
+    while pending:
+        y, x = pending.popleft()
+        if reachable[y, x] or not walk[y, x]:
+            continue
+        reachable[y, x] = True
+        pending.extend(((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)))
+    return reachable
+
+
+def export(out_dir, data):
+    # 0: đất đáp được. 255: vẫn chặn. Các ô khác lưu cao độ chân tường theo dm cộng 1.
+    g = data["grid"]
+    root = Path(out_dir)
+    land = floors(data)
+    height = np.fromfile(root / "TongMon_Height.bytes", dtype="<i2").reshape(land.shape) * .01
+    x = g["x0"] + (np.arange(g["nx"]) + .5) * g["cell"]
+    y = g["y0"] + (np.arange(g["ny"])[:, None] + .5) * g["cell"]
+    walls = np.zeros(land.shape, dtype=np.uint8)
+
+    def mark(z, points, width, cliff=0, lip=0):
+        # Ở mép tầng, vách đá và tường sát nhau cùng nằm trong một vòng EdgeCollider2D.
+        margin = np.where((height < z - .5) & (height >= z - 4.6), cliff, width)
+        for (a, b), (c, d) in zip(points, points[1:]):
+            dx, dy = c - a, d - b
+            t = np.clip(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy), 0, 1)
+            # Các đoạn thành lớn đi ngược chiều kim đồng hồ, mép ngoài tầng nằm bên phải.
+            outside = dx * (y - b) < dy * (x - a)
+            radius = np.where(outside, np.maximum(margin, lip), margin)
+            mask = (x - a - t * dx) ** 2 + (y - b - t * dy) ** 2 <= radius ** 2
+            walls[mask] = np.maximum(walls[mask], 1 + round(z * 10))
+
+    for _, z, _, thickness, _, points in layout.WALLS:
+        mark(z, points, thickness / 2 + .5, 2.65 if z > 0 else 0, 1.65 if z > 0 else 0)
+    for _, z, points in layout.LOW_WALLS:
+        mark(z, points, .55)
+    for _, z, points in layout.BALUSTRADES:
+        mark(z, points, .8, 1.6)
+    walls[walls == 0] = 255
+    walls[land] = 0
+    walls.tofile(root / "TongMon_Walls.bytes")
+
+
+if __name__ == "__main__":
+    folder = Path(sys.argv[1])
+    export(folder, json.loads((folder / "TongMon.json").read_text(encoding="utf-8")))

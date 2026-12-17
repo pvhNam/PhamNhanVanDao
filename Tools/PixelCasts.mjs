@@ -51,12 +51,15 @@ high root low | knee stamp root
 heart wall reach | root beckon guard
 knee cross low | root push knee
 lower wall bloom | cross rise guard
-root high point`.trim().split(/[|\n]/).map(x=>x.trim().split(' '));
-if(plans.length!==101 || new Set(plans.map(x=>x.join())).size!==101) throw Error('Duplicate cast');
+root high point | mudra mountain root`.trim().split(/[|\n]/).map(x=>x.trim().split(' '));
+export const castCount=plans.length;
+if(new Set(plans.map(x=>x.join())).size!==castCount) throw Error('Duplicate cast');
 
 // Torso x/y, stance width, forward foot lift, far hand x/y, blade angle,
 // near hand x/y and the head tilt. Positive y is down.
 const keys={
+ mudra:[-4,-2,3,1,8,-32,-86,5,-30,-7],
+ mountain:[8,8,8,0,22,-15,19,9,-22,13],
  idle:[0,0,0,0,7,-18,-31,-6,-14,0],
  cup:[-2,4,1,0,11,-17,-45,5,-16,8],
  rise:[-3,-2,1,2,17,-34,-65,-15,-29,-9],

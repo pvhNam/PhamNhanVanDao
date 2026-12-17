@@ -16,7 +16,7 @@ namespace PhamNhanVanDao.World
         private enum BagPage { Swords, Relics, Techniques, Robes, Supplies, Keepsakes }
         private static readonly string[] BagTabs = {"Vũ khí", "Pháp bảo", "Chiêu thức", "Trang phục", "Vật phẩm", "Kỷ vật"};
         private readonly Material[] previews = new Material[5];
-        private Sprite portrait;
+        private Texture2D portrait;
         private Material cutout;
         private BagPage bagPage;
         private int bagIndex, itemCount;
@@ -44,7 +44,6 @@ namespace PhamNhanVanDao.World
 
         private void AddBagShortcut()
         {
-            portrait=player.GetComponentInChildren<Player.PlayerSpriteAnimation>(true).Portrait;
             bagButton=HudCard.Create(hud,182,90,154,58,"Tab",font,OpenBag);
             guideButton=HudCard.Icon(hud,344,97,44,UiKit.GuideIcon(),"H",font,GameHud.ToggleGuide);
         }
@@ -168,20 +167,20 @@ namespace PhamNhanVanDao.World
 
         private RawImage DrawRobe(Transform parent,int index,float x,float y,float w)
         {
+            if(!portrait) portrait=Resources.Load<Texture2D>("SkillTrial/HeroFront");
             if(!previews[index])
             {
                 var mat=new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
                 mat.SetFloat("_Robe",index);
                 mat.SetFloat("_Preview",1);
+                mat.SetFloat("_Lift",0);
                 previews[index]=mat;
             }
-            var preview=Rect(parent,x,y,w,w).gameObject.AddComponent<RawImage>();
-            var area=portrait.rect;
-            var tex=portrait.texture;
-            float size=area.height*.89f;
-            preview.texture=tex;
-            preview.uvRect=new UnityEngine.Rect((area.x+portrait.pivot.x-size*.5f)/tex.width,
-                (area.y+area.height*.075f)/tex.height,size/tex.width,size/tex.height);
+            // Keep the full portrait at its original aspect, anchored at the feet.
+            var rect=Rect(parent,x+w*.5f,y+w,w*portrait.width/portrait.height,w);
+            rect.pivot=new Vector2(.5f,0);
+            var preview=rect.gameObject.AddComponent<RawImage>();
+            preview.texture=portrait;
             preview.material=previews[index];
             preview.raycastTarget=false;
             return preview;
@@ -303,13 +302,12 @@ namespace PhamNhanVanDao.World
                 bool show=page!=BagPage.Keepsakes && page!=BagPage.Robes;
                 var display=show ? item : Belongings(BagPage.Swords)[Equipped(BagPage.Swords)];
                 bool blade=page==BagPage.Swords||!show;
-                var avatar=DrawRobe(scene,cloth,113,55,266);
+                var avatar=DrawRobe(scene,cloth,119,46,259);
                 if(blade)
                 {
                     int slot=show?index:Equipped(BagPage.Swords);
                     var preview=scene.gameObject.AddComponent<WeaponPreview>();
-                    preview.Setup(player.GetComponentInChildren<PlayerSpriteAnimation>(true),avatar,
-                        WeaponLook.Get(WeaponLook.FromSlot(slot)));
+                    preview.Setup(avatar,WeaponLook.Get(WeaponLook.FromSlot(slot)));
                     Button(scene,377,3,116,30,"Thử chiêu",Jade,preview.Replay);
                 }
                 else

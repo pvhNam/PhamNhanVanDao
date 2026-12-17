@@ -1,4 +1,6 @@
 using UnityEngine;
+using PhamNhanVanDao.Player;
+using static PhamNhanVanDao.Player.BattlePose;
 using static UnityEngine.Mathf;
 
 namespace PhamNhanVanDao.World
@@ -8,7 +10,7 @@ namespace PhamNhanVanDao.World
     internal sealed class WeaponLook
     {
         internal readonly int Key, Palm, PreviewHeight;
-        internal readonly float Height, Rest;
+        internal readonly float Height, Rest, WidthScale;
         internal readonly WeaponForm Form;
         internal readonly Color Tint;
         internal readonly Texture2D Icon, Held;
@@ -26,56 +28,58 @@ namespace PhamNhanVanDao.World
         }
         internal static int FromSlot(int slot) => slot<4 ? -slot : slot-3;
 
-        // Key, height beside a 216 px hero, then rest, preparation, release and recovery.
+        // Key, height on the 259 px portrait, rest, preparation, release, recovery,
+        // then optional extra width for narrow artwork at the map's pixel density.
         static WeaponLook Create(int k) => k switch
         {
-            -3 => new(k,155,21,123,0,-55),
-            -2 => new(k,150,47,-44,0,84),
-            -1 => new(k,150,66,108,0,-22),
-             0 => new(k,151,54,103,0,-61),
-             1 => new(k,128,62,81,0,-31),
+            -3 => new(k,182,30,123,0,-55,1.19f),
+            -2 => new(k,178,47,-44,0,84,1.36f),
+            -1 => new(k,178,58,108,0,-22,1.12f),
+             0 => new(k,180,54,103,0,-61,1.36f),
+             1 => new(k,154,56,81,0,-31,1.13f),
              2 => new(k,158,55,126,0,-49),
-             3 => new(k,126,40,90,0,-70),
-             4 => new(k,134,43,116,0,-84),
+             3 => new(k,152,40,90,0,-70,1.09f),
+             4 => new(k,160,43,116,0,-84),
              5 => new(k,178,57,24,0,19),
              6 => new(k,93,53,6,15,37),
              7 => new(k,150,64,85,0,-72),
              8 => new(k,118,41,134,6,-37),
              9 => new(k,100,39,24,0,18),
-            10 => new(k,136,71,134,0,-39),
+            10 => new(k,165,60,134,0,-39,1.14f),
             11 => new(k,112,32,116,17,-23),
             12 => new(k,80,56,98,0,-20),
             13 => new(k,119,47,11,0,23),
             14 => new(k,81,38,-56,0,56),
             15 => new(k,96,37,39,9,-9),
-            16 => new(k,156,69,154,22,-68),
+            16 => new(k,236,57,154,22,-68),
             17 => new(k,120,39,105,4,-54),
             18 => new(k,159,74,114,0,65),
             19 => new(k,91,82,116,77,97),
-            20 => new(k,131,57,126,0,-69),
-            21 => new(k,139,31,-52,0,109),
-            22 => new(k,135,65,-89,0,92),
+            20 => new(k,212,52,126,0,-69),
+            21 => new(k,166,34,-52,0,109,1.15f),
+            22 => new(k,219,56,-89,0,92),
             23 => new(k,172,41,-51,0,86),
             24 => new(k,147,78,118,38,12),
             25 => new(k,58,18,74,0,28),
             26 => new(k,76,110,152,88,54),
-            27 => new(k,157,48,131,0,-66),
-            28 => new(k,135,65,91,0,-85),
-            29 => new(k,138,43,145,0,-72),
-            30 => new(k,134,24,-68,0,70),
+            27 => new(k,196,48,131,0,-66),
+            28 => new(k,163,58,91,0,-85,1.09f),
+            29 => new(k,166,43,145,0,-72,1.09f),
+            30 => new(k,160,29,-68,0,70),
             31 => new(k,108,35,9,69,124),
             32 => new(k,146,5,31,14,21),
-            33 => new(k,114,71,137,0,-87),
+            33 => new(k,215,49,137,0,-87),
             34 => new(k,86,49,29,0,53),
-            35 => new(k,152,46,136,0,-56),
+            35 => new(k,188,46,136,0,-56),
             36 => new(k,79,69,-28,0,78),
             37 => new(k,116,57,82,0,-56),
             _ => throw new System.ArgumentOutOfRangeException(nameof(k))
         };
 
-        WeaponLook(int key,int preview,float idle,float windup,float release,float follow)
+        WeaponLook(int key,int preview,float idle,float windup,float release,float follow,float widthScale=1)
         {
             Key=key; PreviewHeight=preview;
+            WidthScale=widthScale;
             // Scale against the character, not collision range or the distance to the target.
             Height=preview*.00585f;
             Rest=idle; wind=windup; impact=release; finish=follow;
@@ -102,6 +106,9 @@ namespace PhamNhanVanDao.World
             if(Form.Style is HandStyle.Arrows or HandStyle.Needle)
                 Flight=Sprite.Create(art.Bake("Projectile "+key),new Rect(0,0,256,256),
                     new Vector2(.5f,Palm/256f),256,0,SpriteMeshType.FullRect);
+            // Keep a roughly one-pixel silhouette against the pale training yard.
+            if(Form.Style is HandStyle.Sword or HandStyle.Heavy or HandStyle.Saber or HandStyle.Axe)
+                art.Outline(3);
             if(key!=25) art.PalmGap(Palm,RoundToInt(1350f/preview));
             Held=art.Bake("Binh khi "+key);
             Model=Sprite.Create(Held,new Rect(0,0,256,256),new Vector2(.5f,Palm/256f),256,0,SpriteMeshType.FullRect);
@@ -177,21 +184,69 @@ namespace PhamNhanVanDao.World
             return LerpAngle(c,rest,SmoothStep(0,1,(phase-.16f)/.22f));
         }
 
-        internal static int Step(HandStyle style,float t,int move)
+        // The swing and the body share a clock. The two hands strike at different
+        // times, and a ranged pose releases at the origin, not on projectile arrival.
+        internal static BattlePose BasicPose(HandStyle style,float t,int move)
         {
+            if(t<=0 || t>=.88f) return Ready;
             return style switch
             {
-                HandStyle.Twin or HandStyle.Arrows or HandStyle.Gloves =>
-                    t<.20f ? 2 : t<.47f ? 1 : t<.71f ? 3 : 2,
-                HandStyle.Lash or HandStyle.Banner => t<.28f ? 3:t<.54f ? 1:2,
-                HandStyle.Fan or HandStyle.Needle => t<.22f ? 2:t<.43f ? 3:1,
-                HandStyle.Lyre or HandStyle.Censer or HandStyle.Chime => t<.3f?1:t<.6f?2:1,
-                HandStyle.Shot => t<.32f?2:t<.5f?1:3,
-                HandStyle.Heavy or HandStyle.Axe => t<.24f?0:t<.52f?3:1,
-                HandStyle.Pole => t<.24f?2:t<.60f?1:3,
-                _ => move==0 ? (t<.24f?2:t<.62f?1:3) :
-                    move==1 ? (t<.23f?3:t<.64f?2:1) : (t<.26f?0:t<.68f?3:2)
+                HandStyle.Twin or HandStyle.Gloves =>
+                    t<SectCombat.TwinPhase(0)-.1f ? (move==1 ? Low : High) :
+                    t<SectCombat.TwinPhase(1)-.1f ? Strike : t<.68f ? Lunge :
+                    style==HandStyle.Gloves ? Strike : move==1 ? High : Low,
+                HandStyle.Arrows => t<SectCombat.FirePhase(0)-.08f ? High :
+                    t<SectCombat.FirePhase(1)-.05f ? Strike : t<.62f ? Lunge : Strike,
+                HandStyle.Lash => t<.30f ? High : t<.41f ? Strike : t<.59f ? Lunge : Low,
+                HandStyle.Banner => t<.27f ? High : t<.55f ? Strike : Low,
+                HandStyle.Fan => t<.25f ? (move==1 ? Low : High) : t<.48f ? Strike : move==1 ? High : Low,
+                HandStyle.Needle => t<.24f ? High : t<.44f ? Lunge : t<.65f ? Strike : Ready,
+                HandStyle.Shot => t<.11f ? Ready : t<.29f ? Strike : t<.49f ? Lunge : t<.72f ? Strike : Ready,
+                HandStyle.Lyre => t<.28f ? Ready : t<.48f ? Strike : t<.62f ? Ready : Strike,
+                HandStyle.Censer => t<.23f ? Strike : t<.56f ? High : Strike,
+                HandStyle.Chime => t<.28f ? High : t<.51f ? Strike : t<.69f ? High : Ready,
+                HandStyle.Heavy or HandStyle.Axe when move==1 => t<.30f ? Low : t<.53f ? Strike : High,
+                HandStyle.Heavy or HandStyle.Axe => t<.31f ? High : t<.46f ? Strike : t<.77f ? Low : Ready,
+                HandStyle.Pole when move==0 => t<.23f ? High : t<.57f ? Strike : Low,
+                HandStyle.Pole => t<.31f ? Strike : t<.60f ? Lunge : Strike,
+                HandStyle.Saber when move==2 => t<.29f ? High : t<.48f ? Lunge : Low,
+                _ when move==2 => t<.19f ? High : t<.31f ? Strike : t<.62f ? Lunge : Strike,
+                _ when move==1 => t<.27f ? Low : t<.54f ? Strike : High,
+                _ => t<.26f ? High : t<.53f ? Strike : Low
             };
+        }
+
+        internal static BattlePose PoseFor(SectCombat c)
+        {
+            if(!c.Active || c.Myriad) return Ready;
+            if(!c.Casting) return BasicPose(c.Form.Style,c.Phase,c.Move);
+
+            float frame=c.Frame;
+            if(frame<.65f || frame>=13.6f) return Ready;
+            if(c.Manifesting) return frame<6.8f ? High : frame<8.9f ? Strike : Low;
+            if(c.IsDash) return frame<5 ? Low : frame<11 ? Lunge : Strike;
+            float elapsed=c.Age-c.Release;
+            if(c.Skill.mode=="Combo" && elapsed>=-.06f && elapsed<.53f)
+                return elapsed<.09f ? Strike : elapsed<.16f ? Low : elapsed<.30f ? Strike :
+                    elapsed<.38f ? High : Lunge;
+            if(c.PairGap>0 && elapsed>=-.05f && elapsed<c.PairGap+.10f)
+                return elapsed<c.PairGap*.5f ? Strike : Lunge;
+
+            // Read the authored wrist height, extension and stance at the three
+            // key poses. Holding the sampled pose prevents flicker during hit stop.
+            if(frame>=6.6f && frame<9.7f)
+            {
+                if(c.SelfCast) return c.Pose(5)<-24 ? High : Strike;
+                if(c.HandLaunch) return BasicPose(c.Form.Style,SectCombat.FirePhase(0),0);
+                return c.Pose(4)>=17 || c.Skill.mode=="Assassin" ? Lunge : Strike;
+            }
+            bool windup=frame<6.6f;
+            var motion=SectArts.Motion[c.Skill.id];
+            float stop=windup ? 4 : 11;
+            if(motion.Sample(5,stop)<-26 || motion.Sample(6,stop)<-95) return High;
+            if(motion.Sample(1,stop)>=6) return Low;
+            if(motion.Sample(4,stop)>=15) return Strike;
+            return windup ? High : c.SelfCast ? Ready : Low;
         }
 
         internal static float Lean(HandStyle style,float t,int move)

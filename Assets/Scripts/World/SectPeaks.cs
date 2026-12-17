@@ -55,7 +55,10 @@ namespace PhamNhanVanDao.World
             story=SaveGame.Current.story;
             progress=SaveGame.Current.peaks;
             if (!Peak.All.Any(p=>p.Group==progress.school)) progress.school="";
+            // SectArts đọc Resources. Chỉ truy cập trong Setup do SectMapDisplay.Start gọi,
+            // tránh khởi tạo dữ liệu chiêu thức lúc Unity đang khôi phục MonoBehaviour.
             catalog=SectArts.Catalog;
+            skillGroup=Mathf.Max(0,Array.FindIndex(SectArts.Schools,g=>g[0].group=="sword"));
             selected=Mathf.Max(0,Array.FindIndex(Peak.All,p=>p.Group==progress.school));
             if (PeakTraining.Returning)
             {
@@ -143,7 +146,7 @@ namespace PhamNhanVanDao.World
             image.sortingLayerID=source.Image.sortingLayerID;
             image.sortingOrder=source.Image.sortingOrder;
             if(slot>=0) image.color=Color.Lerp(Color.white,Peak.All[slot].Color,.28f);
-            TongMonView.Stand(image.transform,TongMonView.GroundPoint(point+new Vector2(.8f,-.24f)),Vector3.one);
+            source.PlaceImage(image.transform,TongMonView.GroundPoint(point+new Vector2(.8f,-.24f)),true);
         }
 
         private void Refresh()

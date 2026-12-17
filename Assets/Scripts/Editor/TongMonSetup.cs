@@ -28,7 +28,7 @@ namespace PhamNhanVanDao.EditorTools
         private const string LitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
         private const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         internal const string BackdropName = "Thanh Huyền Tông • nền Blender";
-        private const string CollisionName = "Thanh Huyền Tông • va chạm";
+        private const string CollisionName = TongMonBackdrop.CollisionName;
         private const string LifeName = "Thanh Huyền Tông • truyền tống, đèn đêm, sinh khí";
         // mặt đài truyền tống trận (Tools/Blender/sect_assets.py, phóng 1.15 lần)
         private const float DaisTop = 0.2f * 1.15f;
@@ -84,6 +84,7 @@ namespace PhamNhanVanDao.EditorTools
             Data data = JsonUtility.FromJson<Data>(json.text);
             TongMonBackdrop.Tile[] tiles = LoadTiles(data);
             var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Height.bytes");
+            var wallGrid = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Walls.bytes");
             var shade = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Shade.bytes");
             var cover = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "TongMon_Cover.bytes");
             var mapPicture = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "TongMon_Map.jpg");
@@ -93,6 +94,8 @@ namespace PhamNhanVanDao.EditorTools
             if (heights == null || mapPicture == null || shader == null || lit == null || unlit == null)
                 throw new InvalidOperationException("Thiếu lưới độ cao, bản đồ, shader nền hoặc vật liệu sprite của URP.");
             int cells = data.grid.nx * data.grid.ny;
+            if (!wallGrid || wallGrid.bytes.Length != cells)
+                throw new InvalidOperationException("Hãy xuất lại TongMon_Walls.bytes bằng tong_mon_walls.py.");
             if (heights.bytes.Length != cells * 2 || (shade != null && shade.bytes.Length != cells))
                 throw new InvalidOperationException("Lưới độ cao / độ rọi không khớp kích thước trong TongMon.json.");
 
@@ -113,7 +116,7 @@ namespace PhamNhanVanDao.EditorTools
             // nền
             var backdrop = new GameObject(BackdropName).AddComponent<TongMonBackdrop>();
             var bounds = Rect.MinMaxRect(data.back.u0, data.back.v0, data.back.u1, data.back.v1);
-            backdrop.Configure(shader, tiles, data.depthHalf, bounds, heights, shade,
+            backdrop.Configure(shader, tiles, data.depthHalf, bounds, heights, wallGrid, shade,
                 new Vector2(data.grid.x0, data.grid.y0), data.grid.cell, new Vector2Int(data.grid.nx, data.grid.ny),
                 daylight, global);
             if (cover != null && data.cover != null && data.cover.nx > 0)

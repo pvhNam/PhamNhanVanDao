@@ -4961,6 +4961,7 @@ MonoBehaviour:
     width: 160
     height: 104
   heights: {fileID: 4900000, guid: 589590a9479aacb4a9f35eaee2fcc6fa, type: 3}
+  wallGrid: {fileID: 4900000, guid: 1681f81286cb4361a40b8c4dfc584a16, type: 3}
   shade: {fileID: 4900000, guid: 91f28af287ae3b8408662e481763db3a, type: 3}
   gridOrigin: {x: -74, y: -72}
   gridCell: 0.25

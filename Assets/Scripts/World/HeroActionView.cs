@@ -92,10 +92,10 @@ namespace PhamNhanVanDao.World
         public void Draw(Vector3 feet, Vector3 floor, float speed)
         {
             practice.Draw();
-            arts.Draw(feet);
+            arts.Draw(feet,floor);
             HideHands();
             bool fly = state.Riding;
-            bool armed = !state.Combat.Myriad && (!fly || state.Combat.Armed);
+            bool armed = !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
             flare.sprite=AmbienceSprites.SoftDot;
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
@@ -108,6 +108,14 @@ namespace PhamNhanVanDao.World
             {
                 float span = Mathf.Lerp(2.2f,.42f,state.Landing);
                 Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, state.Landing * .8f);
+            }
+            else if (state.DoubleJumping && state.JumpPhase < .34f)
+            {
+                // Gợn khí ở đúng điểm đạp chân lần hai, để lại phía sau khi người chơi lướt tới.
+                float t = state.JumpPhase / .34f;
+                float span = Mathf.Lerp(.52f, 2.1f, 1 - (1 - t) * (1 - t));
+                Beam(pulse, state.AirStepOrigin - Vector3.up * (.16f * t), Quaternion.identity,
+                    span, span * .36f, new Color(.5f, .95f, 1f), 1 - t * t);
             }
             if (!fly && !armed) return;
 
@@ -144,7 +152,8 @@ namespace PhamNhanVanDao.World
             Quaternion rotation = Quaternion.Euler(0, 0, 90 + Mathf.Atan2(shaft.y, shaft.x) * Mathf.Rad2Deg);
             Hold(0,hand,shaft,Vector2.one);
             if (!strike.Active) return;
-            tip += Vector3.back * .13f;
+            // All samples of the arc share a depth. The camera sees only XY.
+            tip.z += 1.74f * Mathf.Min(0, shaft.y) - .13f;
             Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * state.Extension);
             float glimmer = Mathf.Clamp01(1 - Mathf.Abs(t - .4f) * 8);
             Beam(flare, tip, rotation, .08f, .65f, Color.white, glimmer);
@@ -156,7 +165,8 @@ namespace PhamNhanVanDao.World
             {
                 float tail = 1f - (float)i / edge.Length;
                 float past = Mathf.Max(.2f, t - (i + 1) * .014f);
-                Vector3 previous = BladeTip(feet, past, out _) + Vector3.back * .13f;
+                Vector3 previous = BladeTip(feet, past, out _);
+                previous.z = tip.z;
                 Vector3 segment = latest - previous;
                 if (segment.sqrMagnitude < .00001f) break;
                 Beam(edge[i], (previous + latest) * .5f, Quaternion.FromToRotation(Vector3.up, segment),
@@ -170,24 +180,35 @@ namespace PhamNhanVanDao.World
         {
             var strike = state.Combat;
             Vector2 aim = state.Facing;
-            Vector2 dir = Quaternion.Euler(0, 0, strike.Bearing(t)) * aim;
-            Vector3 along = new Vector3(dir.x, .5f * dir.y, 0);
-            float lift = strike.Move == 1 ? Mathf.Lerp(-.44f, .44f, Mathf.InverseLerp(.20f, .60f, t)) : 0;
-            float blend = Mathf.SmoothStep(0, 1, Mathf.Min(t / .18f, (1 - t) / .28f));
-            float side = Mathf.Abs(aim.x) > .4f ? Mathf.Sign(aim.x) : -Mathf.Sign(aim.y);
-            var stance=SwordPose;
-            Vector3 guard = Polar(90 - Mathf.Sign(state.Grip.x-state.OtherGrip.x)*(90-weapon.Rest));
             hand = state.Grip;
+            hand.z = feet.z - .8f;
+            float guard = Guard(0).angle;
             float length = weapon.Height*(1-weapon.Palm/256f);
-            Vector3 cut = along * length + Vector3.up * (.68f + feet.y - hand.y + lift);
-            float style=(stance.draw*Window(t,.17f,.17f)+stance.finish*Window(t,.70f,.26f))*side;
-            float angle = (Mathf.LerpAngle(Mathf.Atan2(guard.y, guard.x) * Mathf.Rad2Deg,
-                Mathf.Atan2(cut.y, cut.x) * Mathf.Rad2Deg, blend)+style) * Mathf.Deg2Rad;
-            Vector3 shaft = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) *
-                length;
-            // Khi chĩa xuống nam, đưa lưỡi ra trước nền dốc để mũi không bị mặt đất che mất.
-            hand.z = feet.z - .65f + 1.74f * Mathf.Min(0, shaft.y);
-            return hand + shaft;
+            if (!strike.Active) return hand + Polar(guard) * length;
+
+            // Follow the projected collision sweep. Adding a vertical translation
+            // to this vector used to reverse it when the player faced south.
+            float arc = Mathf.Clamp(t, .20f, .60f);
+            Vector3 path = Project(Quaternion.Euler(0, 0, strike.Bearing(arc)) * aim);
+            float angle = Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg;
+            float side = aim.x < 0 ? -1 : 1;
+            var stance = SwordPose;
+            float prep = stance.draw + (stance.height - .58f) * 18;
+            angle += side * (prep * Window(arc,.20f,.17f) + stance.finish * Window(arc,.60f,.17f));
+            float correction = Mathf.Atan2(feet.y + .68f - hand.y, strike.Reach) * Mathf.Rad2Deg;
+            angle += aim.x * correction * Window(arc,.40f,.14f);
+            // In profile, the low fist is already at the floor. Let the tip
+            // skim it through the end of a cut or the start of a reverse cut.
+            float low = strike.Move switch
+            {
+                0 => Mathf.SmoothStep(0, 1, (arc - .45f) / .13f),
+                1 => Mathf.SmoothStep(0, 1, (.35f - arc) / .15f),
+                _ => 0
+            };
+            angle = Mathf.LerpAngle(angle, side > 0 ? -4 : 184,
+                low * Mathf.InverseLerp(.78f, .98f, Mathf.Abs(aim.x)));
+            float weight = Mathf.SmoothStep(0, 1, Mathf.Min(t / .20f, (1 - t) / .31f));
+            return hand + Polar(Mathf.LerpAngle(guard, angle, weight)) * length;
         }
 
         public void Dispose()

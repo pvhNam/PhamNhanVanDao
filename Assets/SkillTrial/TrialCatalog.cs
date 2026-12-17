@@ -4,6 +4,85 @@ using UnityEngine;
 
 namespace PhamNhanVanDao.SkillTrial
 {
+    // Both scenes sample the same pair of 20 fps sheets. Frame 32 is first contact.
+    internal static class MountainArt
+    {
+        public const string Id = "PT01-1", Body = "MountainAvatar", Palm = "MountainPalm";
+        public const string Heaven = "MountainHeaven", Thunder = "SkillTrial/Resonance/PT01-Thunder";
+        public const string ImpactSound = "SkillTrial/Resonance/PT01-Hit";
+        public const int Grid = 7, CellSize = 256, Feet = 224, Seal = 196;
+        public const float Duration = Grid * Grid / 20f, Impact = 32 / 20f;
+        public static float PalmWidth(float radius) => radius * CellSize / 104f;
+        public static bool InFront(float phase) => phase>=.59f && phase<.80f;
+    }
+
+    // The form runs on game time, independently of each palm and of the skill cooldown.
+    // A palm already released can finish after expiry, but it cannot extend immunity.
+    internal sealed class MountainForm
+    {
+        public TrialSkill Art { get; private set; }
+        private float started, until;
+        private bool struck;
+        public float Age => Time.time-started;
+        public bool Opening => Active && !struck;
+        // The avatar rises out of the lotus as its portrait clears the play field.
+        public float AvatarScale => .43f + .11f*Mathf.SmoothStep(0,1,Age/.55f)
+            + .46f*Mathf.SmoothStep(0,1,(Age-.92f)/.55f);
+        public float Remaining => Mathf.Max(0,until-Time.time);
+        public bool Active => ProtectedAt(Time.time);
+        public bool ProtectedAt(float time) => Art!=null && time>=started && time<until;
+        public bool Used { get; private set; }
+        public bool Ultimate { get; private set; }
+        public int Serial { get; private set; }
+        public float Lead => Ultimate ? MountainArt.Impact : .64f;
+        public float Length => Ultimate ? MountainArt.Duration : .98f;
+        public float Radius => Ultimate ? 4.5f : Art.radius;
+        public float Power => Ultimate ? Art.bonusPower : Art.power;
+        public string AttackName => Ultimate ? "Thiên Thủ Trấn Sơn" : "Trấn Sơn Chưởng";
+        public string ImpactSound => Ultimate ? MountainArt.Thunder : MountainArt.ImpactSound;
+        public float Presence => Mathf.SmoothStep(0,1,Mathf.Min((Time.time-started)/.46f,Remaining/.42f));
+
+        public void Summon(TrialSkill art)
+        {
+            Art=art;
+            started=Time.time;
+            until=started+art.duration;
+            Used=Ultimate=struck=false;
+            Serial++;
+        }
+
+        public bool BeginPalm(bool ultimate)
+        {
+            if(!Active || (ultimate && Used)) return false;
+            struck=true;
+            Ultimate=ultimate;
+            Used|=ultimate;
+            return true;
+        }
+
+        public void Reset()
+        {
+            Art=null;
+            until=0;
+            Used=Ultimate=false;
+        }
+
+        public int AvatarCell(float attackPhase)
+        {
+            float age=Age;
+            float idle=18+Mathf.PingPong(age*6,7);
+            float frame=Mathf.Min(idle,age*32);
+            if(attackPhase>0)
+            {
+                float progress=attackPhase*49;
+                float down=Mathf.SmoothStep(0,1,(progress-21)/11);
+                float up=Mathf.SmoothStep(0,1,(progress-33)/15);
+                frame=Mathf.Lerp(frame,32,down*(1-up));
+            }
+            return Mathf.FloorToInt(frame);
+        }
+    }
+
     [Serializable]
     internal sealed class TrialCatalog
     {
@@ -29,6 +108,7 @@ namespace PhamNhanVanDao.SkillTrial
         public const float PixelsPerMetre = 77f;
 
         private readonly Dictionary<string, float> readyAt = new();
+        public readonly MountainForm Mountain = new();
         private float costFactor = 1f, damageTakenFactor = 1f;
         public float Qi { get; private set; }
         public float Health { get; private set; }
@@ -64,6 +144,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         public void Reset()
         {
+            Mountain.Reset();
             readyAt.Clear();
             Qi = MaxQi;
             Health = 78f;
@@ -158,6 +239,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         public float Incoming(float amount, float now)
         {
+            if (Mountain.ProtectedAt(now)) return 0;
             if (now < DodgeUntil || now < StealthUntil)
             {
                 CounterUntil = now + 1.5f;

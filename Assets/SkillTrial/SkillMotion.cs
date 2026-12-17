@@ -120,6 +120,7 @@
             "CP50-1" => new(Pose.Invoke, Pose.Root, 875, 4, 0, 0), // Sơn Hà Kết Giới
             "CP50-2" => new(Pose.Centre, Pose.Brace, 885, -3, 0, 0), // Hộ Thành Vô Gián
             "VK01-1" => new(Pose.Lift, Pose.Recoil, 755, 17, 53, 54), // Vạn Kiếm Quy Tông
+            "PT01-1" => new(Pose.Kneel, Pose.Recoil, 830, 26, 19, 64, 1), // Pháp Tướng Trấn Sơn
             _ => default
         };
     }

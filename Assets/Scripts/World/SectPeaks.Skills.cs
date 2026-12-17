@@ -9,7 +9,7 @@ namespace PhamNhanVanDao.World
 {
     public sealed partial class SectPeaks
     {
-        private int skillGroup=Array.FindIndex(SectArts.Schools,g=>g[0].group=="sword");
+        private int skillGroup;
         private int skillIndex;
         private RectTransform skillBar;
         private readonly Text[] hotLabels = new Text[5];
@@ -52,6 +52,14 @@ namespace PhamNhanVanDao.World
             var art=Highlight;
             Close();
             Combat.Request(art);
+        }
+
+        private static string MountainHint(SectCombat c)
+        {
+            int slot=Array.IndexOf(c.Slots,c.Mountain.Art);
+            string key=slot<0 ? "B → Enter" : (slot+1).ToString();
+            string action=c.Mountain.Used ? "Đã dùng Thiên Thủ" : key+" Thiên Thủ";
+            return $"Miễn nhiễm {Mathf.CeilToInt(c.Mountain.Remaining)} s   ·   K đánh chưởng   ·   {action}";
         }
 
         private void DrawTechniques()
@@ -109,7 +117,7 @@ namespace PhamNhanVanDao.World
             copy.resizeTextForBestFit=true;copy.resizeTextMinSize=16;copy.resizeTextMaxSize=20;
             Label(detailBox,22,287,450,38,$"Tầm {current.range:0.#} m    ·    {Combat.Cost(current):0.#} khí    ·    Hồi {current.cd} giây",19,Brass,true);
             Label(detailBox,22,324,448,76,Combat.FreePractice ?
-                "Luyện thử trên mộc nhân. Không tốn linh lực, không tính tiến độ bái sư." :
+                "Luyện thử trên người rơm. Không tốn linh lực, không tính tiến độ bái sư." :
                 "Tiêu linh lực và tính hồi chiêu. Các chiêu hỗ trợ áp dụng lên bản thân.",18,Fog);
             Button(detailBox,21,412,450,56,"Enter    Thi triển ngay",Jade,CastNow).fontSize=21;
             Box(panel,30,605,1330,1,Border);
@@ -153,12 +161,20 @@ namespace PhamNhanVanDao.World
             {
                 var s=Combat.Slots[i];
                 float left=Combat.Cooldown(s);
+                if(s.id==MountainArt.Id && Combat.Manifesting)
+                {
+                    hotLabels[i].text=Combat.Mountain.Used?"Đã dùng":"Thiên Thủ";
+                    hotLabels[i].color=Combat.Mountain.Used?Muted:Brass;
+                    hotKeys[i].color=Mint;
+                    continue;
+                }
                 hotLabels[i].text=left>0 ? Mathf.CeilToInt(left)+" s" : s.name;
                 hotLabels[i].color=left>0?Muted:Combat.Skill==s?Color.white:SectArts.Tint(s.group);
                 hotKeys[i].color=Combat.Skill==s?Mint:Brass;
             }
             var c=Combat;
-            string info=c.Myriad ? $"{c.Skill.name}    {c.Landed} / {TrialRelics.Count}" :
+            string info=c.Manifesting ? MountainHint(c) :
+                c.Myriad ? $"{c.Skill.name}    {c.Landed} / {TrialRelics.Count}" :
                 c.MessageUntil>Time.time ? c.Message :
                 c.GuardTime>Time.time ? "Hộ thể   +"+c.Barrier :
                 c.EmpowerTime>Time.time ? "Cường hóa   +12% sát thương" :

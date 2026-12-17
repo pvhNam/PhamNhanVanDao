@@ -37,6 +37,7 @@ namespace PhamNhanVanDao.SkillTrial
         private int practiceSchool = -1;
         private PeakProgress practice;
         private readonly TrialState state = new();
+        private bool queuedHeaven;
         private Player.HeroBag equipment;
         private Treasure equippedWeapon;
         private readonly List<(float At, Action Run)> tasks = new();
@@ -112,6 +113,7 @@ namespace PhamNhanVanDao.SkillTrial
                 victory=false;
             }
             EndArt();
+            queuedHeaven=false;
             resonance.Stop();
             artCaption.text = artName.text = "";
             ClearSword();
@@ -205,6 +207,12 @@ namespace PhamNhanVanDao.SkillTrial
             if (swordEchoUntil > Now) active += "Kiếm ảnh đang tồn tại    ";
             if (petUntil > Now) active += "Linh thú đang hoạt động    ";
             stateText.text = active.Length > 0 ? active : $"Tốn {cost:0.##} linh lực   ·   Hồi {(freeCast ? 0 : Current.cd)} giây";
+            if(state.Mountain.Active)
+            {
+                stateText.text=$"Pháp Tướng  {Mathf.CeilToInt(state.Mountain.Remaining)} s   ·   Miễn nhiễm   ·   K đánh chưởng";
+                if(Current.id==MountainArt.Id)
+                    castText.text=state.Mountain.Used ? "Đã dùng Thiên Thủ" : "SPACE · Thiên Thủ";
+            }
         }
 
         private void Controls()
@@ -220,7 +228,7 @@ namespace PhamNhanVanDao.SkillTrial
                     (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1 : 0));
                 moving = direction.sqrMagnitude > 0;
                 bool swordLocked = activeMyriad!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt);
-                if (moving && state.Health > 0 && !swordLocked)
+                if (moving && state.Health > 0 && (!swordLocked || form==ArtForm.Mountain))
                 {
                     look = direction.normalized;
                     player = Clamp(player + direction.normalized * MoveRate * 233f * Time.deltaTime);
@@ -233,9 +241,18 @@ namespace PhamNhanVanDao.SkillTrial
                 if (keyboard.fKey.wasPressedThisFrame) EnemyAttack();
                 if (keyboard.gKey.wasPressedThisFrame) ToggleTargetGuard();
                 if (keyboard.spaceKey.wasPressedThisFrame) TryCast();
-                if (keyboard.kKey.wasPressedThisFrame && !swordLocked && Now >= castUntil &&
+                if (queuedHeaven && Now>=recovery)
+                {
+                    queuedHeaven=false;
+                    if(state.Mountain.Active && state.Health>0) CastPalm(true);
+                }
+                if ((keyboard.kKey.wasPressedThisFrame || (state.Mountain.Active && keyboard.kKey.isPressed)) &&
+                    !swordLocked && Now >= castUntil &&
                     state.Health > 0 && state.TargetHealth > 0 && Now >= state.DodgeUntil)
-                    BasicThrust();
+                {
+                    if(state.Mountain.Active) CastPalm(false);
+                    else BasicThrust();
+                }
                 else if (keyboard.leftShiftKey.wasPressedThisFrame && state.Health > 0 && Now >= state.DodgeUntil && !swordLocked &&
                          !freeCast && !state.TrySpendQi(1f))
                     statusText.text = carried ? "Thiếu linh lực để né (mỗi lần né tốn 1)."
@@ -257,6 +274,8 @@ namespace PhamNhanVanDao.SkillTrial
             {
                 pointer = Clamp(local - arena.rect.center);
                 aimManual = Current.id==TrialRelics.Myriad || Vector2.Distance(pointer, Dummy) > 31f;
+                if(state.Mountain.Active && Now>=castUntil && Now>=recovery && state.Health>0 &&
+                   activeMyriad==null && !IsBladeActive(swordMove,Now-swingAt)) CastPalm(false);
             }
         }
 
@@ -266,6 +285,7 @@ namespace PhamNhanVanDao.SkillTrial
             bool casting = Now < castUntil;
             bool blade = casting && swordMove != null;
             string clip = blade ? swordMove.Motion : casting ? pose : moving ? "Run" : "Idle";
+            if(moving && form==ArtForm.Mountain) clip="Run";
             float phase = casting ? (Now - swingAt) / (castUntil - swingAt) : Mathf.Repeat(Now * (moving ? 1.65f : .43f), 1);
             stage.Animate(player, look, clip, phase, Dummy, hurtAt - Now, attackAt - Now, state.TargetHealth <= 0,
                 Ally, Now < state.StealthUntil, state.Health<=0);
@@ -300,6 +320,12 @@ namespace PhamNhanVanDao.SkillTrial
             {
                 statusText.text = "Đã hết máu. Bấm R để bắt đầu lại.";
                 return false;
+            }
+            if (Current.id==MountainArt.Id && state.Mountain.Active && form==ArtForm.Mountain &&
+                Now<recovery && !state.Mountain.Used)
+            {
+                queuedHeaven=true;
+                return true;
             }
             if (activeMyriad!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt) || Now < swingAt + .28f && castUntil > 0)
                 return false;
@@ -337,11 +363,28 @@ namespace PhamNhanVanDao.SkillTrial
                 statusText.text=$"Không có địch phía trước trong {skill.range} m. Di chuyển sang trái hoặc bấm R.";
                 return false;
             }
+            if(skill.id==MountainArt.Id && state.Mountain.Active) return CastPalm(true);
             if (!state.TrySpend(skill, Now, freeCast, out string reason))
             {
                 // trận thật: R chỉ đánh lại từ lúc vào sân, không nạp đầy linh lực
                 statusText.text = carried && state.Qi < skill.qi ? "Thiếu linh lực. Dùng K đâm kiếm, không tốn linh lực." : reason;
                 return false;
+            }
+            if(skill.id==MountainArt.Id)
+            {
+                state.Mountain.Summon(skill);
+                state.PoisonUntil=0;
+                heroImpulse=Vector2.zero;
+                swordMove=null;
+                stage.EndGesture();
+                stage.StopCast();
+                artCaption.text=skill.school;
+                artName.text=skill.name;
+                chainText.text="";
+                statusText.text="Miễn nhiễm 15 giây. K đánh chưởng, Space giáng Thiên Thủ.";
+                Accent(skill,player,player);
+                RecordPractice(skill);
+                return true;
             }
             Vector2 start = player;
             Vector2 aim = priority>=0 ? formation[priority] : aimManual ? pointer : Dummy;
@@ -403,6 +446,12 @@ namespace PhamNhanVanDao.SkillTrial
             float lead=swordMove!=null?swordMove.Contacts[0]:Now<recovery?peakAt-Now:
                 skill.mode=="SummonAttack"?.4f:skill.mode is "Area" or "Detonate" or "MarkBurst" or "Projectile" ? Windup+.12f:Windup;
             stage.Cast(skill.id,direction.x<0,lead,skill.id==TrialRelics.Myriad?TrialRelics.LandedAt:castUntil-Now,swordMove?.Contacts);
+            RecordPractice(skill);
+            return true;
+        }
+
+        private void RecordPractice(TrialSkill skill)
+        {
             if(practiceSchool>0)
             {
                 practice.Practise(skill.group,skill.id);
@@ -410,6 +459,37 @@ namespace PhamNhanVanDao.SkillTrial
                     mission.Next();
                 UpdatePracticeCount();
             }
+        }
+
+        private bool CastPalm(bool ultimate)
+        {
+            var mountain=state.Mountain;
+            if(!mountain.BeginPalm(ultimate))
+            {
+                statusText.text="Đã dùng Thiên Thủ trong lần triệu hồi này. K để đánh chưởng.";
+                return false;
+            }
+            var skill=mountain.Art;
+            var delta=Vector2.ClampMagnitude((aimManual ? pointer : Dummy)-player,Metres(skill.range));
+            if(delta.sqrMagnitude>1) look=delta.normalized;
+            swingAt=Now;
+            swordMove=null;
+            stage.EndGesture();
+            pose="Cast";
+            BeginArt(skill,Clamp(player+delta),look);
+            castUntil=recovery;
+            stage.Cast(skill.id,look.x<0,mountain.Lead,mountain.Length,null);
+            artCaption.text=skill.name;
+            artName.text=mountain.AttackName;
+            statusText.text=mountain.AttackName;
+            float radius=Metres(mountain.Radius);
+            float width=MountainArt.PalmWidth(radius);
+            float headroom=arena.rect.height*.5f-focus.y;
+            palmCue.texture=visuals.Texture("PixelFX/"+(ultimate ? MountainArt.Heaven : MountainArt.Palm));
+            palmCue.rectTransform.sizeDelta=new Vector2(width,Mathf.Min(width,headroom*1.32f));
+            var sound=Resources.Load<AudioClip>(mountain.ImpactSound);
+            Later(peakAt,()=>{if(sound) resonance.PlayOneShot(sound);});
+            Blast(skill,focus,radius,mountain.Power,Gold,peakAt-.12f,false);
             return true;
         }
 
@@ -944,6 +1024,13 @@ namespace PhamNhanVanDao.SkillTrial
         private void StrikePlayer()
         {
             if(state.TargetHealth<=0 || state.Health<=0) return;
+            if(state.Mountain.Active)
+            {
+                statusText.text="Pháp Tướng đã chặn đòn.";
+                visuals.Number("Miễn nhiễm",player+ActorHeight,Gold,Now);
+                visuals.Spawn("PixelFX/Deflect",player+ActorHeight,player+ActorHeight,182,182,Gold,Now,.32f,sheetGrid:4);
+                return;
+            }
             bool dodge=Now<state.DodgeUntil || Now<state.StealthUntil;
             bool shield=Now<state.ShieldUntil && state.Shield>0;
             float damage = state.Incoming(state.TargetWeakenUntil > Now ? 19f : 26f, Now);

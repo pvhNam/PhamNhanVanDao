@@ -16,6 +16,10 @@ namespace PhamNhanVanDao.World
         public TrialSkill Skill { get; private set; }
         public bool Casting => Skill != null;
         public bool Myriad => Skill?.id == TrialRelics.Myriad;
+        public readonly MountainForm Mountain = new();
+        public bool Manifesting => Mountain.Active;
+        public bool PalmStrike => Skill?.id == MountainArt.Id;
+        public bool EmptyHands => PalmStrike || (Manifesting && !Casting);
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -120,6 +124,7 @@ namespace PhamNhanVanDao.World
         public void ResetPractice()
         {
             Cancel();
+            Mountain.Reset();
             Field=null;
             MarkId=null;
             MarkTime=FieldTime=EmpowerTime=HiddenTime=GuardTime=HasteTime=CleanTime=Barrier=0;
@@ -181,7 +186,7 @@ namespace PhamNhanVanDao.World
 
         private bool InSight(Post post, Vector2 from, float range) =>
             post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=range*range &&
-            Clear(from,post.Feet-from,.045f);
+            Clear(from,post.Feet-from,.045f,forAttack:true);
 
         private Post FindTarget(Vector2 feet, float range, Vector2 input, int ordinal=-1)
         {
@@ -204,21 +209,33 @@ namespace PhamNhanVanDao.World
             return null;
         }
 
-        private void Begin(TrialSkill chosen, Vector2 feet, Vector2 input)
+        private void Begin(TrialSkill chosen, Vector2 feet, Vector2 input, bool basicPalm=false)
         {
-            if(Cooldown(chosen)>0){ Say("Đang hồi  ·  "+CeilToInt(Cooldown(chosen))+" giây"); return; }
+            bool palm=chosen.id==MountainArt.Id && Manifesting;
+            if(!palm && Cooldown(chosen)>0){ Say("Đang hồi  ·  "+CeilToInt(Cooldown(chosen))+" giây"); return; }
             var target=FindTarget(feet,chosen.range,input);
-            if(chosen.id==TrialRelics.Myriad && target==null)
+            if((chosen.id==TrialRelics.Myriad || chosen.id==MountainArt.Id) && target==null)
                 target=FindTarget(feet,chosen.range,Vector2.zero);
             if(chosen.id==TrialRelics.Myriad && target==null)
             {
                 Say("Cần mục tiêu trong 10 m  ·  Shift + T đặt bia bền");
                 return;
             }
-            if(!FreePractice)
+            if(!FreePractice && !palm)
             {
                 if(!SaveGame.Player.TrySpendQi(Cost(chosen))){Say("Không đủ linh lực");return;}
                 readyAt[chosen.id]=Time.time+chosen.cd;
+            }
+            if(chosen.id==MountainArt.Id)
+            {
+                if(!palm)
+                {
+                    queued=false;
+                    nextUntil=0;
+                    Mountain.Summon(chosen);
+                    return;
+                }
+                if(!Mountain.BeginPalm(!basicPalm)) return;
             }
             Skill=chosen;
             CastSerial++;
@@ -229,7 +246,7 @@ namespace PhamNhanVanDao.World
             queued=false;
             nextUntil=0;
             Start=feet;
-            Goal=SelfCast ? feet : target!=null ? target.Feet : FreePoint(feet,Aim,chosen.range);
+            Goal=SelfCast ? feet : target!=null ? target.Feet : FreePoint(feet,Aim,palm?3.6f:chosen.range);
             if(chosen.mode=="Recall" && MarkId!=null) Goal=MarkPoint;
             if((chosen.mode=="Detonate" || chosen.mode=="Enlarge") && Field!=null) Goal=FieldPoint;
             if(IsDash)
@@ -241,16 +258,17 @@ namespace PhamNhanVanDao.World
             Beat=Landed=Launched=repeated=0;
             Release=chosen.id switch
             {
+                MountainArt.Id=>Mountain.Lead,
                 "CP15-2"=>1.14f, "CP13-1"=>.21f, "CP14-1"=>.46f, "CP11-2"=>.37f,
                 "CP06-2"=>.19f, "CP39-1"=>.18f, TrialRelics.Myriad=>1.47f,
                 _=>IsDash ? .16f:Clamp(SectArts.Clips[chosen.id].duration*.22f,.21f,.53f)
             };
             if(!Myriad && chosen.IsWeapon) Release*=Form.Speed;
             Arrival=Release+(Projectile ? Clamp((Goal-Start).magnitude/14f,.14f,.65f) : 0);
-            Length=Myriad ? TrialRelics.LandedAt : Arrival + PairGap + (chosen.mode=="Combo" ? .77f :
+            Length=palm ? Mountain.Length : Myriad ? TrialRelics.LandedAt : Arrival + PairGap + (chosen.mode=="Combo" ? .77f :
                 chosen.mode=="Boomerang" ? .59f : IsDash ? .24f : Clamp(SectArts.Clips[chosen.id].duration*.42f,.37f,.88f));
             armedUntil=Time.time+Length+4;
-            Say(chosen.name,Min(Length+1,2.5f));
+            Say(palm ? Mountain.AttackName : chosen.name,Min(Length+1,2.5f));
         }
 
         private Vector2 FreePoint(Vector2 from,Vector2 dir,float distance)
@@ -358,6 +376,12 @@ namespace PhamNhanVanDao.World
                     }
                     break;
                 case "Area": case "SummonBurst":
+                    if(PalmStrike)
+                    {
+                        StrikeArea(s,Goal,Mountain.Radius,Mountain.Power,feet);
+                        Quake=Mountain.Ultimate?1.9f:.66f;
+                        break;
+                    }
                     StrikeArea(s,Goal,SelfCast?s.range:s.radius,s.power,feet);
                     if(s.health>0) Ward(s.health,until);
                     break;
@@ -392,10 +416,11 @@ namespace PhamNhanVanDao.World
 
         private void StrikePost(Post post,TrialSkill s,float power,Vector2 feet)
         {
-            Vector2 dir=(post.Feet-feet).normalized;
+            Vector2 delta=post.Feet-Goal;
+            Vector2 dir=s.id==MountainArt.Id && delta.sqrMagnitude>.01f ? delta.normalized : (post.Feet-feet).normalized;
             int amount=power>0?Damage(power,post):0;
             if(PairGap>0 && s==Skill) amount=(amount+(repeated==0?1:0))/2;
-            post.Hit(Clamp(repeated,0,2),amount,dir,s.name,s.id);
+            post.Hit(Clamp(repeated,0,2),amount,dir,s.id==MountainArt.Id?Mountain.AttackName:s.name,s.id);
             if(amount>0) Landed++;
             if(power>=160) Quake=.45f;
         }
