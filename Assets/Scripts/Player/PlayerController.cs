@@ -77,7 +77,7 @@ namespace PhamNhanVanDao.Player
 
         private void FixedUpdate()
         {
-            MoveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
+            MoveInput = Actions?.Combat.Down == true ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
             bool held = sprintAction.IsPressed(), moving = MoveInput.sqrMagnitude > 0.01f;
             if (!held)
                 sprintPaid = sprintRefused = false;

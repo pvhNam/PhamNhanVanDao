@@ -41,6 +41,7 @@ namespace PhamNhanVanDao.World
         private Transform sprite;
         private PlayerController player;
         private HeroActionView effects;
+        internal Core.WeaponPose Gear => effects?.Pose ?? default;
         internal SacredFlights Flights { get; private set; }
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
@@ -208,8 +209,9 @@ namespace PhamNhanVanDao.World
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
             Stand(sprite, onScreen, spriteScale);
             if (action.Landing > 0) sprite.localScale *= 1 - .1f * action.Landing;
-            effects ??= new HeroActionView(transform, action);
-            effects.Draw(onScreen, floor, player.Velocity.magnitude);
+            action.Combat.SyncPosts();
+            effects ??= new HeroActionView(transform, action.Combat.Posts);
+            effects.DrawLocal(action, onScreen, floor, player.Velocity.magnitude);
             if (shadow != null)
             {
                 // bóng nằm trên mặt đất

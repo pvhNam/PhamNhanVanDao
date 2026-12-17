@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.UI;
 using UnityEngine;
@@ -12,7 +13,8 @@ namespace PhamNhanVanDao.World
     {
         internal sealed class Post
         {
-            public const int MaxHp = 300;
+            public const int MaxHp = PostState.MaxHp;
+            public int Generation { get; private set; }
             public Vector2 Feet { get; private set; }
             public Vector3 Ground { get; private set; }
             public bool Placed { get; private set; }
@@ -22,6 +24,19 @@ namespace PhamNhanVanDao.World
             public Vector2 Knock { get; private set; }
             public float Age => Time.time - hitTime;
             private float hitTime;
+
+            public void Sync(PostState state)
+            {
+                Generation = state.generation;
+                if (!state.placed) { Hide(); return; }
+                var point = new Vector2(state.x, state.y);
+                if (!Placed || Feet != point) Place(point);
+                Hp = state.hp;
+                Damage = state.damage;
+                Move = state.move;
+                Knock = new Vector2(state.knockX, state.knockY);
+                hitTime = Damage == 0 ? float.NegativeInfinity : Time.time - state.age;
+            }
 
             public void Place(Vector2 point)
             {
@@ -56,6 +71,20 @@ namespace PhamNhanVanDao.World
         private readonly ContactFilter2D solid = new() { useTriggers = false };
         private readonly List<RaycastResult> uiHits = new();
         public readonly Post[] Posts = { new(), new(), new() };
+        internal OnlineLink Network;
+        private PostState[] applied;
+
+        public void SyncPosts()
+        {
+            var posts = Network?.World?.posts;
+            if (posts == null || posts.Length != Posts.Length || posts == applied) return;
+            for (int i = 0; i < posts.Length; i++) Posts[i].Sync(posts[i]);
+            applied = posts;
+        }
+
+        private void Send(int kind, int index, Vector2 point) =>
+            Network.Actions.Enqueue(new PostAction { kind = kind, index = index, generation = Posts[index].Generation,
+                move = Move, x = point.x, y = point.y });
         private Post Portable => Posts[2];
         private bool ready, queued;
         private int contacts;
@@ -64,22 +93,24 @@ namespace PhamNhanVanDao.World
         public bool Active => remaining > 0;
         public bool Armed => Active || Time.time < armedUntil;
         public int Move { get; private set; }
+        public int Swing { get; private set; }
+        public bool Down => Network?.World?.fight.down > 0;
         public Vector2 Aim { get; private set; }
         private float Duration => Move switch { 0 => .36f, 1 => .4f, _ => .52f };
         public float Phase => Active ? 1 - remaining / Duration : 0;
         public float Reach => (Move == 2 ? 2.05f : 1.65f) * (1 + bag.ReachBonus * .01f);
         // Góc quét trên mặt bằng. Hình kiếm và thời điểm chạm cùng dùng đường này.
-        private float Arc => (Move == 0 ? 78f : -58f) * (Aim.x < 0 ? -1 : 1);
-        public float Bearing(float t)
+        private static float Arc(int move, float x) => (move == 0 ? 78f : -58f) * (x < 0 ? -1 : 1);
+        public static float Bearing(int move, float x, float t)
         {
-            if (Move == 2) return 0;
+            if (move == 2) return 0;
             float wind = Mathf.SmoothStep(.46f, 1, t / .20f);
             float recover = Mathf.SmoothStep(1, .28f, (t - .60f) / .40f);
-            return Arc * Mathf.Clamp((.40f - t) / .20f, -1, 1) * wind * recover;
+            return Arc(move, x) * Mathf.Clamp((.40f - t) / .20f, -1, 1) * wind * recover;
         }
 
-        public float Extension => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Move == 2 ? .23f : .14f, .40f, Phase))
-            * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Move == 2 ? .51f : .62f, .95f, Phase)));
+        public static float Extension(int move, float phase) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(move == 2 ? .23f : .14f, .40f, phase))
+            * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(move == 2 ? .51f : .62f, .95f, phase)));
         public Vector2 StepVelocity => pause > 0 ? Vector2.zero :
             Aim * (stepSpeed * Mathf.Sin(Mathf.InverseLerp(.18f, .59f, Phase) * Mathf.PI));
 
@@ -98,7 +129,8 @@ namespace PhamNhanVanDao.World
 
         public void Tick(Vector2 input, float altitude, float dt)
         {
-            if (!ready)
+            if (Network != null) SyncPosts();
+            else if (!ready)
             {
                 Posts[0].Place(new Vector2(-13f, -24f)); // sân Ngoại Môn
                 Posts[1].Place(new Vector2(-10f, 3f));  // sân Nội Môn
@@ -109,7 +141,7 @@ namespace PhamNhanVanDao.World
             {
                 if (post.Placed && (post.Feet - feet).sqrMagnitude < 9)
                     armedUntil = Mathf.Max(armedUntil, Time.time + .5f);
-                if (post.Placed && post.Hp < Post.MaxHp && post.Age >= (post.Hp == 0 ? 2f : 6f))
+                if (Network == null && post.Placed && post.Hp < Post.MaxHp && post.Age >= (post.Hp == 0 ? 2f : 6f))
                     post.Recover();
             }
 
@@ -146,6 +178,7 @@ namespace PhamNhanVanDao.World
             if (!queued && keys?.kKey.isPressed != true) return;
             Aim = queued ? buffered : input.sqrMagnitude > .01f ? input.normalized : look.Heading;
             Move = Time.time < nextUntil ? (Move + 1) % 3 : 0;
+            Swing++;
             look.Face(Aim);
             armedUntil = Time.time + Duration + 5f;
             remaining = Duration;
@@ -162,12 +195,22 @@ namespace PhamNhanVanDao.World
                 if (Vector2.Dot(delta.normalized, Aim) > .5f)
                     step = Mathf.Min(step, Mathf.Max(0, delta.magnitude - 1.28f));
             }
+            var world = Network?.World;
+            if (world?.fight.arena > 0 && world.players != null)
+                foreach (var actor in world.players)
+                {
+                    if (actor.fight.arena != world.fight.arena || actor.fight.down > 0) continue;
+                    Vector2 delta = new Vector2(actor.pose.x, actor.pose.y) - feet;
+                    if (Vector2.Dot(delta.normalized, Aim) > .5f)
+                        step = Mathf.Min(step, Mathf.Max(0, delta.magnitude - 1.1f));
+                }
             stepSpeed = step * Mathf.PI / (2 * .41f * Duration);
         }
 
         private void Strike(Vector2 feet, float altitude, float from, float to)
         {
             int power = Move switch { 0 => 42, 1 => 50, _ => 72 };
+            float arc = Arc(Move, Aim.x);
             for (int i = 0; i < Posts.Length; i++)
             {
                 var post = Posts[i];
@@ -176,14 +219,15 @@ namespace PhamNhanVanDao.World
                 if (delta.magnitude > Reach + .32f || Vector2.Dot(delta, Aim) <= 0) continue;
                 float angle = Vector2.SignedAngle(Aim, delta);
                 if (Move == 2 ? Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad) * delta.magnitude) > .37f :
-                    Mathf.Abs(angle) > Mathf.Abs(Arc) - 4) continue;
+                    Mathf.Abs(angle) > Mathf.Abs(arc) - 4) continue;
                 // Quét cả khoảng giữa hai khung hình để không hụt đòn khi tụt FPS.
-                float contact = Move == 2 ? .40f : .40f - .20f * angle / Arc;
+                float contact = Move == 2 ? .40f : .40f - .20f * angle / arc;
                 if (contact <= from || contact > to) continue;
                 float height = TongMonView.HeightAt(feet) + altitude;
                 if (Mathf.Abs(height - TongMonView.HeightAt(post.Feet)) > .95f || !Clear(feet, delta, .05f))
                     continue;
-                post.Hit(Move, Mathf.RoundToInt(power * (1 + bag.PowerBonus * .01f)), delta.normalized);
+                if (Network != null) Send(PostAction.Strike, i, feet);
+                else post.Hit(Move, Mathf.RoundToInt(power * (1 + bag.PowerBonus * .01f)), delta.normalized);
                 contacts |= 1 << i;
                 remaining = Duration * (1 - contact);
                 pause = Move == 2 ? .065f : .035f;
@@ -194,7 +238,8 @@ namespace PhamNhanVanDao.World
         {
             if (Portable.Placed && (Portable.Feet - feet).sqrMagnitude < 16)
             {
-                Portable.Hide();
+                if (Network != null) Send(PostAction.Remove, 2, feet);
+                else Portable.Hide();
                 return;
             }
             Vector2 forward = input.sqrMagnitude > .01f ? input.normalized :
@@ -207,7 +252,8 @@ namespace PhamNhanVanDao.World
                 Vector2 point = feet + delta;
                 if (Mathf.Abs(TongMonView.HeightAt(point) - height) > .32f || !Clear(feet, delta, .36f)) continue;
                 if ((Posts[0].Feet - point).sqrMagnitude < 1.5f || (Posts[1].Feet - point).sqrMagnitude < 1.5f) continue;
-                Portable.Place(point);
+                if (Network != null) Send(PostAction.Place, 2, point);
+                else Portable.Place(point);
                 look.Face(delta);
                 armedUntil = Time.time + .5f;
                 return;
@@ -227,6 +273,17 @@ namespace PhamNhanVanDao.World
         {
             // Bấm vào đầu hoặc chân bia vẫn ngắm đúng tâm, cả trên nền cao thấp khác nhau.
             Vector2 point = view.View.ScreenToWorldPoint(screen);
+            var world = Network?.World;
+            if (world?.fight.arena > 0 && world.players != null)
+                foreach (var actor in world.players)
+                {
+                    if (actor.fight.arena != world.fight.arena || actor.fight.down > 0) continue;
+                    var p = actor.pose;
+                    Vector2 target = new(p.x, p.y);
+                    Vector2 offset = point - (Vector2)TongMonView.ToView(target, TongMonView.HeightAt(target) + p.lift);
+                    if (Mathf.Abs(offset.x) <= .55f && offset.y >= -.08f && offset.y < 1.65f && target != feet)
+                        return (target - feet).normalized;
+                }
             foreach (var post in Posts)
             {
                 if (!post.Placed) continue;

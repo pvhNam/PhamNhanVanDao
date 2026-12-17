@@ -37,6 +37,19 @@ namespace PhamNhanVanDao.Player
         private Vector2? attackGrip;
         private float walkTime;
         internal Sprite Portrait => down.idle;
+        internal void CollectFrames(System.Collections.Generic.Dictionary<string, Sprite> frames)
+        {
+            void Add(Sprite sprite) { if (sprite) frames[sprite.name] = sprite; }
+            foreach (var dir in new[] { down, up, left, right, upLeft, upRight, downLeft, downRight })
+            {
+                Add(dir.idle);
+                foreach (var sprite in dir.walk) Add(sprite);
+                Add(dir.high.sprite);
+                Add(dir.strike.sprite);
+                Add(dir.low.sprite);
+                Add(dir.lunge.sprite);
+            }
+        }
         internal Vector2 Heading { get; private set; } = Vector2.down;
 
         // Điểm nắm trên Hero_Locomotion, đo theo pixel từ góc dưới trái mỗi ô 160 x 144.

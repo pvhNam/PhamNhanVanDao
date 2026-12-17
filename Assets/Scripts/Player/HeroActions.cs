@@ -29,7 +29,6 @@ namespace PhamNhanVanDao.Player
         public float JumpPhase => Jumping ? 1 - jump / JumpDuration : 0;
         public float StrikePhase => Combat.Phase;
         public float Landing => Mathf.Clamp01(landTime / .27f);
-        public float Extension => Combat.Extension;
 
         public HeroActions(TongMonView camera, PlayerSpriteAnimation sprite)
         {
@@ -48,6 +47,7 @@ namespace PhamNhanVanDao.Player
 
         public void Tick(Vector2 input)
         {
+            if (Combat.Down) { Reset(); return; }
             if (Time.frameCount == resumed || DialogueBox.IsOpen || DialogueBox.ClosedFrame == Time.frameCount) return;
             var keys = Keyboard.current;
             if (keys != null && (keys.tabKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame ||

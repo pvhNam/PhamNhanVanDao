@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+#if UNITY_5_3_OR_NEWER
 using UnityEngine;
+#endif
 
 namespace PhamNhanVanDao.World
 {
@@ -40,6 +42,8 @@ namespace PhamNhanVanDao.World
             new(guard:6), new(guard:4,focus:4), new(4,5), new(5,reach:4), new(guard:6,flight:4),
             new(8,reach:4), new(focus:8,run:3), new(9,focus:4), new(guard:7,focus:8), new(10,reach:6)
         };
+        public static bool Valid(int weapon, int relic) =>
+            (uint)weapon < Arms.Length && (uint)relic < Artifacts.Length;
         public static TreasureStats Weapon(int id)=>Arms[id];
         public static TreasureStats Relic(int id)=>Artifacts[id];
         public static TreasureStats Sum(int weapon,int relic) => Arms[weapon]+Artifacts[relic];
@@ -57,6 +61,7 @@ namespace PhamNhanVanDao.World
         }
     }
 
+#if UNITY_5_3_OR_NEWER
     internal sealed class SacredBeast
     {
         public readonly string Name, Domain, Lore;
@@ -77,4 +82,5 @@ namespace PhamNhanVanDao.World
             new("Phượng Hoàng","Chu Tước","Sau trận hỏa hoạn ở Đan phong, người ta tìm thấy một chiếc lông đỏ. Đến nay nó vẫn ấm như than hồng.",0xff9663)
         };
     }
+#endif
 }

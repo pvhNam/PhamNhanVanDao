@@ -1,0 +1,165 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using PhamNhanVanDao.Core;
+using PhamNhanVanDao.World;
+
+var address = args.Contains("--loopback") ? IPAddress.Loopback : NetworkInterface.GetAllNetworkInterfaces()
+    .Single(n => n.Name == "Radmin VPN" && n.OperationalStatus == OperationalStatus.Up)
+    .GetIPProperties().UnicastAddresses.Single(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Address;
+const int port = 7777;
+var folder = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Data")).FullName;
+var certificatePath = Path.Combine(folder, "server.pfx");
+if (!File.Exists(certificatePath))
+{
+    using var key = RSA.Create(3072);
+    var request = new CertificateRequest("CN=PhamNhanServer", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+    using var issued = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(3));
+    File.WriteAllBytes(certificatePath, issued.Export(X509ContentType.Pfx));
+}
+// Windows Schannel needs a key container for SslStream.
+using var cert = X509CertificateLoader.LoadPkcs12FromFile(certificatePath, null);
+var accounts = new Accounts(folder);
+var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+{
+    IncludeFields = true,
+    NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
+};
+var training = new TrainingGround();
+var online = new Dictionary<string, Fighter>(StringComparer.OrdinalIgnoreCase);
+var slots = new SemaphoreSlim(20);
+var attempts = new ConcurrentDictionary<IPAddress, long>();
+var listener = new TcpListener(address, port);
+listener.Start();
+File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "server.json"),
+    JsonSerializer.Serialize(new { host = address.ToString(), port, pin = cert.GetCertHashString(HashAlgorithmName.SHA256) }));
+Console.WriteLine($"PhamNhanServer listening on {address}:{port}");
+
+while (true)
+{
+    var client = await listener.AcceptTcpClientAsync();
+    if (!slots.Wait(0)) { client.Dispose(); continue; }
+    _ = Task.Run(() =>
+    {
+        try { Serve(client); }
+        catch (AuthenticationException ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} TLS: {ex.GetBaseException().Message}"); }
+        catch (Exception ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} {ex.GetType().Name}"); }
+        finally { client.Dispose(); slots.Release(); }
+    });
+}
+
+void Serve(TcpClient client)
+{
+    var ip = ((IPEndPoint)client.Client.RemoteEndPoint!).Address;
+    if (ip.GetAddressBytes()[0] != address.GetAddressBytes()[0]) return;
+    client.NoDelay = true;
+    client.ReceiveTimeout = 15000;
+    client.SendTimeout = 5000;
+    using var tls = new SslStream(client.GetStream());
+    tls.AuthenticateAsServer(cert, false, SslProtocols.Tls12, false);
+    using var reader = new StreamReader(tls, Encoding.UTF8, false, 4096, true);
+    using var writer = new StreamWriter(tls, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+    void Send(object payload) => writer.WriteLine(JsonSerializer.Serialize(payload, json));
+    T Read<T>(int limit)
+    {
+        var line = new StringBuilder();
+        while (line.Length < limit)
+        {
+            int c = reader.Read();
+            if (c < 0) throw new EndOfStreamException();
+            if (c == '\n') return JsonSerializer.Deserialize<T>(line.ToString(), json) ?? throw new InvalidDataException();
+            line.Append((char)c);
+        }
+        throw new InvalidDataException();
+    }
+
+    var login = Read<Login>(1024);
+    if (login.Protocol != 3)
+    {
+        Send(new { error = "Hãy cập nhật game lên v3 để vào máy chủ có PvP." });
+        return;
+    }
+    if (login.Name == null || !Regex.IsMatch(login.Name, @"\A[A-Za-z0-9_]{3,20}\z")
+        || login.Password is not { Length: >= 8 and <= 72 })
+    {
+        Send(new { error = "Tên 3–20 ký tự A-Z, a-z, 0-9 hoặc _. Mật khẩu 8–72 ký tự." });
+        return;
+    }
+    long now = Environment.TickCount64;
+    long last = attempts.GetOrAdd(ip, now - 1000);
+    if (now - last < 750 || !attempts.TryUpdate(ip, now, last))
+    {
+        Send(new { error = "Vui lòng thử lại sau một giây." });
+        return;
+    }
+    string name = login.Name;
+    if (!accounts.Authenticate(name, login.Password, login.Register, out var progress))
+    {
+        Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
+        return;
+    }
+    var fighter = new Fighter(name);
+    bool joined;
+    lock (online) joined = online.TryAdd(name, fighter);
+    if (!joined)
+    {
+        Send(new { error = "Tài khoản đang online." });
+        return;
+    }
+    try
+    {
+        Send(new { ok = true, progress });
+        var lastHits = new long[3];
+        while (true)
+        {
+            var tick = Read<Tick>(131072);
+            if (tick.Progress is { Length: > 0 } save)
+            {
+                if (save.Length > 32768) throw new InvalidDataException();
+                using var doc = JsonDocument.Parse(save);
+                var root = doc.RootElement;
+                if (root.GetProperty("version").GetInt32() != 1 || root.GetProperty("player").GetProperty("id").GetString() != name)
+                    throw new InvalidDataException();
+                accounts.Save(name, save);
+            }
+            if (tick.Leave) { Send(new { ok = true }); return; }
+            var p = tick.Present ? tick.Pose : null;
+            if (p != null && (Math.Abs(p.X) > 1000 || Math.Abs(p.Y) > 1000 || p.Lift is < 0 or > 10 ||
+                p.Frame is not { Length: > 0 and < 64 } || p.Robe is < 0 or > 4)) throw new InvalidDataException();
+            if (p != null && !p.ValidGear()) throw new InvalidDataException();
+            DuelState fight;
+            Avatar[] players;
+            lock (online)
+            {
+                long time = Environment.TickCount64;
+                fighter.Update(p, online.Values, time);
+                fight = fighter.Status(time);
+                players = online.Values.Where(a => a != fighter && a.Pose != null)
+                    .Select(a => new Avatar(a.Name, a.Pose!, a.Status(time))).ToArray();
+            }
+            var posts = p == null ? null : training.Update(p, fight.down > 0 ? default : tick.Action, lastHits);
+            Send(new { ok = true, posts, players, fight });
+            Thread.Sleep(20);
+        }
+    }
+    finally { lock (online) online.Remove(name); }
+}
+
+record Login(int Protocol, string Name, string Password, bool Register);
+record Pose(float X, float Y, float Lift, string Frame, int Robe, WeaponPose Gear)
+{
+    public bool ValidGear() => Gear.sword is >= 0 and < 4 && TreasureStats.Valid(Gear.weapon, Gear.relic) &&
+        Gear.move is >= 0 and <= 2 && Gear.phase is >= 0 and <= 1 && Gear.landing is >= 0 and <= 1 &&
+        Math.Abs(Gear.aimX) <= 1.01f && Math.Abs(Gear.aimY) <= 1.01f &&
+        Math.Abs(Gear.gripX) <= 2 && Math.Abs(Gear.gripY) <= 2 && Gear.speed is >= 0 and <= 100;
+}
+record Avatar(string Name, Pose Pose, DuelState Fight);
+record Tick(bool Present, Pose? Pose, string? Progress, bool Leave, PostAction Action);

@@ -1,3 +1,4 @@
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace PhamNhanVanDao.World
     internal sealed class HeroActionView : System.IDisposable
     {
         private readonly Transform parent;
-        private readonly HeroActions state;
+        internal WeaponPose Pose { get; private set; }
         private readonly Transform board, blade;
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
         private readonly SpriteRenderer[] edge = new SpriteRenderer[12];
@@ -20,10 +21,9 @@ namespace PhamNhanVanDao.World
         private Material itemSkin;
         private Color energy;
 
-        public HeroActionView(Transform owner, HeroActions actions)
+        public HeroActionView(Transform owner, SectCombat.Post[] posts = null)
         {
             parent = owner;
-            state = actions;
             board = Sword("Ngự kiếm");
             blade = Sword("Kiếm xuất thủ");
             wake = Light("Vệt gió");
@@ -33,7 +33,7 @@ namespace PhamNhanVanDao.World
             pulse = Light("Tiếp đất");
             pulse.sprite = AmbienceSprites.Ripple;
             for (int i = 0; i < edge.Length; i++) edge[i] = Light("Vệt mũi kiếm");
-            practice = new SectCombatView(owner, actions.Combat.Posts);
+            if (posts != null) practice = new SectCombatView(owner, posts);
         }
 
         private Transform Sword(string title)
@@ -56,8 +56,8 @@ namespace PhamNhanVanDao.World
 
         private void Equip(int index)
         {
-            if (index == equipped && heldItem == state.Bag.weapon) return;
-            heldItem = state.Bag.weapon;
+            if (index == equipped && heldItem == Pose.weapon) return;
+            heldItem = Pose.weapon;
             if (itemMesh) Object.Destroy(itemMesh);
             if (itemSkin) Object.Destroy(itemSkin);
             equipped = index;
@@ -101,32 +101,46 @@ namespace PhamNhanVanDao.World
             s.color = c;
         }
 
-        public void Draw(Vector3 feet, Vector3 floor, float speed)
+        public void DrawLocal(HeroActions state, Vector3 feet, Vector3 floor, float speed)
         {
             practice.Draw();
-            bool fly = state.Riding, armed = state.Combat.Armed;
+            Vector3 hand = state.Combat.Armed ? state.Grip - feet : Vector3.zero;
+            Draw(new WeaponPose
+            {
+                sword = state.Bag.sword, weapon = state.Bag.weapon, relic = state.Bag.relic,
+                aimX = state.Facing.x, aimY = state.Facing.y, gripX = hand.x, gripY = hand.y,
+                armed = state.Combat.Armed, attacking = state.Attacking, riding = state.Riding,
+                phase = state.StrikePhase, move = state.Combat.Move, swing = state.Combat.Swing,
+                speed = speed, landing = state.Landing
+            }, feet, floor, state.Altitude);
+        }
+
+        public void Draw(WeaponPose pose, Vector3 feet, Vector3 floor, float lift)
+        {
+            Pose = pose;
+            bool fly = pose.riding, armed = pose.armed;
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
             if (blade.gameObject.activeSelf != armed) blade.gameObject.SetActive(armed);
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
             foreach (var part in edge) part.enabled = false;
-            if (state.Landing > 0)
+            if (pose.landing > 0)
             {
-                float span = Mathf.Lerp(2.2f,.42f,state.Landing);
-                Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, state.Landing * .8f);
+                float span = Mathf.Lerp(2.2f,.42f,pose.landing);
+                Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, pose.landing * .8f);
             }
             if (!fly && !armed) return;
 
-            Equip(state.Bag.sword);
-            Vector2 dir = state.Facing;
+            Equip(pose.sword);
+            Vector2 dir = new(pose.aimX, pose.aimY);
             Vector3 along = new Vector3(dir.x, .62f * dir.y, 0).normalized;
             Quaternion angle = Quaternion.FromToRotation(Vector3.up, -along);
             if (fly)
             {
-                float length = 2.15f * Mathf.Lerp(.72f,1,Mathf.Abs(dir.x)) * Mathf.Clamp01(.1f + state.Altitude * 2);
+                float length = 2.15f * Mathf.Lerp(.72f,1,Mathf.Abs(dir.x)) * Mathf.Clamp01(.1f + lift * 2);
                 Vector3 p = feet + new Vector3(0,-.035f,-.14f);
                 board.SetPositionAndRotation(p + along * (.53f * length), angle);
                 board.localScale = new Vector3(1.85f,1,1) * length;
-                float wind = Mathf.Clamp01(speed / 9);
+                float wind = Mathf.Clamp01(pose.speed / 9);
                 Beam(wake, p - along * (.33f + wind * .7f) + Vector3.back * .09f, angle,
                     .39f, length * (1.1f + wind), energy, .62f);
             }
@@ -135,8 +149,7 @@ namespace PhamNhanVanDao.World
 
         private void DrawStrike(Vector3 feet)
         {
-            var strike = state.Combat;
-            float t = strike.Phase;
+            float t = Pose.phase;
             Color aura = heldItem > 0 ? TreasureCatalog.Weapons[heldItem-1].Tint : energy;
             Vector3 tip = BladeTip(feet, t, out Vector3 hand);
             Vector3 shaft = tip - hand;
@@ -144,9 +157,9 @@ namespace PhamNhanVanDao.World
             // Gốc model ở mũi, tay cầm ở 85% chiều dài. Giữ chuôi tại bàn tay trong cả cung quét.
             blade.SetPositionAndRotation(tip, rotation);
             blade.localScale = new Vector3(heldItem > 0 ? 1 : .95f, 1, 1) * (shaft.magnitude / .85f);
-            if (!strike.Active) return;
+            if (!Pose.attacking) return;
             tip += Vector3.back * .13f;
-            Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * state.Extension);
+            Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * SectCombat.Extension(Pose.move, t));
             float glimmer = Mathf.Clamp01(1 - Mathf.Abs(t - .4f) * 8);
             Beam(flare, tip, rotation, .08f, .65f, Color.white, glimmer);
             Beam(glint, tip, rotation, .35f, .07f, Color.white, glimmer);
@@ -169,16 +182,15 @@ namespace PhamNhanVanDao.World
 
         private Vector3 BladeTip(Vector3 feet, float t, out Vector3 hand)
         {
-            var strike = state.Combat;
-            Vector2 aim = state.Facing;
-            Vector2 dir = Quaternion.Euler(0, 0, strike.Bearing(t)) * aim;
+            Vector2 aim = new(Pose.aimX, Pose.aimY);
+            Vector2 dir = Quaternion.Euler(0, 0, SectCombat.Bearing(Pose.move, aim.x, t)) * aim;
             Vector3 along = new Vector3(dir.x, .5f * dir.y, 0);
-            float lift = strike.Move == 1 ? Mathf.Lerp(-.44f, .44f, Mathf.InverseLerp(.20f, .60f, t)) : 0;
+            float lift = Pose.move == 1 ? Mathf.Lerp(-.44f, .44f, Mathf.InverseLerp(.20f, .60f, t)) : 0;
             float blend = Mathf.SmoothStep(0, 1, Mathf.Min(t / .18f, (1 - t) / .28f));
             float side = Mathf.Abs(aim.x) > .4f ? Mathf.Sign(aim.x) : -Mathf.Sign(aim.y);
             Vector3 guard = new Vector3(.93f * side, .58f + .72f * aim.y, 0);
-            hand = state.Grip;
-            float length = 1.43f * (1 + state.Bag.ReachBonus * .01f);
+            hand = feet + new Vector3(Pose.gripX, Pose.gripY, 0);
+            float length = 1.43f * (1 + TreasureStats.Sum(Pose.weapon, Pose.relic).Reach * .01f);
             Vector3 cut = along * length + Vector3.up * (.68f + feet.y - hand.y + lift);
             float angle = Mathf.LerpAngle(Mathf.Atan2(guard.y, guard.x) * Mathf.Rad2Deg,
                 Mathf.Atan2(cut.y, cut.x) * Mathf.Rad2Deg, blend) * Mathf.Deg2Rad;
@@ -191,7 +203,7 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
-            practice.Dispose();
+            practice?.Dispose();
             if (itemMesh) Object.Destroy(itemMesh);
             if (itemSkin) Object.Destroy(itemSkin);
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);

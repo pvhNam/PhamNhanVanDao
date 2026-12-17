@@ -68,6 +68,8 @@
     <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
+    <Compile Include="Assets\Scripts\Core\OnlineSession.cs" />
+    <Compile Include="Assets\Scripts\Core\ModeMenu.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Schools.cs" />
     <Compile Include="Assets\Scripts\World\PeakStandard.cs" />
@@ -95,6 +97,7 @@
     <Compile Include="Assets\Scripts\World\TreasureStage.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Impact.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Finale.cs" />
+    <Compile Include="Assets\Scripts\Core\WorldProtocol.cs" />
     <Compile Include="Assets\Scripts\World\TongMonBackdrop.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Story.cs" />
     <Compile Include="Assets\Scripts\World\PeakTraining.cs" />
@@ -134,6 +137,7 @@
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
     <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
     <Compile Include="Assets\Scripts\World\GearRadar.cs" />
+    <Compile Include="Assets\Scripts\Core\OnlineLink.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.VanKiem.cs" />
     <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\Interaction\PlayerInteractor.cs" />
