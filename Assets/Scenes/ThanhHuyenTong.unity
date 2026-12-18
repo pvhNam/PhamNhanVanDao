@@ -4961,6 +4961,7 @@ MonoBehaviour:
     width: 160
     height: 104
   heights: {fileID: 4900000, guid: 589590a9479aacb4a9f35eaee2fcc6fa, type: 3}
+  wallGrid: {fileID: 4900000, guid: 1681f81286cb4361a40b8c4dfc584a16, type: 3}
   shade: {fileID: 4900000, guid: 91f28af287ae3b8408662e481763db3a, type: 3}
   gridOrigin: {x: -74, y: -72}
   gridCell: 0.25
@@ -6984,9 +6985,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 611028952}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Script: {fileID: 11500000, guid: 8e6dc16c7afd0b1ee7916129c738f455, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.UI.CrispLabel
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 0.8392157, b: 0.44313726, a: 1}
   m_RaycastTarget: 0
@@ -7456,8 +7457,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.TongMonView
   backdrop: {fileID: 432752133}
   view: {fileID: 1599570531}
-  zoom: 8
-  zoomRange: {x: 5, y: 13}
+  zoom: 6
+  zoomRange: {x: 4, y: 13}
   lookAbove: 0.9
   follow: 10
   coverWidth: 0.6
@@ -43559,9 +43560,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2143742703}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Script: {fileID: 11500000, guid: 8e6dc16c7afd0b1ee7916129c738f455, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.UI.CrispLabel
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 0.8392157, b: 0.44313726, a: 1}
   m_RaycastTarget: 0

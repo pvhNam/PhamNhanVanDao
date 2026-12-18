@@ -1,7 +1,10 @@
 using UnityEngine;
+using PhamNhanVanDao.World;
 
 namespace PhamNhanVanDao.Player
 {
+    internal enum BattlePose { Ready, High, Strike, Low, Lunge }
+
     [DefaultExecutionOrder(-10)] // chọn khung hình trước khi TongMonView đặt kiếm ở LateUpdate
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class PlayerSpriteAnimation : MonoBehaviour
@@ -34,7 +37,12 @@ namespace PhamNhanVanDao.Player
 
         private SpriteRenderer spriteRenderer;
         private DirectionSprites facing;
-        private Vector2? attackGrip;
+        private enum Row { Down, Up, Left, Right, UpLeft, UpRight, DownLeft, DownRight }
+        private Row row;
+        private readonly Vector3[] standingScales = new Vector3[(int)Row.DownRight + 1];
+        private bool flatMap;
+        internal Vector3 StandingScale => standingScales[(int)row];
+        private BodyFrame current;
         private float walkTime;
         internal Sprite Portrait => down.idle;
         internal void CollectFrames(System.Collections.Generic.Dictionary<string, Sprite> frames)
@@ -52,37 +60,107 @@ namespace PhamNhanVanDao.Player
         }
         internal Vector2 Heading { get; private set; } = Vector2.down;
 
-        // Điểm nắm trên Hero_Locomotion, đo theo pixel từ góc dưới trái mỗi ô 160 x 144.
-        // Mỗi hàng lần lượt là tư thế đứng và ba khung bước chân.
-        private static readonly Vector2[,] Grips =
+        // Keep the sprite and its two hand sockets together. World positions are
+        // evaluated only after TongMonView has applied lift, tilt and scale.
+        internal readonly struct BodyFrame
         {
-            { new(85, 47), new(74, 56), new(65, 54), new(51, 58) },
-            { new(43, 48), new(40, 60), new(46, 57), new(36, 59) },
-            { new(66, 46), new(42, 63), new(46, 67), new(40, 64) },
-            { new(67, 47), new(89, 63), new(84, 62), new(89, 67) }
+            public readonly Sprite Sprite;
+            public readonly Vector2 Main, Other;
+            public BodyFrame(Sprite sprite, Vector2 main, Vector2 other)
+            {
+                Sprite = sprite;
+                Main = main;
+                Other = other;
+            }
+        }
+
+        // Rows follow Row. Each entry stores both hands (xy, zw) measured from
+        // the lower left of the idle frame, then the three running frames.
+        private static readonly Vector4[,] Hands =
+        {
+            { new(43,47,85,47), new(38,63,74,56), new(45,55,83,58), new(51,58,86,64) },
+            { new(85,48,43,48), new(85,68,40,60), new(85,55,46,57), new(85,69,37,60) },
+            { new(66,46,48,49), new(42,63,80,49), new(46,67,78,51), new(40,64,68,50) },
+            { new(67,47,84,49), new(89,63,51,52), new(84,62,57,51), new(89,67,62,53) },
+            { new(44,47,83,55), new(38,72,86,62), new(47,59,84,52), new(42,74,86,62) },
+            { new(84,47,45,55), new(90,72,42,62), new(81,59,44,52), new(86,74,42,62) },
+            { new(77,43,46,53), new(87,58,44,64), new(84,54,47,58), new(93,66,52,62) },
+            { new(51,43,82,53), new(41,58,84,64), new(44,54,81,58), new(35,66,76,62) }
         };
 
-        internal Vector3 Grip
+        // Hero_Attack already stores the striking fist in the scene. The other
+        // hand stays at the far sleeve when the torso hides it.
+        private static readonly Vector2[,] AttackOffHand =
         {
-            get
-            {
-                var current = spriteRenderer.sprite;
-                if (attackGrip is Vector2 grip)
-                    return transform.TransformPoint((grip - current.pivot) / current.pixelsPerUnit);
+            { new(92,53), new(94,63), new(105,61), new(114,65) },
+            { new(52,52), new(51,53), new(47,42), new(51,50) },
+            { new(46,59), new(60,50), new(61,44), new(50,47) },
+            { new(98,59), new(84,50), new(83,44), new(94,47) },
+            { new(52,60), new(51,49), new(57,44), new(54,45) },
+            { new(92,60), new(93,49), new(87,44), new(90,45) },
+            { new(48,55), new(45,62), new(52,42), new(53,46) },
+            { new(96,55), new(99,62), new(92,42), new(91,46) }
+        };
 
-                int row = Mathf.Abs(Heading.x) > Mathf.Abs(Heading.y)
-                    ? (Heading.x > 0 ? 3 : 2) : (Heading.y > 0 ? 1 : 0);
-                int column = 0;
-                for (int i = 0; i < Mathf.Min(3, facing.walk.Length); i++)
-                    if (current == facing.walk[i]) { column = i + 1; break; }
-                return transform.TransformPoint((Grips[row, column] - current.pivot) / current.pixelsPerUnit);
+        private static BodyFrame Frame(in DirectionSprites track, Row direction, BattlePose pose, int step = 0)
+        {
+            var attack = pose switch
+            {
+                BattlePose.High => track.high,
+                BattlePose.Strike => track.strike,
+                BattlePose.Low => track.low,
+                BattlePose.Lunge => track.lunge,
+                _ => default
+            };
+            if (attack.sprite)
+                return new BodyFrame(attack.sprite, attack.grip, AttackOffHand[(int)direction, (int)pose - 1]);
+
+            if (step > 0 && (step > track.walk.Length || !track.walk[step - 1])) step = 0;
+            var hands = Hands[(int)direction, Mathf.Min(step, 3)];
+            return new BodyFrame(step == 0 ? track.idle : track.walk[step - 1],
+                new Vector2(hands.x, hands.y), new Vector2(hands.z, hands.w));
+        }
+
+        internal BodyFrame FrontFrame(BattlePose pose) => Frame(down, Row.Down, pose);
+        internal Vector3 Grip => GripAt(current.Main);
+        internal Vector3 OtherGrip => GripAt(current.Other);
+        internal float GuardSide { get; private set; }
+        internal int OtherHandOrder { get; private set; }
+        private Vector3 GripAt(Vector2 pixel) =>
+            transform.TransformPoint((pixel - current.Sprite.pivot) / current.Sprite.pixelsPerUnit);
+
+        private void Show(BattlePose pose = BattlePose.Ready, int step = 0)
+        {
+            // Cache one reference per direction. A swing must not resize the actor.
+            ref var scale = ref standingScales[(int)row];
+            if (scale.x == 0f)
+            {
+                // Hai cặp hình chéo đối xứng nhưng viền lưới lệch một pixel.
+                int height = row switch
+                {
+                    Row.UpLeft or Row.UpRight => 107,
+                    Row.DownLeft or Row.DownRight => 109,
+                    _ => 0
+                };
+                scale = TongMonView.StandingScale(facing.idle, height);
             }
+            if (flatMap) transform.localScale = scale;
+            current = Frame(facing, row, pose, step);
+            spriteRenderer.sprite = current.Sprite;
+            // The fists cross mid-swing. Always recover towards the original side.
+            var rest = Hands[(int)row, Mathf.Min(step, 3)];
+            GuardSide = Mathf.Sign(rest.x - rest.z);
+            bool hidden = row == Row.Up || (row is Row.Left or Row.Right or Row.UpLeft or Row.UpRight &&
+                pose is BattlePose.Strike or BattlePose.Lunge or BattlePose.Low);
+            OtherHandOrder = spriteRenderer.sortingOrder + (hidden ? -1 : 2);
         }
 
         private void Awake()
         {
             spriteRenderer = GetComponent<SpriteRenderer>();
+            flatMap = !player || !player.TryGetComponent<TongMonView>(out _);
             facing = down;
+            Show();
         }
 
         /// <summary>Quay mặt về một hướng trên mặt bằng (khi nói chuyện với ai đó); giữ nguyên tới lần đi tiếp theo.</summary>
@@ -95,47 +173,36 @@ namespace PhamNhanVanDao.Player
             const float diagonalThreshold = 0.38268343f; // sin(22.5°)
             if (Mathf.Abs(Heading.x) > diagonalThreshold && Mathf.Abs(Heading.y) > diagonalThreshold)
             {
-                DirectionSprites diagonal = Heading.y > 0f
-                    ? (Heading.x > 0f ? upRight : upLeft)
-                    : (Heading.x > 0f ? downRight : downLeft);
-                if (diagonal.idle != null)
+                (Row direction, DirectionSprites sprites) diagonal = Heading.y > 0f
+                    ? (Heading.x > 0f ? (Row.UpRight, upRight) : (Row.UpLeft, upLeft))
+                    : (Heading.x > 0f ? (Row.DownRight, downRight) : (Row.DownLeft, downLeft));
+                if (diagonal.sprites.idle != null)
                 {
-                    facing = diagonal;
+                    (row, facing) = diagonal;
                     return;
                 }
             }
 
-            facing = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
-                ? (direction.x > 0f ? right : left)
-                : (direction.y > 0f ? up : down);
+            (row, facing) = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+                ? (direction.x > 0f ? (Row.Right, right) : (Row.Left, left))
+                : (direction.y > 0f ? (Row.Up, up) : (Row.Down, down));
         }
 
         private void LateUpdate()
         {
             Vector2 input = player.MoveInput;
             var action = player.Actions;
-            attackGrip = null;
-            if (action != null && action.Attacking)
+            if (action != null && action.Attacking && !(action.Combat.PalmStrike && input.sqrMagnitude>.01f))
             {
                 Face(action.Facing);
-                float t = action.StrikePhase;
-                AttackFrame attack = action.Combat.Move switch
-                {
-                    0 => t < .24f ? facing.high : t < .56f ? facing.strike : facing.low,
-                    1 => t < .23f ? facing.low : t < .56f ? facing.strike : facing.high,
-                    _ => t < .23f ? facing.high : t < .32f ? facing.strike : t < .68f ? facing.lunge : facing.strike
-                };
-                spriteRenderer.sprite = attack.sprite ? attack.sprite : facing.idle;
-                if (attack.sprite) attackGrip = attack.grip;
+                Show(WeaponLook.PoseFor(action.Combat));
                 walkTime = 0;
                 return;
             }
-
             if (input.sqrMagnitude > .01f) Face(input);
             if (action != null && (action.Jumping || action.Riding))
             {
-                int pose = !action.Jumping ? -1 : action.JumpPhase < .33f ? 0 : action.JumpPhase < .75f ? 2 : 1;
-                spriteRenderer.sprite = pose >= 0 && pose < facing.walk.Length ? facing.walk[pose] : facing.idle;
+                Show(step: !action.Jumping ? 0 : action.JumpPhase < .33f ? 1 : action.JumpPhase < .75f ? 3 : 2);
                 walkTime = 0;
                 return;
             }
@@ -143,7 +210,7 @@ namespace PhamNhanVanDao.Player
             if (player.Velocity.sqrMagnitude < 0.01f || facing.walk.Length == 0)
             {
                 walkTime = 0f;
-                spriteRenderer.sprite = facing.idle;
+                Show();
                 return;
             }
 
@@ -151,7 +218,7 @@ namespace PhamNhanVanDao.Player
             float frameTime = 1f / (framesPerSecond * (player.IsSprinting ? 1.7f : 1f));
             walkTime = (walkTime + Time.deltaTime) % (frameTime * facing.walk.Length);
             int frame = Mathf.Min((int)(walkTime / frameTime), facing.walk.Length - 1);
-            spriteRenderer.sprite = facing.walk[frame];
+            Show(step: frame + 1);
         }
     }
 }

@@ -28,13 +28,14 @@ namespace PhamNhanVanDao.World
     // Indices are save IDs. Keep the original six sheets unmodified. Only sample each icon's inner square.
     internal static class TreasureCatalog
     {
-        private const int Staff = 6, Bowl = 7;
+        private const int Staff = 6, Bowl = 7, Twin = 8, EmberPair = 9;
         private static readonly string[] Sheets =
             { "WeaponsI", "WeaponsII", "WeaponsIII", "RelicsI", "RelicsII", "Diagrams" };
-        private static readonly Texture2D[] Cache = new Texture2D[8];
+        private static readonly Texture2D[] Cache = new Texture2D[9];
 
         internal static Texture2D LoadSheet(int sheet)
         {
+            if(sheet==EmberPair) return TwinEmber.Pair;
             if (!Cache[sheet])
                 Cache[sheet] = sheet < Sheets.Length
                     ? Resources.Load<Texture2D>("SkillTrial/Treasury/" + Sheets[sheet])
@@ -69,7 +70,7 @@ namespace PhamNhanVanDao.World
 
         private static Treasure Weapon(int id, string name, string grade, int style, int tint, string lore)
         {
-            int sheet = id == 17 ? Staff : id == 18 ? Bowl : id / 12;
+            int sheet = id==TwinEmber.Id-1 ? EmberPair : id == 17 ? Staff : id == 18 ? Bowl : id / 12;
             return new Treasure(sheet, id % 12, name, "Vũ khí", grade, lore, tint, style);
         }
 
@@ -112,7 +113,8 @@ namespace PhamNhanVanDao.World
             Weapon(32, "Phá Sơn Chùy", High, 0, 0xF79D61, "Hoa văn trên mặt chùy là bản đồ dãy núi trước ngày trời đất phân đôi."),
             Weapon(33, "Huyết Liên Trâm", High, 2, 0xFF759C, "Đài sen nhỏ hé thêm một cánh mỗi khi chủ nhân vượt qua tâm ma."),
             Weapon(34, "Tùng Vân Đại Đao", High, 0, 0xFFCB80, "Trong gương đao luôn có bóng một cội tùng đứng trên biển mây."),
-            Weapon(35, "Đào Hoa Châm", High, 2, 0xFF8AAE, "Hương đào của ba mùa xuân còn vương trong hộp gấm.")
+            Weapon(35, "Đào Hoa Châm", High, 2, 0xFF8AAE, "Hương đào của ba mùa xuân còn vương trong hộp gấm."),
+            new Treasure(Twin, 0, "Song Tiễn", "Vũ khí", High, "Hai linh tiễn cùng sinh từ một mạch ngọc. Mỗi tay dẫn một luồng sáng, hai luồng giao nhau tại đích.", 0x6AF3FF, 1)
         };
 
         private static Treasure Relic(int id, string name, string kind, string grade, int tint, string lore)
@@ -170,7 +172,18 @@ namespace PhamNhanVanDao.World
                             pixels[(y + j) * size + x + i] = tint;
             }
 
-            if (sheet == Staff)
+            if (sheet == Twin)
+            {
+                foreach (int sign in new[]{-1,1})
+                    for (int j=0; j<42; j++)
+                    {
+                        int x=28+sign*(j-21)*2/3, y=7+j;
+                        int span=j>31 ? (42-j)/2 : j<8 ? 3 : 1;
+                        for(int i=-span-1;i<=span+1;i++)
+                            Dot(x+i,y,0,Mathf.Abs(i)>span?ink:i==0?0xF5FFF7:j<8?gold:0x26CCEA);
+                    }
+            }
+            else if (sheet == Staff)
             {
                 for (int i = 7; i <= 39; ++i) Dot(i, i, 2, ink);
                 for (int i = 7; i <= 39; ++i)
@@ -232,7 +245,7 @@ namespace PhamNhanVanDao.World
             }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = sheet == Staff ? "Thanh Xà Trượng" : "Tử Kim Bát",
+                name = sheet == Staff ? "Thanh Xà Trượng" : sheet==Twin ? "Song Tiễn" : "Tử Kim Bát",
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };

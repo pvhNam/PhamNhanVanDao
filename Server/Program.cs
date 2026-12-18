@@ -34,6 +34,7 @@ var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
 };
 var training = new TrainingGround();
+var skills = ArenaSkill.Load();
 var online = new Dictionary<string, Fighter>(StringComparer.OrdinalIgnoreCase);
 var slots = new SemaphoreSlim(20);
 var attempts = new ConcurrentDictionary<IPAddress, long>();
@@ -116,8 +117,8 @@ void Serve(TcpClient client)
     }
     try
     {
-        Send(new { ok = true, progress });
-        var lastHits = new long[3];
+        Send(new { ok = true, progress, extended = login.Extended, skillPvp = login.Extended });
+        var lastHits = new long[training.Count];
         while (true)
         {
             var tick = Read<Tick>(131072);
@@ -135,17 +136,25 @@ void Serve(TcpClient client)
             if (p != null && (Math.Abs(p.X) > 1000 || Math.Abs(p.Y) > 1000 || p.Lift is < 0 or > 10 ||
                 p.Frame is not { Length: > 0 and < 64 } || p.Robe is < 0 or > 4)) throw new InvalidDataException();
             if (p != null && !p.ValidGear()) throw new InvalidDataException();
+            if (tick.Actions is { Length: > 64 }) throw new InvalidDataException();
+            PostAction[] actions = login.Extended && tick.Actions is { Length: > 0 } batch
+                ? batch : tick.Action.kind == 0 ? [] : [tick.Action];
             DuelState fight;
             Avatar[] players;
             lock (online)
             {
                 long time = Environment.TickCount64;
                 fighter.Update(p, online.Values, time);
+                foreach (var hit in actions)
+                    if (hit.kind == PostAction.Skill && hit.target is { Length: > 0 and <= 20 } &&
+                        hit.source != null && skills.TryGetValue(hit.source, out var skill) &&
+                        online.TryGetValue(hit.target, out var target))
+                        fighter.HitSkill(target, skill, hit, time);
                 fight = fighter.Status(time);
                 players = online.Values.Where(a => a != fighter && a.Pose != null)
-                    .Select(a => new Avatar(a.Name, a.Pose!, a.Status(time))).ToArray();
+                    .Select(a => new Avatar(a.Name, login.Extended ? a.Pose! : a.Pose!.Legacy(), a.Status(time))).ToArray();
             }
-            var posts = p == null ? null : training.Update(p, fight.down > 0 ? default : tick.Action, lastHits);
+            var posts = p == null ? null : training.Update(p, fight.down > 0 ? [] : actions, lastHits, login.Extended);
             Send(new { ok = true, posts, players, fight });
             Thread.Sleep(20);
         }
@@ -153,13 +162,25 @@ void Serve(TcpClient client)
     finally { lock (online) online.Remove(name); }
 }
 
-record Login(int Protocol, string Name, string Password, bool Register);
+record Login(int Protocol, string Name, string Password, bool Register, bool Extended = false);
 record Pose(float X, float Y, float Lift, string Frame, int Robe, WeaponPose Gear)
 {
+    public Pose Legacy()
+    {
+        if (Gear.weapon != 37) return this;
+        var gear = Gear;
+        gear.weapon = 0;
+        return this with { Gear = gear };
+    }
+
+    static bool ValidHand(HandPose h) => Math.Abs(h.x) <= 4 && Math.Abs(h.y) <= 4 && Math.Abs(h.z) <= 8 &&
+        h.angle is >= 0 and <= 360 && Math.Abs(h.width) <= 6 && Math.Abs(h.height) <= 6 && Math.Abs((long)h.order) <= 100;
+
     public bool ValidGear() => Gear.sword is >= 0 and < 4 && TreasureStats.Valid(Gear.weapon, Gear.relic) &&
         Gear.move is >= 0 and <= 2 && Gear.phase is >= 0 and <= 1 && Gear.landing is >= 0 and <= 1 &&
         Math.Abs(Gear.aimX) <= 1.01f && Math.Abs(Gear.aimY) <= 1.01f &&
-        Math.Abs(Gear.gripX) <= 2 && Math.Abs(Gear.gripY) <= 2 && Gear.speed is >= 0 and <= 100;
+        Math.Abs(Gear.gripX) <= 2 && Math.Abs(Gear.gripY) <= 2 && Gear.speed is >= 0 and <= 100 &&
+        ValidHand(Gear.main) && ValidHand(Gear.off);
 }
 record Avatar(string Name, Pose Pose, DuelState Fight);
-record Tick(bool Present, Pose? Pose, string? Progress, bool Leave, PostAction Action);
+record Tick(bool Present, Pose? Pose, string? Progress, bool Leave, PostAction Action, PostAction[]? Actions);

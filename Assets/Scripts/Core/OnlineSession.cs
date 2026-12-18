@@ -40,6 +40,7 @@ namespace PhamNhanVanDao.Core
             foreach (var actor in others.Values) actor.effects.Dispose();
             others.Clear();
             link.Local = null;
+            link.Actions.Clear();
             if (scene.name != PeakTraining.Home) return;
             player = TongMonView.Active.GetComponent<PlayerController>();
             player.Actions.Combat.Network = link;
@@ -78,8 +79,10 @@ namespace PhamNhanVanDao.Core
             if (Time.unscaledTime >= nextPose && local.sprite)
             {
                 var feet = player.transform.position;
-                link.Local = new OnlineLink.Pose { x = feet.x, y = feet.y, lift = player.Actions.Altitude,
-                    frame = local.sprite.name, robe = SaveGame.Player.bag.robe, gear = map.Gear };
+                var gear = map.Gear;
+                if (!link.Welcome.extended && gear.weapon == 37) gear.weapon = 0;
+                link.Local = new OnlineLink.Pose { x = feet.x, y = feet.y, lift = player.Actions.Altitude + player.Actions.Combat.Lift,
+                    frame = local.sprite.name, robe = SaveGame.Player.bag.robe, gear = gear };
                 nextPose = Time.unscaledTime + .05f;
             }
 
@@ -140,7 +143,7 @@ namespace PhamNhanVanDao.Core
             if (mine.arena > 0 || mine.down > 0)
             {
                 string zone = mine.arena == 1 ? "Ngoại Môn" : "Nội Môn";
-                string title = mine.down > 0 ? "Bại trận" : $"PvP  •  {zone}  •  K / Chuột trái";
+                string title = mine.down > 0 ? "Bại trận" : $"PvP  •  {zone}  •  K / Chuột trái / 1–5";
                 DrawHealth(Screen.width * .5f, 36, 430, title, mine);
             }
             foreach (var actor in world.players)

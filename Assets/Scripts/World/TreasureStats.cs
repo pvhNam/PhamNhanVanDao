@@ -30,7 +30,8 @@ namespace PhamNhanVanDao.World
             new(12,run:10), new(20,3), new(13,reach:18), new(9,focus:9,flight:6),
             new(16,7), new(8,focus:9,run:5), new(14,6), new(11,focus:5),
             new(16,flight:4), new(19,run:4), new(10,focus:8,flight:8), new(6,focus:9,reach:9),
-            new(17,6), new(11,run:8,flight:4), new(17,reach:10), new(13,focus:4,run:6)
+            new(17,6), new(11,run:8,flight:4), new(17,reach:10), new(13,focus:4,run:6),
+            new(12,reach:12)
         };
         private static readonly TreasureStats[] Artifacts =
         {
@@ -51,7 +52,7 @@ namespace PhamNhanVanDao.World
         public string Effects()
         {
             var lines=new List<string>();
-            if(Power>0) lines.Add($"+{Power}% sát thương đòn K");
+            if(Power>0) lines.Add($"+{Power}% sát thương");
             if(Guard>0) lines.Add($"Giảm {Guard}% sát thương nhận vào");
             if(Focus>0) lines.Add($"Giảm {Focus}% linh lực tiêu hao");
             if(Reach>0) lines.Add($"+{Reach}% tầm đánh đòn K");

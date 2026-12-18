@@ -41,6 +41,10 @@ namespace PhamNhanVanDao.World
         private static readonly float CosElevation = Mathf.Cos(30f * Mathf.Deg2Rad);
         private const int FadeTableSize = 256;
 
+        // Tọa độ TrainingPost trong tong_mon_layout.py. Cùng một danh sách cho nền sân và bia tập.
+        internal static readonly Vector2[] TrainingSites =
+            Array.ConvertAll(Core.PostState.TrainingSites, site => new Vector2(site.x, site.y));
+
         [SerializeField] private Shader shader;
         [SerializeField] private Tile[] tiles = Array.Empty<Tile>();
         [Tooltip("Độ sâu trong ảnh 16 bit đi từ −depthHalf đến +depthHalf.")]
@@ -50,6 +54,8 @@ namespace PhamNhanVanDao.World
 
         [Header("Lưới mặt bằng")]
         [SerializeField] private TextAsset heights;
+        [SerializeField] private TextAsset wallGrid;
+        private byte[] wallCells;
         [SerializeField] private TextAsset shade;
         [SerializeField] private Vector2 gridOrigin;
         [SerializeField, Min(0.01f)] private float gridCell = 0.25f;
@@ -105,15 +111,18 @@ namespace PhamNhanVanDao.World
         private int heroFrame = -10;
 
         public Rect Bounds => bounds;
+        internal float ForegroundDepth => -depthHalf;
+        public const string CollisionName = "Thanh Huyền Tông • va chạm";
 
         public void Configure(Shader backdropShader, Tile[] backdropTiles, float halfDepth, Rect area, TextAsset heightData,
-            TextAsset shadeData, Vector2 origin, float cell, Vector2Int size, DayNightCycle cycle, Light2D global)
+            TextAsset wallData, TextAsset shadeData, Vector2 origin, float cell, Vector2Int size, DayNightCycle cycle, Light2D global)
         {
             shader = backdropShader;
             tiles = backdropTiles;
             depthHalf = halfDepth;
             bounds = area;
             heights = heightData;
+            wallGrid = wallData;
             shade = shadeData;
             gridOrigin = origin;
             gridCell = cell;
@@ -273,6 +282,29 @@ namespace PhamNhanVanDao.World
                     covering.Add(pair.Key);
         }
 
+        // Lớp B có sẵn mặt sân trống. Lấy số hiệu cọc ở giữa thân để giữ nguyên tường phía trước.
+        private void ClearTrainingPosts(Material material, Rect area)
+        {
+            if (coverIds == null) return;
+            Vector4[] sites = null;
+            int count = 0;
+            foreach (Vector2 feet in TrainingSites)
+            {
+                Vector3 p = TongMonView.ToView(feet, HeightAt(feet));
+                if (!area.Overlaps(new Rect(p.x - .5f, p.y - .4f, 1.7f, 2.4f))) continue;
+                int x = Mathf.FloorToInt((p.x - coverOrigin.x) * coverPpu);
+                int y = Mathf.FloorToInt((p.y + .85f - coverOrigin.y) * coverPpu);
+                if (x < 0 || x >= coverSize.x || y < 0 || y >= coverSize.y) continue;
+                int id = coverIds[y * coverSize.x + x];
+                if (id == 0) continue;
+                sites ??= new Vector4[TrainingSites.Length];
+                sites[count++] = new Vector4(p.x, p.y, id, 0f);
+            }
+            if (count == 0) return;
+            material.SetVectorArray("_TrainingSites", sites);
+            material.SetInt("_TrainingCount", count);
+        }
+
         private (Material, Mesh) BuildTile(Tile tile)
         {
             var material = new Material(shader) { name = "Nền " + tile.name, hideFlags = HideFlags.DontSave };
@@ -289,6 +321,7 @@ namespace PhamNhanVanDao.World
             material.SetFloat("_DepthHalf", depthHalf);
             Rect r = tile.area;
             material.SetVector("_Area", new Vector4(r.x, r.y, r.width, r.height));
+            if (tile.behind && tile.ids) ClearTrainingPosts(material, r);
 
             var mesh = new Mesh { name = "Ô nền " + tile.name, hideFlags = HideFlags.DontSave };
             mesh.vertices = new[]
@@ -315,6 +348,12 @@ namespace PhamNhanVanDao.World
         private void ReadGrid()
         {
             int count = gridSize.x * gridSize.y;
+            wallCells = wallGrid ? wallGrid.bytes : null;
+            if (wallCells == null || wallCells.Length != count)
+            {
+                wallCells = null;
+                Debug.LogError("Thiếu hoặc sai kích thước TongMon_Walls.bytes.", this);
+            }
             height = new float[count];
             light = new byte[count];
             if (heights != null && heights.bytes.Length >= count * 2)
@@ -360,6 +399,59 @@ namespace PhamNhanVanDao.World
             coverDepth = new ushort[count];
             Buffer.BlockCopy(raw, 0, coverIds, 0, count * 2);
             Buffer.BlockCopy(raw, count * 2, coverDepth, 0, count * 2);
+        }
+
+        // Giữ mép chân ở tâm ô đầu tiên phía trong viền, đủ xa để đáp sát biên.
+        internal bool HasFlightGrid => wallCells != null && gridSize.x > 2 && gridSize.y > 2;
+        internal Vector2 ClampFlight(Vector2 point, Vector2 half)
+        {
+            Vector2 margin = half + Vector2.one * (1.5f * gridCell);
+            Vector2 min = gridOrigin + margin;
+            Vector2 max = gridOrigin + (Vector2)gridSize * gridCell - margin;
+            return new Vector2(Mathf.Clamp(point.x, min.x, max.x), Mathf.Clamp(point.y, min.y, max.y));
+        }
+
+        // Tìm theo từng vành quanh chỗ xin đáp. Có thể bay qua cả cụm nhà, hồ và vách núi.
+        internal bool FindLanding(Vector2 from, Vector2 half, Func<Vector2, bool> clear, out Vector2 landing)
+        {
+            landing = from;
+            int best = int.MaxValue;
+            int limit = Mathf.Max(gridSize.x, gridSize.y);
+            for (int r = 1; r < limit && r * r < best; r++)
+            {
+                for (int i = -r; i < r; i++)
+                {
+                    int distance = r * r + i * i;
+                    if (distance >= best) continue;
+                    Vector2 offset = new Vector2(i, r) * gridCell;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        Vector2 point = from + offset;
+                        if (WallAt(point, half) == 0 && clear(point))
+                        {
+                            best = distance;
+                            landing = point;
+                            break;
+                        }
+                        offset = new Vector2(offset.y, -offset.x);
+                    }
+                }
+            }
+            return best < int.MaxValue;
+        }
+
+        // 0 = đất đáp được, 255 = cấm đáp và cấm nhảy qua. Các ô khác là cao độ chân tường (dm + 1).
+        internal int WallAt(Vector2 feet, Vector2 half)
+        {
+            if (wallCells == null) return 255;
+            Vector2 lo = (feet - half - gridOrigin) / gridCell;
+            Vector2 hi = (feet + half - gridOrigin) / gridCell;
+            if (lo.x < 0 || lo.y < 0 || hi.x >= gridSize.x || hi.y >= gridSize.y) return 255;
+            int wall = 0;
+            for (int y = (int)lo.y; y <= (int)hi.y; y++)
+                for (int x = (int)lo.x; x <= (int)hi.x; x++)
+                    wall = Mathf.Max(wall, wallCells[y * gridSize.x + x]);
+            return wall;
         }
 
         /// <summary>Độ cao mặt đất đi được (mét) tại một điểm mặt bằng.</summary>

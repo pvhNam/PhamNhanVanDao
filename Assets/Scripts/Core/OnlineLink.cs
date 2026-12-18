@@ -15,10 +15,10 @@ namespace PhamNhanVanDao.Core
     internal sealed class OnlineLink : IDisposable
     {
         [Serializable] internal sealed class Endpoint { public string host, pin; public int port; }
-        [Serializable] private sealed class Login { public int protocol = 3; public string name, password; public bool register; }
+        [Serializable] private sealed class Login { public int protocol = 3; public bool extended = true; public string name, password; public bool register; }
         [Serializable] internal sealed class Pose { public float x, y, lift; public string frame; public int robe; public WeaponPose gear; }
         [Serializable] internal sealed class Avatar { public string name; public Pose pose; public DuelState fight; }
-        [Serializable] internal sealed class Reply { public bool ok; public string error, progress; public Avatar[] players; public PostState[] posts; public DuelState fight; }
+        [Serializable] internal sealed class Reply { public bool ok, extended, skillPvp; public string error, progress; public Avatar[] players; public PostState[] posts; public DuelState fight; }
 
         private readonly TcpClient client = new() { NoDelay = true, ReceiveTimeout = 10000, SendTimeout = 5000 };
         private readonly Thread worker;
@@ -70,10 +70,18 @@ namespace PhamNhanVanDao.Core
                     bool closing = leaving;
                     var pose = Local;
                     var save = Interlocked.Exchange(ref pendingSave, null);
-                    Actions.TryDequeue(out var action);
+                    // Vạn Kiếm có thể chạm nhiều mục tiêu giữa hai lần gửi.
+                    PostAction action = default;
+                    PostAction[] batch = null;
+                    if (!welcome.skillPvp) Actions.TryDequeue(out action);
+                    else if (!Actions.IsEmpty)
+                    {
+                        batch = new PostAction[Math.Min(64, Actions.Count)];
+                        for (int i = 0; i < batch.Length; i++) Actions.TryDequeue(out batch[i]);
+                    }
                     var reply = Exchange(JsonUtility.ToJson(new UpdateMessage
                     {
-                        present = pose != null, pose = pose, progress = save, leave = closing, action = action
+                        present = pose != null, pose = pose, progress = save, leave = closing, action = action, actions = batch
                     }));
                     if (!reply.ok) throw new InvalidDataException();
                     if (closing) return;
@@ -86,7 +94,7 @@ namespace PhamNhanVanDao.Core
             finally { client.Close(); }
         }
 
-        [Serializable] private sealed class UpdateMessage { public string progress; public bool leave, present; public Pose pose; public PostAction action; }
+        [Serializable] private sealed class UpdateMessage { public string progress; public bool leave, present; public Pose pose; public PostAction action; public PostAction[] actions; }
         public void Save(string data) => Interlocked.Exchange(ref pendingSave, data);
         public void Dispose()
         {

@@ -1,13 +1,14 @@
 using UnityEngine;
+using PhamNhanVanDao.SkillTrial;
 
 namespace PhamNhanVanDao.World
 {
-    // Dựng một lần theo vòng đời của TongMonView. Mọi vị trí mộc nhân đều là điểm cố định trên bản đồ.
+    // Dùng chung sprite người rơm, mỗi bia có bóng và phản ứng trúng đòn riêng.
     internal sealed class SectCombatView : System.IDisposable
     {
         private readonly SectCombat.Post[] posts;
         private readonly SpriteRenderer[] bodies, shadows, impacts;
-        private readonly Sprite wood;
+        private readonly Sprite straw;
         private readonly Sprite[][] frames =
         {
             Clip("hit-spark", 44, 42, 46),
@@ -18,14 +19,14 @@ namespace PhamNhanVanDao.World
         public SectCombatView(Transform owner, SectCombat.Post[] targets)
         {
             posts = targets;
-            wood = WoodenPost();
+            straw = StrawDummy();
             bodies = new SpriteRenderer[posts.Length];
             shadows = new SpriteRenderer[posts.Length];
             impacts = new SpriteRenderer[posts.Length];
             for (int i = 0; i < posts.Length; i++)
             {
-                bodies[i] = Make("Mộc nhân", owner, wood, 7);
-                shadows[i] = Make("Bóng mộc nhân", owner, AmbienceSprites.SoftDot, 1);
+                bodies[i] = Make("Người rơm", owner, straw, 7);
+                shadows[i] = Make("Bóng người rơm", owner, AmbienceSprites.SoftDot, 1);
                 shadows[i].color = new Color(.09f, .05f, .07f, .64f);
                 shadows[i].transform.localScale = new Vector3(1.38f, .45f, 1);
                 impacts[i] = Make("Điểm trúng", owner, null, 10);
@@ -53,21 +54,37 @@ namespace PhamNhanVanDao.World
                 if (!post.Placed) continue;
 
                 float age = post.Age;
-                float hit = age < .46f ? Mathf.Sin(age * 29) * Mathf.Exp(-age * 8) : 0;
+                SkillMotion reaction=post.Source==null ? default :
+                    SkillMotion.For(post.Source,post.Move,post.Source==TrialRelics.Myriad && post.Move!=2);
+                float span=reaction.Span>0?reaction.Span:.46f;
+                float phase=age/span;
+                float hit = phase<1 ? Mathf.Sin(phase*(reaction.Pulses>0?reaction.Pulses*6.28f:12)) * Mathf.Exp(-phase * 3.2f) : 0;
                 float side = post.Knock.x < 0 ? -1 : 1;
                 float fall = post.Hp == 0 ? Mathf.SmoothStep(0, 1, age / .28f) * Mathf.InverseLerp(2, 1.68f, age) : 0;
-                float lean = hit * (post.Move == 2 ? 32 : 18) * (1 - fall) + fall * 78;
-                float rise = post.Move == 1 && age < .26f ? .18f * Mathf.Sin(age * Mathf.PI / .26f) : 0;
-                Vector3 slide = new Vector3(post.Knock.x, post.Knock.y * .5f, 0) * (hit * .14f);
+                float lean = hit * (reaction.Span>0?reaction.Tilt*1.75f:post.Move == 2 ? 32 : 18) * (1 - fall) + fall * 78;
+                float rise = reaction.Span>0 ? Mathf.Max(0,reaction.Lift)*.011f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(phase)) :
+                    post.Move == 1 && age < .26f ? .18f * Mathf.Sin(age * Mathf.PI / .26f) : 0;
+                Vector3 slide = new Vector3(post.Knock.x, post.Knock.y * .5f, 0) *
+                    (hit * (reaction.Span>0?Mathf.Clamp(reaction.Push*.012f,-.3f,.65f):.14f));
                 shadows[i].transform.position = post.Ground + new Vector3(0, .025f, -.14f);
-                TongMonView.Stand(body.transform, post.Ground + slide + Vector3.up * rise, Vector3.one);
+                var scale=Vector3.one;
+                if(post.Source==MountainArt.Id && phase<1)
+                {
+                    // Brief compression against the ground before the post springs back.
+                    float crush=1-Mathf.SmoothStep(0,1,age/.18f);
+                    scale=new Vector3(1+.18f*crush,1-.38f*crush,1);
+                    rise*=1-crush;
+                }
+                TongMonView.Stand(body.transform, post.Ground + slide + Vector3.up * rise, scale);
                 body.transform.rotation *= Quaternion.Euler(0, 0, -side * lean);
-                body.color = Color.Lerp(new Color(1, .41f, .24f), Color.white, age / .14f);
+                Color baseColor=post.SlowUntil>Time.time ? new Color(.53f,.9f,1) :
+                    post.WeakenUntil>Time.time ? new Color(.8f,.61f,1) : Color.white;
+                body.color = Color.Lerp(new Color(1, .41f, .24f), baseColor, age / .14f);
 
                 float frame = age / (post.Move == 2 ? .4f : .32f);
-                if (frame >= 1) continue;
+                if (frame >= 1 || post.Damage<=0) continue;
                 spark.enabled = true;
-                spark.sprite = frames[post.Move][Mathf.FloorToInt(frame * 16)];
+                spark.sprite = frames[post.Source!=null?0:post.Move][Mathf.FloorToInt(frame * 16)];
                 Vector2 forward = new Vector2(post.Knock.x, post.Knock.y * .5f);
                 float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
                 spark.transform.SetPositionAndRotation(post.Ground + new Vector3(0, .68f + rise, -.86f) + slide,
@@ -88,7 +105,7 @@ namespace PhamNhanVanDao.World
             return sprites;
         }
 
-        private static Sprite WoodenPost()
+        private static Sprite StrawDummy()
         {
             string[] rows =
             {
@@ -141,15 +158,16 @@ namespace PhamNhanVanDao.World
                     pixels[(h - y - 1) * w + x] = Pixel(rows[y][x]);
             tex.SetPixels32(pixels);
             tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, 0), 22, 0, SpriteMeshType.FullRect);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, 0),
+                h / TongMonView.CharacterHeight, 0, SpriteMeshType.FullRect);
         }
 
         public void Dispose()
         {
             foreach (var clip in frames)
                 foreach (var sprite in clip) Object.Destroy(sprite);
-            Object.Destroy(wood.texture);
-            Object.Destroy(wood);
+            Object.Destroy(straw.texture);
+            Object.Destroy(straw);
         }
     }
 }

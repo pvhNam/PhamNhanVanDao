@@ -105,7 +105,7 @@ namespace PhamNhanVanDao.SkillTrial
                 StopCast(); // Row 6 floats with the seal, no attack or sword swing.
                 return;
             }
-            int index=((id[2]-'0')*10+id[3]-'0'-1)*2+id[5]-'1';
+            int index=id==MountainArt.Id ? 101 : ((id[2]-'0')*10+id[3]-'0'-1)*2+id[5]-'1';
             if(!heroTexture) heroTexture=body[0].texture;
             castSheet=art.Texture("PixelFX/Casting"+index/25);
             castRow=index%25;
@@ -173,6 +173,19 @@ namespace PhamNhanVanDao.SkillTrial
                     if(hit.Support) hit=default;
                 }
                 float elapsed=Time.time-castStart;
+                if(casting==MountainArt.Id && row==1 && elapsed<castEnd)
+                {
+                    // Let the walk cycle drive the legs, keeping the strike's clock intact.
+                    raw.texture=heroTexture;
+                    raw.rectTransform.sizeDelta=new Vector2(192,128);
+                    raw.rectTransform.pivot=new Vector2(.5f,6f/64);
+                    raw.rectTransform.localRotation=Quaternion.identity;
+                    Position(raw,foot);
+                    raw.color=tint;
+                    Rect walking=TrialVisuals.Tile(8+(int)(Mathf.Repeat(Time.time*1.65f,1)*8),new Vector2Int(8,heroTexture.height/64));
+                    raw.uvRect=left?new Rect(walking.xMax,walking.y,-walking.width,walking.height):walking;
+                    return;
+                }
                 if(casting!=null && elapsed<castEnd && row!=5 && (hit.Support || age>=hit.Span))
                 {
                     int cell=castRow*16+CastFrame(elapsed,ref lift);

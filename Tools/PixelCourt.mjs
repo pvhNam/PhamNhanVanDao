@@ -1,4 +1,4 @@
-import {castCel} from './PixelCasts.mjs';
+import {castCel,castCount} from './PixelCasts.mjs';
 // Pixel courtyard and animation cels. The same PixelFX painter bakes the complete 2D stage.
 export function courtyard(stamp,hex,WHITE,sparkle){
 const C=s=>hex('#'+s), night=C('0d162d'),roof=C('152441'),bronze=C('bc7951'),lit=C('ffc672'),sun=C('ffeaab');
@@ -195,8 +195,8 @@ for(const [who,pal] of Object.entries({Jade:'0b4055 117584 54dbc2 e8ffff',Ember:
  stamp(who,8*96,(7+gestures.length)*64,p=>{
   for(let row=0;row<7+gestures.length;row++)for(let f=0;f<8;f++)paint(p,row,f);
  });
- if(who==='Jade')for(let bank=0;bank<5;bank++){
-  const count=Math.min(25,101-bank*25);
+ if(who==='Jade')for(let bank=0;bank*25<castCount;bank++){
+  const count=Math.min(25,castCount-bank*25);
   stamp('Casting'+bank,2048,count*80,p=>{
    for(let row=0;row<count;row++)for(let f=0;f<16;f++)
     paint(p,row,f,castCel(bank*25+row,f));

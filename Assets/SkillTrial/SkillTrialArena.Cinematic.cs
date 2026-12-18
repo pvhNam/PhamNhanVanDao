@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 
 namespace PhamNhanVanDao.SkillTrial
 {
-    internal enum ArtForm { None, Sword, Phoenix, Thunder, Forge, Tiger, Eclipse, Seal, Quake, Sanctuary, Lotus }
+    internal enum ArtForm { None, Sword, Phoenix, Thunder, Forge, Tiger, Eclipse, Seal, Quake, Sanctuary, Lotus, Mountain }
 
     public sealed partial class SkillTrialArena
     {
@@ -26,6 +26,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void EndArt()
         {
+            if(form==ArtForm.Mountain && Now<peakAt) resonance.Stop();
             form = ArtForm.None;
             recovery = 0;
             liveView.material = null;
@@ -37,6 +38,7 @@ namespace PhamNhanVanDao.SkillTrial
             id switch
             {
                 TrialRelics.Myriad => (ArtForm.Sword, TrialRelics.Finish, new Color(1,.31f,.14f)),
+                MountainArt.Id => (ArtForm.Mountain, state.Mountain.Lead, new Color(1,.72f,.21f)),
                 "CP15-2" => (ArtForm.Sword, 3.69f, new Color(1,.82f,.21f)),
                 "CP14-1" => (ArtForm.Sword, .48f, new Color(1,.51f,.09f)),
                 "CP17-2" => (ArtForm.Phoenix, .64f, new Color(1,.12f,.014f)),
@@ -82,7 +84,13 @@ namespace PhamNhanVanDao.SkillTrial
             windup = lead;
             focus = point;
             peakAt = Now + lead;
-            recovery = skill.id == TrialRelics.Myriad ? Now + TrialRelics.LandedAt : peakAt + .15f;
+            recovery = skill.id switch
+            {
+                TrialRelics.Myriad => Now + TrialRelics.LandedAt,
+                MountainArt.Id => Now + state.Mountain.Length,
+                _ => peakAt + .15f
+            };
+            if(style==ArtForm.Mountain && !state.Mountain.Ultimate) return;
             var clip = Resources.Load<AudioClip>("SkillTrial/Resonance/" + skill.id);
             if (clip) resonance.PlayOneShot(clip);
         }
@@ -97,7 +105,7 @@ namespace PhamNhanVanDao.SkillTrial
         {
             if (form == ArtForm.None) return;
             float t = Now - peakAt;
-            if (t >= 1.42f) { EndArt(); return; }
+            if (t >= 1.42f || (form==ArtForm.Mountain && Now>=recovery)) { EndArt(); return; }
             float charge = t < 0 ? SmoothStep(0,1,1+t/Min(.76f,windup)) : 0;
             float decay = t < 0 ? 0 : 1-SmoothStep(0,1,t/1.42f);
             float intensity = charge + decay;
@@ -108,7 +116,12 @@ namespace PhamNhanVanDao.SkillTrial
             Vector2 pan = -(focus + Vector2.up*38)*zoom + shake;
             pan.x = Mathf.Clamp(pan.x,-500*zoom,500*zoom);
             pan.y = Mathf.Clamp(pan.y,-280*zoom,280*zoom);
-            if (stage.Relics.MyriadActive)
+            if (form==ArtForm.Mountain)
+            {
+                zoom=(state.Mountain.Ultimate?.068f:.026f)*kick;
+                pan=shake*(state.Mountain.Ultimate?2.35f:.85f)-focus*zoom;
+            }
+            else if (stage.Relics.MyriadActive)
             {
                 // Hold the seal in view during the volley, then punch in on contact.
                 zoom=.085f*decay+.035f*kick;

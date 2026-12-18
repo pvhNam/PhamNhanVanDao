@@ -36,6 +36,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 import sect_kit as K  # noqa: E402
 import sect_assets as A  # noqa: E402
 import tong_mon_layout as L  # noqa: E402
+import tong_mon_walls  # noqa: E402
 import tong_mon_parts as T  # noqa: E402
 
 SIN_E, COS_E = K.SIN_E, K.COS_E
@@ -1387,6 +1388,7 @@ def export_data(out_dir, write_maps=True):
     }
     with open(os.path.join(out_dir, "TongMon.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
+    tong_mon_walls.export(out_dir, meta)
     if write_maps:
         export_maps(out_dir, g)
 

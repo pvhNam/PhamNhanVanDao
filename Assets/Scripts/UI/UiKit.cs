@@ -113,7 +113,7 @@ namespace PhamNhanVanDao.UI
         internal static Text Label(Transform parent, float x, float y, float width, float height, string text, Font font, int size,
             Color color, TextAnchor align = TextAnchor.MiddleLeft, bool bold = false)
         {
-            var label = TopLeft("Chữ", parent, x, y, width, height).gameObject.AddComponent<Text>();
+            var label = TopLeft("Chữ", parent, x, y, width, height).gameObject.AddComponent<CrispLabel>();
             label.font = font;
             label.fontSize = size;
             label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;

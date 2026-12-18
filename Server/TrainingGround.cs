@@ -4,13 +4,15 @@ using PhamNhanVanDao.World;
 
 sealed class TrainingGround
 {
-    readonly PostState[] posts = { Fresh(-13, -24, 1), Fresh(-10, 3, 1), default };
-    readonly long[] hitAt = new long[3];
+    readonly PostState[] posts = [Fresh(-13, -24, 1), Fresh(-10, 3, 1), default,
+        .. PostState.TrainingSites.Select(site => Fresh(site.x, site.y, 1))];
+    readonly long[] hitAt = new long[3 + PostState.TrainingSites.Length];
+    public int Count => posts.Length;
 
-    static PostState Fresh(float x, float y, int generation) =>
-        new() { x = x, y = y, generation = generation, placed = true, hp = PostState.MaxHp };
+    static PostState Fresh(float x, float y, int generation, int capacity = PostState.MaxHp) =>
+        new() { x = x, y = y, generation = generation, placed = true, hp = capacity, capacity = capacity };
 
-    public PostState[] Update(Pose player, PostAction action, long[] lastHits)
+    public PostState[] Update(Pose player, PostAction[] actions, long[] lastHits, bool extended)
     {
         lock (posts)
         {
@@ -18,14 +20,15 @@ sealed class TrainingGround
             for (int i = 0; i < posts.Length; i++)
             {
                 ref var p = ref posts[i];
-                if (!p.placed || p.damage == 0) continue;
+                if (!p.placed || p.serial == 0) continue;
                 p.age = (now - hitAt[i]) * .001f;
                 if (p.age >= (p.hp == 0 ? 2 : 6))
-                    p = Fresh(p.x, p.y, p.generation + 1);
+                    p = Fresh(p.x, p.y, p.generation + 1, p.capacity);
             }
-            if (action.kind != 0 && (uint)action.index < posts.Length)
-                Apply(player, action, now, lastHits);
-            return (PostState[])posts.Clone();
+            foreach (var action in actions)
+                if (string.IsNullOrEmpty(action.target) && (uint)action.index < posts.Length)
+                    Apply(player, action, now, lastHits);
+            return extended ? (PostState[])posts.Clone() : posts[..3];
         }
     }
 
@@ -41,9 +44,9 @@ sealed class TrainingGround
         {
             Vector2 point = new(action.x, action.y);
             if (Vector2.Distance(point, feet) > 2.5f) return;
-            for (int j = 0; j < 2; j++)
-                if (Vector2.DistanceSquared(point, new(posts[j].x, posts[j].y)) < 1.5f) return;
-            post = Fresh(point.X, point.Y, post.generation + 1);
+            for (int j = 0; j < posts.Length; j++)
+                if (j != i && Vector2.DistanceSquared(point, new(posts[j].x, posts[j].y)) < 1.5f) return;
+            post = Fresh(point.X, point.Y, post.generation + 1, action.sturdy ? PostState.SturdyHp : PostState.MaxHp);
             return;
         }
         if (!post.placed) return;
@@ -52,25 +55,43 @@ sealed class TrainingGround
             post = new PostState { generation = post.generation + 1 };
             return;
         }
-        if (action.kind != PostAction.Strike || post.hp == 0 || action.move is < 0 or > 2 ||
-            now - lastHits[i] < 220 || player.Lift > 1.5f) return;
-
-        var stats = TreasureStats.Sum(player.Gear.weapon, player.Gear.relic);
-        float reach = (action.move == 2 ? 2.05f : 1.65f) * (1 + stats.Reach * .01f);
-        // Kiểm tra lại tầm tại điểm tiếp xúc, cho phép sai lệch giữa hai lần gửi vị trí.
-        Vector2 origin = new(action.x, action.y);
-        if (Vector2.Distance(origin, feet) > 1f) return;
-        delta = new Vector2(post.x, post.y) - origin;
-        if (delta.LengthSquared() < .0001f || delta.Length() > reach + .321f) return;
-
-        int power = action.move switch { 0 => 42, 1 => 50, _ => 72 };
-        post.damage = Math.Min(post.hp, (int)MathF.Round(power * (1 + stats.Power * .01f)));
+        if (post.hp == 0 || action.move is < 0 or > 2) return;
+        if (action.kind == PostAction.Skill)
+        {
+            // Chỉ áp dụng cho bia tập. Không dùng sát thương do client gửi cho PvP.
+            if (action.damage is < 0 or > 3000 || delta.LengthSquared() > 18 * 18 ||
+                action.source is not { Length: > 0 and <= 24 } || action.caption is not { Length: > 0 and <= 80 } ||
+                action.caption.Any(c => char.IsControl(c) || c is '<' or '>') ||
+                Math.Abs(action.x) > 1.01f || Math.Abs(action.y) > 1.01f) return;
+            post.source = action.source;
+            post.caption = action.caption;
+            post.damage = Math.Min(post.hp, action.damage);
+            delta = new(action.x, action.y);
+        }
+        else
+        {
+            var form = WeaponForm.For(player.Gear.weapon);
+            if (action.kind != PostAction.Strike || now - lastHits[i] < (form.Paired ? 45 : 220) ||
+                (!form.Ranged && player.Lift > 1.5f)) return;
+            var stats = TreasureStats.Sum(player.Gear.weapon, player.Gear.relic);
+            float reach = (form.Reach + (action.move == 2 ? .4f : 0)) * (1 + stats.Reach * .01f);
+            Vector2 origin = new(action.x, action.y);
+            if (Vector2.Distance(origin, feet) > 1f) return;
+            delta = new Vector2(post.x, post.y) - origin;
+            if (delta.LengthSquared() < .0001f || delta.Length() > reach + .321f) return;
+            int power = action.move switch { 0 => 42, 1 => 50, _ => 72 };
+            post.source = string.Empty;
+            post.caption = form.Name(action.move);
+            post.damage = Math.Min(post.hp, (int)MathF.Round(power * (form.Paired ? .61f : 1) * (1 + stats.Power * .01f)));
+            lastHits[i] = now;
+        }
         post.hp -= post.damage;
+        post.serial++;
         post.move = action.move;
-        var knock = Vector2.Normalize(delta);
+        var knock = delta == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(delta);
         post.knockX = knock.X;
         post.knockY = knock.Y;
         post.age = 0;
-        lastHits[i] = hitAt[i] = now;
+        hitAt[i] = now;
     }
 }

@@ -117,20 +117,31 @@ namespace PhamNhanVanDao.Interaction
             if (body == null)
                 return;
             Vector2 plan = transform.position;
-            float top = body.sprite != null ? body.sprite.bounds.max.y : 1f;
             inScene = TongMonView.Active != null;
+            Vector3 ground = inScene ? TongMonView.GroundPoint(plan) : (Vector3)plan;
+            PlaceImage(body.transform, ground, inScene);
             if (inScene)
-            {
-                Vector3 ground = TongMonView.GroundPoint(plan);
-                TongMonView.Stand(body.transform, ground, Vector3.one);
                 sunlight = Mathf.InverseLerp(0.25f, 0.85f, TongMonView.SunAt(plan));
-                // hình nghiêng rồi giãn lại nên trên màn hình đỉnh đầu vẫn cao đúng bằng trong sprite
-                headAnchor = ground + new Vector3(0f, top + 0.05f, 0f);
+            headAnchor = ground + Vector3.up * (TongMonView.CharacterHeight + .10f);
+        }
+
+        // Dùng chung cho NPC gốc và các bản sao đứng ở đài bái sư, các phong.
+        internal void PlaceImage(Transform image, Vector3 ground, bool project)
+        {
+            var idle = down ? down : body.sprite;
+            // Đài sen của Trưởng Lão nằm dưới tâm chân. Tính cả bệ, bỏ quầng sáng.
+            bool pedestal = idle && idle.texture.name == "TruongLao_Color";
+            const float seatedPixels = 117f, basePixel = 15f;
+            var scale = TongMonView.StandingScale(idle, pedestal ? seatedPixels : 0f);
+            float lift = pedestal ? (idle.pivot.y - basePixel) * scale.y / idle.pixelsPerUnit : 0f;
+            if (project)
+            {
+                TongMonView.Stand(image, ground + Vector3.up * lift, scale);
             }
             else
             {
-                body.transform.localPosition = Vector3.zero;
-                headAnchor = (Vector3)plan + new Vector3(0f, top + 0.05f, 0f);
+                image.localPosition = Vector3.up * lift;
+                image.localScale = scale;
             }
         }
 
