@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Assets/Scripts/Core/WorldProtocol.cs" Link="WorldProtocol.cs" />
+    <Compile Include="../Assets/Scripts/World/SectArts.cs" Link="SectArts.cs" />
+    <Compile Include="../Assets/Scripts/World/TreasureStats.cs" Link="TreasureStats.cs" />
+    <EmbeddedResource Include="../Assets/SkillTrial/Resources/SkillTrial/catalog.json" LogicalName="skills.json" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+</Project>

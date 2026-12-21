@@ -45,6 +45,7 @@ namespace PhamNhanVanDao.World
         private Transform sprite;
         private PlayerController player;
         private HeroActionView effects;
+        internal Core.WeaponPose Gear => effects?.Pose ?? default;
         private Material groundedMaterial, airborneMaterial, dressedMaterial;
         private SpriteRenderer body;
         private int? savedOrder;
@@ -279,6 +280,7 @@ namespace PhamNhanVanDao.World
                 sprite.rotation *= Quaternion.Euler(0, 0, -lean * action.Facing.x);
             }
             if (action.Landing > 0) sprite.localScale *= 1 - .1f * action.Landing;
+            combat.SyncPosts();
             effects ??= new HeroActionView(transform, action);
             effects.Draw(onScreen, floor, player.Velocity.magnitude, body, sky ? sky.Darkness : 0f,
                 ToView(feet, feetHeight));

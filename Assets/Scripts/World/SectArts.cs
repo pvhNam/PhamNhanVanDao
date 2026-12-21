@@ -1,8 +1,10 @@
+#if UNITY_5_3_OR_NEWER
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
+#endif
 
 namespace PhamNhanVanDao.World
 {
@@ -14,6 +16,7 @@ namespace PhamNhanVanDao.World
         public readonly string Description;
         private readonly string first, second, third;
         public readonly float Reach, Speed;
+        public float Lane => Style is HandStyle.Fan or HandStyle.Lyre ? .92f : Style==HandStyle.Lash ? .5f : .38f;
         public bool Paired => Style is HandStyle.Twin or HandStyle.Arrows or HandStyle.Gloves;
         public bool Ranged => Style is HandStyle.Shot or HandStyle.Arrows or HandStyle.Needle or
             HandStyle.Lyre or HandStyle.Chime or HandStyle.Fan or HandStyle.Banner or HandStyle.Censer or HandStyle.Scroll;
@@ -31,7 +34,7 @@ namespace PhamNhanVanDao.World
         {
             2 or 5 or 18 or 23 => new(HandStyle.Pole,"Quét cán · điểm · phá thế",2.32f,1.1f,"Tảo Vân","Điểm Tinh","Phá Thạch"),
             4 or 16 or 35 => new(HandStyle.Saber,"Vung đao · móc · bổ dọc",1.95f,1.12f,"Vân Đao","Câu Nguyệt","Trảm Sơn"),
-            TwinEmber.Id => new(HandStyle.Twin,"Mỗi tay một kích · Hai nhịp",1.88f,1.31f,"Tả Hữu","Song Viêm","Giao Kích"),
+            7 => new(HandStyle.Twin,"Mỗi tay một kích · Hai nhịp",1.88f,1.31f,"Tả Hữu","Song Viêm","Giao Kích"),
             8 or 17 => new(HandStyle.Lash,"Vung roi · quất · cuốn ngược",3.6f,1.35f,"Liên Tiên","Hồi Tiên","Phá Không"),
             9 or 13 => new(HandStyle.Shot,"Giương cung · bắn tầm xa",7.2f,1.65f,"Truy Phong","Xuyên Diệp","Lưu Quang"),
             11 or 31 => new(HandStyle.Fan,"Mở quạt · phất gió",4.4f,1.4f,"Thanh Phong","Nghịch Vũ","Cuồng Lam"),
@@ -49,6 +52,7 @@ namespace PhamNhanVanDao.World
         };
     }
 
+#if UNITY_5_3_OR_NEWER
     // Inputs generated from the original authoring curves in Tools/PixelCasts.mjs.
     [Serializable] internal sealed class SectMotion
     {
@@ -97,4 +101,5 @@ namespace PhamNhanVanDao.World
             _=>new Color32(157,226,213,255)
         };
     }
+#endif
 }

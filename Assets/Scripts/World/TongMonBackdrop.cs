@@ -43,11 +43,7 @@ namespace PhamNhanVanDao.World
 
         // Tọa độ TrainingPost trong tong_mon_layout.py. Cùng một danh sách cho nền sân và bia tập.
         internal static readonly Vector2[] TrainingSites =
-        {
-            new(-31.5f, -29.5f), new(-28.5f, -29.5f), new(-15.5f, -29.5f), new(-12.5f, -29.5f),
-            new(-31.5f, -20.5f), new(-12.5f, -20.5f),
-            new(-23f, -2f), new(-10f, -2f), new(-23f, 6.5f), new(-10f, 6.5f)
-        };
+            Array.ConvertAll(Core.PostState.TrainingSites, site => new Vector2(site.x, site.y));
 
         [SerializeField] private Shader shader;
         [SerializeField] private Tile[] tiles = Array.Empty<Tile>();

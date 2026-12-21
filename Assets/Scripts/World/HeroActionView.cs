@@ -1,3 +1,4 @@
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace PhamNhanVanDao.World
     {
         private readonly Transform parent;
         private readonly HeroActions state;
+        internal WeaponPose Pose { get; private set; }
         private readonly Transform board;
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
         private readonly SpriteRenderer[] edge = new SpriteRenderer[12];
@@ -19,7 +21,7 @@ namespace PhamNhanVanDao.World
         private WeaponLook weapon;
         private Color energy;
 
-        public HeroActionView(Transform owner, HeroActions actions)
+        public HeroActionView(Transform owner, HeroActions actions = null)
         {
             parent = owner;
             state = actions;
@@ -31,8 +33,11 @@ namespace PhamNhanVanDao.World
             pulse = Light("Tiếp đất");
             pulse.sprite = AmbienceSprites.Ripple;
             for (int i = 0; i < edge.Length; i++) edge[i] = Light("Vệt mũi kiếm");
-            practice = new SectCombatView(owner, actions.Combat.Posts);
-            arts = new SectSkillView(owner, actions.Combat);
+            if (actions != null)
+            {
+                practice = new SectCombatView(owner, actions.Combat.Posts);
+                arts = new SectSkillView(owner, actions.Combat);
+            }
             SetupHands();
         }
 
@@ -56,8 +61,8 @@ namespace PhamNhanVanDao.World
 
         private void Equip(int index)
         {
-            if (index == equipped && heldItem == state.Bag.weapon) return;
-            heldItem = state.Bag.weapon;
+            if (index == equipped && heldItem == Pose.weapon) return;
+            heldItem = Pose.weapon;
             weapon=WeaponLook.Get(heldItem>0?heldItem:-index);
             equipped = index;
             energy = index switch
@@ -168,15 +173,9 @@ namespace PhamNhanVanDao.World
             arts.Light.Begin(darkness, state.Combat, lightOrigin);
             practice.Draw(state.Combat,arts.Light);
             arts.Draw(feet,floor);
-            DrawWeapon(feet, floor, speed, body);
-            arts.Light.Finish(state.Combat);
-        }
-
-        private void DrawWeapon(Vector3 feet, Vector3 floor, float speed, SpriteRenderer body)
-        {
             HideHands();
             bool fly = state.Riding;
-            bool armed = state.Meditation == null && !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
+            bool armed = !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
             flare.sprite=AmbienceSprites.SoftDot;
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
@@ -185,12 +184,12 @@ namespace PhamNhanVanDao.World
                 if (part.enabled && part.sprite!=AmbienceSprites.SoftDot) part.sprite=AmbienceSprites.SoftDot;
                 part.enabled=false;
             }
-            if (state.Landing > 0)
+            if (pose.landing > 0)
             {
-                float span = Mathf.Lerp(2.2f,.42f,state.Landing);
-                Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, state.Landing * .8f);
+                float span = Mathf.Lerp(2.2f,.42f,pose.landing);
+                Beam(pulse, floor + Vector3.back * .1f, Quaternion.identity, span, span * .5f, Color.white, pose.landing * .8f);
             }
-            else if (state.DoubleJumping && state.JumpPhase < .34f)
+            else if (state != null && state.DoubleJumping && state.JumpPhase < .34f)
             {
                 // Gợn khí ở đúng điểm đạp chân lần hai, để lại phía sau khi người chơi lướt tới.
                 float t = state.JumpPhase / .34f;
@@ -204,21 +203,37 @@ namespace PhamNhanVanDao.World
                 return;
             }
 
-            Equip(state.Bag.sword);
-            Vector2 dir = state.Facing;
+            Equip(pose.sword);
+            Vector2 dir = new(pose.aimX, pose.aimY);
             Vector3 along = new Vector3(dir.x, .62f * dir.y, 0).normalized;
             Quaternion angle = Quaternion.FromToRotation(Vector3.up, -along);
             if (fly)
             {
-                float length = 2.15f * Mathf.Lerp(.72f,1,Mathf.Abs(dir.x)) * Mathf.Clamp01(.1f + state.Altitude * 2);
+                float length = 2.15f * Mathf.Lerp(.72f,1,Mathf.Abs(dir.x)) * Mathf.Clamp01(.1f + lift * 2);
                 Vector3 p = feet + new Vector3(0,-.035f,-.14f);
                 board.SetPositionAndRotation(p + along * (.53f * length), angle);
                 board.localScale = new Vector3(1.85f,1,1) * length;
-                float wind = Mathf.Clamp01(speed / 9);
+                float wind = Mathf.Clamp01(pose.speed / 9);
                 Beam(wake, p - along * (.33f + wind * .7f) + Vector3.back * .09f, angle,
                     .39f, length * (1.1f + wind), energy, .62f);
             }
-            if (armed)
+            if (armed && state == null)
+            {
+                if (pose.hands)
+                {
+                    DrawHand(0, pose.main, feet);
+                    DrawHand(1, pose.off, feet);
+                }
+                else
+                {
+                    // Client v3 ban đầu chỉ gửi vị trí một bàn tay.
+                    float angleZ = pose.attacking ? SectCombat.Bearing(pose.move, dir.x, pose.phase) : 0;
+                    Vector3 shaft = Project(Quaternion.Euler(0, 0, angleZ) * dir).normalized;
+                    Hold(0, feet + new Vector3(pose.gripX, pose.gripY, -.8f),
+                        shaft * (weapon.Height * (1 - weapon.Palm / 256f)), Vector2.one);
+                }
+            }
+            else if (armed)
             {
                 if (state.Combat.Casting || weapon.Form.Style!=HandStyle.Sword) DrawEquipped(feet);
                 else DrawStrike(feet);
@@ -240,7 +255,7 @@ namespace PhamNhanVanDao.World
             if (!strike.Active) return;
             // All samples of the arc share a depth. The camera sees only XY.
             tip.z += 1.74f * Mathf.Min(0, shaft.y) - .13f;
-            Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * state.Extension);
+            Beam(shine, tip - shaft * .42f, rotation, .24f, shaft.magnitude * 1.4f, aura, .5f * SectCombat.Extension(Pose.move, t));
             float glimmer = Mathf.Clamp01(1 - Mathf.Abs(t - .4f) * 8);
             Beam(flare, tip, rotation, .08f, .65f, Color.white, glimmer);
             Beam(glint, tip, rotation, .35f, .07f, Color.white, glimmer);
@@ -299,8 +314,6 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
-            if(echoRoot) Object.Destroy(echoRoot.gameObject);
-            if(echoInk) Object.Destroy(echoInk);
             practice.Dispose();
             arts.Dispose();
             DisposeHands();

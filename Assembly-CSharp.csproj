@@ -73,6 +73,10 @@
     <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
+    <Compile Include="Assets\Scripts\Core\OnlineSession.cs" />
+    <Compile Include="Assets\Scripts\Core\ModeMenu.cs" />
+    <Compile Include="Assets\Scripts\Core\WorldProtocol.cs" />
+    <Compile Include="Assets\Scripts\Core\OnlineLink.cs" />
     <Compile Include="Assets\Scripts\World\SectArts.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Schools.cs" />

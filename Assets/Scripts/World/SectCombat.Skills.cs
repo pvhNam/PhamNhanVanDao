@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 
 namespace PhamNhanVanDao.World
 {
-    // The training posts are the only hostile targets. Casts never load the arena or advance a story duel.
+    // Casts never load the story arena or advance a story duel.
     internal sealed partial class SectCombat
     {
         public readonly TrialSkill[] Slots = new TrialSkill[5];
@@ -186,7 +186,10 @@ namespace PhamNhanVanDao.World
                             Resolve(feet);
                         }
                     if(Skill.mode=="Boomerang" && before<Arrival+.28f && Age>=Arrival+.28f)
+                    {
+                        repeated=1;
                         Resolve(feet);
+                    }
                 }
                 if(Casting && Age>=Length)
                 {
@@ -202,6 +205,29 @@ namespace PhamNhanVanDao.World
             return true;
         }
 
+        private readonly List<Post> opponents = new();
+        private int fieldCast, fieldBeat;
+
+        private void SyncOpponents(OnlineLink.Reply world)
+        {
+            foreach (var opponent in opponents) opponent.Hide();
+            if (world.fight.arena != 0 && world.fight.down == 0 && world.players != null)
+                foreach (var actor in world.players)
+                {
+                    if (actor.fight.arena != world.fight.arena || actor.fight.down > 0) continue;
+                    var opponent = opponents.Find(p => p.Opponent == actor.name);
+                    if (opponent == null) opponents.Add(opponent = new Post());
+                    opponent.Follow(actor);
+                }
+            opponents.RemoveAll(p => !p.Placed);
+        }
+
+        private IEnumerable<Post> SkillTargets()
+        {
+            foreach (var opponent in opponents) yield return opponent;
+            foreach (var post in Posts) yield return post;
+        }
+
         private bool InSight(Post post, Vector2 from, float range) =>
             post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=range*range &&
             Clear(from,post.Feet-from,.045f,forAttack:true);
@@ -211,19 +237,21 @@ namespace PhamNhanVanDao.World
             Post best=null;
             float score=float.PositiveInfinity;
             int count=0;
-            foreach(var post in Posts)
+            foreach(var post in SkillTargets())
             {
                 if(!InSight(post,feet,range)) continue;
                 Vector2 d=post.Feet-feet;
                 if(input.sqrMagnitude>.01f && Vector2.Dot(input.normalized,d.normalized)<.4f) continue;
                 if(ordinal>=0){count++; continue;}
+                // Ưu tiên người cùng sân trong hướng ngắm, vẫn có thể nhắm bia theo hướng khác.
+                if (best?.Opponent != null && post.Opponent == null) break;
                 float value=d.sqrMagnitude;
                 if(preferAir && post.AirHeight+post.LaunchHeight>.1f) value-=range*range+1;
                 if(value<score){ score=value; best=post; }
             }
             if(ordinal<0 || count==0) return best;
             ordinal%=count;
-            foreach(var post in Posts)
+            foreach(var post in SkillTargets())
                 if(InSight(post,feet,range) && ordinal--==0) return post;
             return null;
         }
@@ -485,7 +513,7 @@ namespace PhamNhanVanDao.World
                     break;
                 case "Shadow": case "Mark":
                     Mark(Goal,s.duration);
-                    foreach(var p in Posts) if(InSight(p,feet,s.range)) p.MarkUntil=until;
+                    foreach(var p in SkillTargets()) if(InSight(p,feet,s.range)) p.MarkUntil=until;
                     break;
                 case "Recall":
                     if(MarkId==null || Vector2.Distance(feet,MarkPoint)>s.range) Say("Hãy đặt mốc gần trước khi hồi vị");
@@ -506,6 +534,7 @@ namespace PhamNhanVanDao.World
                 case "RecallPet": HasteTime=until; Ward(8,until,s);break;
                 case "HealZone": case "DamageZone": case "ShieldZone": case "GuardZone":
                 case "SlowZone": case "RestoreZone": case "Field":
+                    fieldCast=CastSerial; fieldBeat=-1;
                     Field=s; FieldPoint=Goal; FieldTime=until; Radius=s.radius; PulseField(feet); break;
                 case "Enlarge":
                     if(Field!=null){ Radius+=.75f; FieldTime+=2; PulseField(feet); }
@@ -520,7 +549,7 @@ namespace PhamNhanVanDao.World
                     else Say("Cần đặt trận hoặc pháp khí trước");
                     break;
                 case "Scout": case "Taunt": case "Tame": case "Purge": case "Debuff":
-                    foreach(var post in Posts)
+                    foreach(var post in SkillTargets())
                     {
                         if(!InSight(post,feet,s.range)) continue;
                         if(s.mode is "Tame" or "Taunt") post.WeakenUntil=until;
@@ -538,7 +567,7 @@ namespace PhamNhanVanDao.World
                     if(s.health>0) Ward(s.health,until,s);
                     break;
                 default:
-                    foreach(var post in Posts)
+                    foreach(var post in SkillTargets())
                     {
                         if(!InSight(post,feet,s.range+.1f)) continue;
                         Vector2 delta=post.Feet-feet;
@@ -562,7 +591,7 @@ namespace PhamNhanVanDao.World
 
         private void StrikeArea(TrialSkill s,Vector2 center,float radius,float power,Vector2 feet)
         {
-            foreach(var p in Posts)
+            foreach(var p in SkillTargets())
                 if(InSight(p,center,radius)) StrikePost(p,s,power,feet);
         }
 
@@ -572,7 +601,8 @@ namespace PhamNhanVanDao.World
             Vector2 dir=s.id==MountainArt.Id && delta.sqrMagnitude>.01f ? delta.normalized : (post.Feet-feet).normalized;
             int amount=power>0?Damage(power,post):0;
             if(PairGap>0 && s==Skill) amount=(amount+(repeated==0?1:0))/2;
-            post.Hit(Clamp(repeated,0,2),amount,dir,s.id==MountainArt.Id?Mountain.AttackName:s.name,s.id);
+            SkillHit(post,Clamp(repeated,0,2),amount,dir,s.id==MountainArt.Id?Mountain.AttackName:s.name,
+                s.id, s == Field ? fieldBeat : repeated, power > s.power);
             if(amount>0) Landed++;
             if(power>=160) Quake=.45f;
         }
@@ -616,6 +646,7 @@ namespace PhamNhanVanDao.World
 
         private void PulseField(Vector2 feet)
         {
+            fieldBeat++;
             fieldTick=Time.time+1;
             bool inside=Vector2.Distance(FieldPoint,feet)<=Radius;
             switch(Field.mode)
@@ -625,7 +656,7 @@ namespace PhamNhanVanDao.World
                 case "ShieldZone": case "GuardZone": if(inside) Ward(Max(7,Field.health),FieldTime,Field);break;
                 case "RestoreZone": if(inside) Restore(6,false);break;
                 case "SlowZone":
-                    foreach(var p in Posts)
+                    foreach(var p in SkillTargets())
                         if(InSight(p,FieldPoint,Radius)) {
                             if(p.SlowUntil<=Time.time && Field.power>0) StrikePost(p,Field,Field.power,feet);
                             p.SlowUntil=FieldTime;
@@ -653,7 +684,7 @@ namespace PhamNhanVanDao.World
                 var target=Targets[i];
                 bool final=i==TrialRelics.Last;
                 int amount=Damage(Skill.power*TrialRelics.PowerShare(i),target);
-                target.Hit(final?2:i%2,amount,(target.Feet-feet).normalized,Skill.name,Skill.id);
+                SkillHit(target,final?2:i%2,amount,(target.Feet-feet).normalized,Skill.name,Skill.id,i);
                 Landed++; Beat++;
                 if(final) Quake=1;
                 if(target.Hp<=0 && !final)
