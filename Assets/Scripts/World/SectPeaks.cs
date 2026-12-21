@@ -182,8 +182,9 @@ namespace PhamNhanVanDao.World
             if (!book) return;
             var keys=Keyboard.current;
             bool opened=book.gameObject.activeSelf;
-            ShowShortcuts(LabelsVisible && player.enabled);
-            UpdateSkillBar(LabelsVisible && player.enabled);
+            bool controls=LabelsVisible && player.enabled && !Combat.ScrollCinematic;
+            ShowShortcuts(controls);
+            UpdateSkillBar(controls);
             if (!opened)
             {
                 if(keys!=null && keys.tabKey.wasPressedThisFrame) OpenBag();

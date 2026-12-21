@@ -80,8 +80,10 @@ namespace PhamNhanVanDao.World
             board.GetComponent<MeshRenderer>().sharedMaterial = surfaces[index];
         }
 
-        private static void Beam(SpriteRenderer s, Vector3 p, Quaternion rotation, float w, float h, Color c, float alpha)
+        private void Beam(SpriteRenderer s, Vector3 p, Quaternion rotation, float w, float h, Color c, float alpha)
         {
+            if(s!=props[0] && s!=props[1] && s!=shots[0] && s!=shots[1])
+                arts.Light.Shade(s,state.Combat.Active);
             s.enabled = true;
             s.transform.SetPositionAndRotation(p, rotation);
             s.transform.localScale = new Vector3(w, h, 1);
@@ -89,13 +91,92 @@ namespace PhamNhanVanDao.World
             s.color = c;
         }
 
-        public void Draw(Vector3 feet, Vector3 floor, float speed)
+        private Transform echoRoot;
+        private Material echoInk;
+        private readonly SpriteRenderer[,] echoes=new SpriteRenderer[CrimsonArts.WardRush.EchoCapacity,3];
+
+        private void CaptureEcho(int index,int part,SpriteRenderer source,Vector3 offset,int order)
         {
-            practice.Draw();
+            var image=echoes[index,part];
+            if(!source.enabled || !source.sprite)
+            {
+                if(image) image.enabled=false;
+                return;
+            }
+            if(!image)
+            {
+                image=echoes[index,part]=new GameObject(part==0?"Bóng kiếm khách":"Bóng binh khí").AddComponent<SpriteRenderer>();
+                image.transform.SetParent(echoRoot,false);
+                image.sortingLayerID=source.sortingLayerID;
+                image.sortingOrder=order;
+                image.sharedMaterial=echoInk;
+            }
+            image.sprite=source.sprite;
+            image.flipX=source.flipX;
+            image.flipY=source.flipY;
+            image.transform.SetPositionAndRotation(source.transform.position+offset,source.transform.rotation);
+            image.transform.localScale=source.transform.localScale;
+            image.enabled=true;
+        }
+
+        private void DrawRushEchoes(SpriteRenderer body)
+        {
+            var combat=state.Combat;
+            if(combat.Skill?.id!=CrimsonArts.Ward)
+            {
+                if(echoRoot && echoRoot.gameObject.activeSelf) echoRoot.gameObject.SetActive(false);
+                return;
+            }
+            if(!echoRoot)
+            {
+                echoRoot=new GameObject("Tàn ảnh Xích Kiếm").transform;
+                echoRoot.SetParent(parent,false);
+                // The airborne shader removes the baked floor shadow from each copy.
+                echoInk=new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
+                echoInk.SetFloat("_Robe",1);
+            }
+            if(!echoRoot.gameObject.activeSelf) echoRoot.gameObject.SetActive(true);
+            // Counter the player's translation. Old poses stay at their footprints.
+            echoRoot.position=Vector3.zero;
+            var rush=combat.Rush;
+            float t=combat.Age;
+            while(rush.TakeEcho(t,out int index,out Vector2 foot))
+            {
+                Vector3 offset=TongMonView.GroundPoint(foot)-TongMonView.GroundPoint(parent.position);
+                CaptureEcho(index,0,body,offset,body.sortingOrder-1);
+                for(int hand=0;hand<props.Length;hand++)
+                    CaptureEcho(index,hand+1,props[hand],offset,body.sortingOrder-1);
+            }
+            for(int i=0;i<CrimsonArts.WardRush.EchoCapacity;i++)
+            {
+                var tint=rush.EchoColor(i,t);
+                for(int part=0;part<3;part++)
+                {
+                    var image=echoes[i,part];
+                    if(!image || !image.enabled) continue;
+                    if(tint.a<.01f) image.enabled=false;
+                    else image.color=tint;
+                }
+            }
+        }
+
+        public void ClearLight() => arts.Light.Clear();
+
+        public void Draw(Vector3 feet, Vector3 floor, float speed, SpriteRenderer body, float darkness, Vector3 lightOrigin)
+        {
+            lightOrigin.x = feet.x;
+            arts.Light.Begin(darkness, state.Combat, lightOrigin);
+            practice.Draw(state.Combat,arts.Light);
             arts.Draw(feet,floor);
+            DrawWeapon(feet, floor, speed, body);
+            arts.Light.Finish(state.Combat);
+        }
+
+        private void DrawWeapon(Vector3 feet, Vector3 floor, float speed, SpriteRenderer body)
+        {
             HideHands();
             bool fly = state.Riding;
-            bool armed = !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
+            bool armed = state.Meditation == null && !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
             flare.sprite=AmbienceSprites.SoftDot;
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
@@ -117,7 +198,11 @@ namespace PhamNhanVanDao.World
                 Beam(pulse, state.AirStepOrigin - Vector3.up * (.16f * t), Quaternion.identity,
                     span, span * .36f, new Color(.5f, .95f, 1f), 1 - t * t);
             }
-            if (!fly && !armed) return;
+            if (!fly && !armed)
+            {
+                DrawRushEchoes(body);
+                return;
+            }
 
             Equip(state.Bag.sword);
             Vector2 dir = state.Facing;
@@ -140,6 +225,7 @@ namespace PhamNhanVanDao.World
                 if(state.Combat.Active && !state.Combat.Casting && !weapon.Form.Ranged &&
                     weapon.Form.Style!=HandStyle.Lash) DrawContact();
             }
+            DrawRushEchoes(body);
         }
 
         private void DrawStrike(Vector3 feet)
@@ -213,6 +299,8 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
+            if(echoRoot) Object.Destroy(echoRoot.gameObject);
+            if(echoInk) Object.Destroy(echoInk);
             practice.Dispose();
             arts.Dispose();
             DisposeHands();

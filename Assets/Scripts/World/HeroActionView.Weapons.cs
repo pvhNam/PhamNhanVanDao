@@ -105,6 +105,21 @@ namespace PhamNhanVanDao.World
             float side=state.Facing.x<0?-1:1;
             float axis=Atan2(dir.y,dir.x)*Rad2Deg;
             var aura=weapon.Tint;
+            if(style==HandStyle.Scroll)
+            {
+                bool launch=c.Active && (!c.Casting || c.HandLaunch);
+                float beat=!c.Active ? -1 : c.Casting ? (c.Age-c.Release)*1.5f : c.Phase-SectCombat.FirePhase(0);
+                float pulse=ScrollWeapon.Pulse(beat);
+                var gesture=ScrollWeapon.Gesture(side,c.Casting?0:c.Move,beat,Time.time);
+                var center=feet+(Vector3)gesture.offset+Vector3.back*1.28f;
+                float width=ScrollWeapon.Width(pulse);
+                props[0].sprite=ScrollWeapon.Page(ScrollWeapon.Cell(Time.time));
+                Beam(props[0],center,Quaternion.Euler(0,0,gesture.angle),
+                    width,width,Color.white,1);
+                Beam(shine,center,Quaternion.identity,width,width*.74f,aura,.18f+.23f*pulse);
+                if(launch) Missile(0,center,dir,aura);
+                return;
+            }
             bool melee=!weapon.Form.Ranged && style!=HandStyle.Lash;
             for(int i=0;i<(weapon.Form.Paired?2:1);i++)
             {
@@ -407,11 +422,29 @@ namespace PhamNhanVanDao.World
             var pos=origin+path*f;
             if(c.Form.Paired) pos.y+=(i==0?1:-1)*Min(.28f,path.magnitude*.12f)*Sin(PI*f);
             pos.z=hand.z+1.74f*Min(0,pos.y-hand.y);
+            if (c.Form.Style != HandStyle.Scroll)
+                arts.Light.Flight(pos, c.Casting ? c.Goal : c.BasicTo, f, tint, c.Casting);
             var tangent=path.normalized;
             var cross=new Vector3(-tangent.y,tangent.x,0);
             float angle=Atan2(dir.y,dir.x)*Rad2Deg;
             switch(c.Form.Style)
             {
+                case HandStyle.Scroll:
+                    if(!shots[i])
+                    {
+                        shots[i]=Light("Bút pháp");
+                        shots[i].sharedMaterial=WeaponLook.PixelMaterial;
+                        shots[i].sortingOrder=10;
+                    }
+                    int move=c.Casting ? 0 : c.Move;
+                    shots[i].sprite=ScrollWeapon.Shot(move,f);
+                    float span=ScrollWeapon.Stroke(move,f).width;
+                    var flight=ScrollWeapon.Flight(move,f,origin,origin+path);
+                    Vector3 tip=new Vector3(flight.point.x,flight.point.y,pos.z);
+                    arts.Light.Flight(tip, c.Casting ? c.Goal : c.BasicTo, f, tint, c.Casting);
+                    Beam(shots[i],tip,Quaternion.Euler(0,0,flight.angle),span,span,Color.white,1);
+                    if(move==0) Line(tip,tip-tangent*Min(path.magnitude*f,.72f),.023f,tint);
+                    break;
                 case HandStyle.Shot:
                 case HandStyle.Arrows:
                 case HandStyle.Needle:

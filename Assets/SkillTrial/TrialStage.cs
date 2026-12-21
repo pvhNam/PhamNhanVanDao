@@ -23,7 +23,7 @@ namespace PhamNhanVanDao.SkillTrial
         public Vector2 Hilt => Project(disciple.Hand.position);
         public Vector2 Tip => Project(disciple.Hand.position + disciple.Hand.rotation * disciple.Tip);
         public readonly TrialRelics Relics;
-        public float Sky => Relics.Sky(Time.time);
+        public float Sky => Relics.Sky(SkillTempo.Clock);
 
         public TrialStage(Transform parent, Texture arena, int sword, Treasure weapon)
         {
@@ -102,7 +102,7 @@ namespace PhamNhanVanDao.SkillTrial
                 "SwordThrow" or "SwordCall" or "SwordWard" or "SwordPalm" or "SwordBrace";
             disciple.Lift(sky);
             disciple.Hand.localScale=Vector3.one*.001f;
-            Relics.Animate(Time.time,Hilt,Tip,!unarmed && sky<.56f,clip is "Idle" or "Run");
+            Relics.Animate(SkillTempo.Clock,Hilt,Tip,!unarmed && sky<.56f,clip is "Idle" or "Run");
             disciple.Material.SetColor("_Tint", hidden ? new Color(.16f,.43f,.58f) : Color.white);
             string reaction = dead ? "Death" : hurt > 0 ? "Hit" : attack > 0 ? "Attack" : "Idle";
             float progress = dead ? 1 : hurt > 0 ? 1 - hurt / .4f : attack > 0 ?

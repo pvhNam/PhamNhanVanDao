@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PhamNhanVanDao.World
 {
-    internal enum HandStyle { Sword, Saber, Pole, Twin, Lash, Shot, Arrows, Fan, Needle, Chime, Axe, Heavy, Gloves, Banner, Censer, Lyre }
+    internal enum HandStyle { Sword, Saber, Pole, Twin, Lash, Shot, Arrows, Fan, Needle, Chime, Axe, Heavy, Gloves, Banner, Censer, Lyre, Scroll }
 
     internal readonly struct WeaponForm
     {
@@ -16,7 +16,7 @@ namespace PhamNhanVanDao.World
         public readonly float Reach, Speed;
         public bool Paired => Style is HandStyle.Twin or HandStyle.Arrows or HandStyle.Gloves;
         public bool Ranged => Style is HandStyle.Shot or HandStyle.Arrows or HandStyle.Needle or
-            HandStyle.Lyre or HandStyle.Chime or HandStyle.Fan or HandStyle.Banner or HandStyle.Censer;
+            HandStyle.Lyre or HandStyle.Chime or HandStyle.Fan or HandStyle.Banner or HandStyle.Censer or HandStyle.Scroll;
         public string Name(int move) => move == 0 ? first : move == 1 ? second : third;
 
         private WeaponForm(HandStyle style, string summary, float range, float speed,
@@ -44,6 +44,7 @@ namespace PhamNhanVanDao.World
             27 => new(HandStyle.Heavy,"Trọng kiếm · tụ lực bổ xuống",2.17f,1.38f,"Trầm Kiếm","Bạt Sơn","Phá Nhạc"),
             32 => new(HandStyle.Lyre,"Gảy đàn · phát âm ba",5.5f,1.48f,"Cầm Âm","Đoạn Khúc","Triều Dâng"),
             37 => new(HandStyle.Arrows,"Hai tay · hai lượt linh tiễn",7,1.86f,"Song Tiễn","Liên Tinh","Nhật Nguyệt"),
+            ScrollWeapon.Id => new(HandStyle.Scroll,"Khai thư · phóng bút · kết ấn",6,1.5f,"Điểm Bút","Phi Ấn","Kim Mặc"),
             _ => new(HandStyle.Sword,"Chém ngang · chém ngược · đâm",1.65f,1,"Hoành trảm","Nghịch trảm","Đột thứ")
         };
     }
@@ -64,9 +65,16 @@ namespace PhamNhanVanDao.World
 
     [Serializable] internal sealed class SectClip
     {
-        public string name, skill, family;
+        public string name, skill, family, glow;
         public int grid,w,h,x,y;
         public float duration;
+        private Color? emission;
+        public Color Light(Color fallback)
+        {
+            if (!emission.HasValue)
+                emission = ColorUtility.TryParseHtmlString(glow, out var color) ? color : fallback;
+            return emission.Value;
+        }
     }
 
     internal static class SectArts

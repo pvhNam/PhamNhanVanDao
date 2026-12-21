@@ -59,7 +59,7 @@
     <UnityVersion>6000.5.4f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\phamv\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Users\phamv\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.3\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
@@ -69,27 +69,35 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\SkillTrial\BloodStorm.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
     <Compile Include="Assets\Scripts\World\SectArts.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Schools.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Pixel.cs" />
+    <Compile Include="Assets\Scripts\World\UltimateCinematic.Scripture.cs" />
     <Compile Include="Assets\Scripts\World\PeakStandard.cs" />
     <Compile Include="Assets\Scripts\World\SectMapDisplay.cs" />
+    <Compile Include="Assets\SkillTrial\SkillTrialArena.Crimson.cs" />
     <Compile Include="Assets\Scripts\World\WeaponLook.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Quests.cs" />
     <Compile Include="Assets\Scripts\World\SectAmbience.cs" />
+    <Compile Include="Assets\SkillTrial\CrimsonArts.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestBook.cs" />
     <Compile Include="Assets\Scripts\World\OccluderFade.cs" />
     <Compile Include="Assets\Scripts\World\TruyenTongTran.cs" />
+    <Compile Include="Assets\Scripts\UI\GameHud.Cultivation.cs" />
     <Compile Include="Assets\Scripts\UI\HoverTint.cs" />
     <Compile Include="Assets\Scripts\UI\HudCard.cs" />
     <Compile Include="Assets\Scripts\World\DayNightCycle.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Birth.cs" />
     <Compile Include="Assets\Scripts\World\BridgeArch.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.cs" />
     <Compile Include="Assets\Scripts\Interaction\Interactable.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationScreen.cs" />
     <Compile Include="Assets\Scripts\World\SectSkillView.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Guide.cs" />
     <Compile Include="Assets\Scripts\World\UltimateCinematic.cs" />
@@ -103,8 +111,11 @@
     <Compile Include="Assets\Scripts\World\TreasureStage.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Impact.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Finale.cs" />
+    <Compile Include="Assets\Scripts\Core\Cultivation.cs" />
+    <Compile Include="Assets\Scripts\World\ScrollWeapon.cs" />
     <Compile Include="Assets\Scripts\World\TongMonBackdrop.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Story.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Storm.cs" />
     <Compile Include="Assets\Scripts\World\PeakTraining.cs" />
     <Compile Include="Assets\Scripts\World\BagIcon.cs" />
     <Compile Include="Assets\Scripts\World\Guardians.cs" />
@@ -113,7 +124,9 @@
     <Compile Include="Assets\SkillTrial\TrialRelics.cs" />
     <Compile Include="Assets\Scripts\World\AmbienceSprites.cs" />
     <Compile Include="Assets\Scripts\World\HeroActionView.cs" />
+    <Compile Include="Assets\SkillTrial\HeavenScroll.cs" />
     <Compile Include="Assets\Scripts\World\SectStory.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Court.cs" />
     <Compile Include="Assets\Scripts\World\HeroActionView.Weapons.cs" />
     <Compile Include="Assets\Scripts\World\SectCombat.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Combat.cs" />
@@ -125,6 +138,7 @@
     <Compile Include="Assets\Scripts\Interaction\DialogueBox.cs" />
     <Compile Include="Assets\Scripts\World\TreasureStats.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Quests.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Heaven.cs" />
     <Compile Include="Assets\Scripts\Core\SaveGame.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Sword.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.Cinematic.cs" />
@@ -132,6 +146,7 @@
     <Compile Include="Assets\Scripts\World\SectCombatView.cs" />
     <Compile Include="Assets\SkillTrial\SkillTrialArena.UI.cs" />
     <Compile Include="Assets\Scripts\Core\PlayerState.cs" />
+    <Compile Include="Assets\Scripts\World\SkillRadiance.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Signatures.cs" />
     <Compile Include="Assets\SkillTrial\PixelStage.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.cs" />
@@ -143,28 +158,40 @@
     <Compile Include="Assets\Scripts\World\SacredFlights.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestTracker.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Realms.cs" />
     <Compile Include="Assets\Scripts\World\BannerSway.cs" />
     <Compile Include="Assets\Scripts\Player\WallCrossing.cs" />
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
     <Compile Include="Assets\Scripts\World\ArmoryPixels.cs" />
     <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.cs" />
     <Compile Include="Assets\Scripts\World\GearRadar.cs" />
     <Compile Include="Assets\Scripts\UI\CrispLabel.cs" />
     <Compile Include="Assets\SkillTrial\TrialRelics.VanKiem.cs" />
     <Compile Include="Assets\Scripts\World\ArchWalker.cs" />
     <Compile Include="Assets\Scripts\Interaction\PlayerInteractor.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Incarnation.cs" />
     <Compile Include="Assets\Scripts\World\SectDistrictDisplay.cs" />
     <Compile Include="Assets\Scripts\World\TongMonNight.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerSpriteAnimation.cs" />
     <Compile Include="Assets\Scripts\Interaction\DialogueData.cs" />
+    <Compile Include="Assets\SkillTrial\SkillTrialArena.Scroll.cs" />
     <Compile Include="Assets\Scripts\World\OcclusionTarget.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Art\TongMon\TongMonBackdrop.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmBreakthrough.hlsl" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\SkillRadiance.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\Relic.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TreasureIcon.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmWitnesses.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\MyriadSky.cginc" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\SkillRadiance.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\BloodRupture.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmSky.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\BloodEclipse.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Guardian.shader" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmVfx.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\CelestialImpact.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\CloudCourt.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TreasureStage.shader" />
@@ -174,6 +201,7 @@
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\MyriadLight.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\WeaponPixel.shader" />
     <None Include="Assets\StreamingAssets\Celestial-Credits.txt" />
+    <None Include="Assets\StreamingAssets\Zuujis-Credits.txt" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Credits.txt" />
   </ItemGroup>
   <ItemGroup>

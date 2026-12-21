@@ -1,5 +1,6 @@
 using UnityEngine;
 using PhamNhanVanDao.Player;
+using PhamNhanVanDao.SkillTrial;
 using static PhamNhanVanDao.Player.BattlePose;
 using static UnityEngine.Mathf;
 
@@ -73,6 +74,7 @@ namespace PhamNhanVanDao.World
             35 => new(k,188,46,136,0,-56),
             36 => new(k,79,69,-28,0,78),
             37 => new(k,116,57,82,0,-56),
+            ScrollWeapon.Id => new(k,96,0,0,0,0),
             _ => throw new System.ArgumentOutOfRangeException(nameof(k))
         };
 
@@ -90,6 +92,13 @@ namespace PhamNhanVanDao.World
                 -3 => new Color(.48f,.39f,1), -2 => new Color(.85f,.36f,1),
                 -1 => new Color(.21f,.95f,1), _ => new Color(1,.79f,.32f)
             };
+            if(key==ScrollWeapon.Id)
+            {
+                Icon=Held=ScrollWeapon.Atlas;
+                Model=ScrollWeapon.Page(0);
+                Flight=ScrollWeapon.Shot(0,0);
+                return;
+            }
             if(key==TwinEmber.Id)
             {
                 Palm=TwinEmber.Grip; Icon=TwinEmber.Pair; Held=TwinEmber.Single; Model=TwinEmber.Model;
@@ -198,6 +207,9 @@ namespace PhamNhanVanDao.World
                 HandStyle.Arrows => t<SectCombat.FirePhase(0)-.08f ? High :
                     t<SectCombat.FirePhase(1)-.05f ? Strike : t<.62f ? Lunge : Strike,
                 HandStyle.Lash => t<.30f ? High : t<.41f ? Strike : t<.59f ? Lunge : Low,
+                HandStyle.Scroll when move==1 => t<.24f ? Low : t<.39f ? Strike : t<.72f ? High : Ready,
+                HandStyle.Scroll when move==2 => t<.27f ? High : t<.43f ? Lunge : t<.76f ? Low : Ready,
+                HandStyle.Scroll => t<.23f ? High : t<.51f ? Strike : Ready,
                 HandStyle.Banner => t<.27f ? High : t<.55f ? Strike : Low,
                 HandStyle.Fan => t<.25f ? (move==1 ? Low : High) : t<.48f ? Strike : move==1 ? High : Low,
                 HandStyle.Needle => t<.24f ? High : t<.44f ? Lunge : t<.65f ? Strike : Ready,
@@ -223,6 +235,13 @@ namespace PhamNhanVanDao.World
 
             float frame=c.Frame;
             if(frame<.65f || frame>=13.6f) return Ready;
+            if(c.Skill.id==HeavenScroll.Id)
+            {
+                if(c.Age<.3f) return frame<6 ? Ready : Low;
+                if(c.Age>=.46f && c.Age<=.98f) return Strike;
+                if(c.Age>1.4f && c.Age<1.69f || c.Age>HeavenScroll.Impact-.10f && c.Age<HeavenScroll.Impact-.01f) return Lunge;
+                return frame<5.9f ? High : frame<9.8f ? Strike : frame<12.6f ? Low : Ready;
+            }
             if(c.Manifesting) return frame<6.8f ? High : frame<8.9f ? Strike : Low;
             if(c.IsDash) return frame<5 ? Low : frame<11 ? Lunge : Strike;
             float elapsed=c.Age-c.Release;
@@ -263,6 +282,7 @@ namespace PhamNhanVanDao.World
                 HandStyle.Lash=>19*drive-14*wind+4*back,
                 HandStyle.Shot=>-9*wind-6*drive+4*back,
                 HandStyle.Lyre=>3*drive*Sin(t*39),
+                HandStyle.Scroll=>(move==2?13:7)*drive-7*wind+3*back,
                 HandStyle.Censer=>-8*drive+5*back,
                 HandStyle.Chime=>-6*wind+3*drive,
                 HandStyle.Heavy=>22*drive-14*wind+11*back,

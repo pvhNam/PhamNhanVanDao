@@ -56,7 +56,7 @@ namespace PhamNhanVanDao.SkillTrial
         private bool moving, aimManual;
         private Zone zone;
 
-        private float Now => Time.time;
+        private float Now => SkillTempo.Clock;
         private static Vector2 Clamp(Vector2 p) => Vector2.Max(Min, Vector2.Min(Max, p));
         private static float Metres(float m) => TrialState.PixelsPerMetre * m;
 
@@ -101,7 +101,7 @@ namespace PhamNhanVanDao.SkillTrial
             ResetImpacts();
             if(PeakTraining.Battle)
             {
-                if(carried) state.Carry(carriedHealth,carriedQi);
+                if(carried) state.Carry(carriedHealth,carriedQi,SaveGame.Player.HpLimit,SaveGame.Player.QiLimit,SaveGame.Player.PowerFactor);
                 opponentMax=PeakTraining.Mission switch
                 {
                     ChapterStep.Outer=>80, ChapterStep.Duel=>105, ChapterStep.Inner=>140, _=>185
@@ -109,7 +109,7 @@ namespace PhamNhanVanDao.SkillTrial
                 state.SetOpponentHealth(opponentMax);
                 if(mission.friendship>0 && PeakTraining.Mission is ChapterStep.Duel or ChapterStep.Tiger)
                     state.Heal(22,false);
-                nextAttack=Now+(PeakTraining.Mission==ChapterStep.Inner && mission.rivalry<=0 ? 5.8f : 3.8f);
+                nextAttack=Time.time+(PeakTraining.Mission==ChapterStep.Inner && mission.rivalry<=0 ? 5.8f : 3.8f);
                 victory=false;
             }
             EndArt();
@@ -117,6 +117,11 @@ namespace PhamNhanVanDao.SkillTrial
             resonance.Stop();
             artCaption.text = artName.text = "";
             ClearSword();
+            ClearCrimson();
+            scrollSkill=null;
+            ClearSeals();
+            scrollAttack=false;
+            scrollComboUntil=0;
             stage.Relics.Reset();
             discActive = false;
             look = Vector2.right;
@@ -139,7 +144,8 @@ namespace PhamNhanVanDao.SkillTrial
             totalDamage=0;
             chainText.text="";
             visuals.Clear();
-            statusText.text = "Space thi triển chiêu đã chọn. K đâm kiếm ở cự ly gần.";
+            statusText.text = HasScroll ? "Space thi triển chiêu đã chọn. Bấm K liên tiếp để phóng bút và kết ấn." :
+                "Space thi triển chiêu đã chọn. K đâm kiếm ở cự ly gần.";
         }
 
         private void Update()
@@ -152,13 +158,14 @@ namespace PhamNhanVanDao.SkillTrial
                 PeakTraining.Return();
                 return;
             }
-            if(PeakTraining.Battle && !victory && state.Health>0 && state.TargetHealth>0 && Now>=nextAttack)
+            if(PeakTraining.Battle && !victory && state.Health>0 && state.TargetHealth>0 && Time.time>=nextAttack)
             {
                 EnemyAttack();
-                nextAttack=Now+(PeakTraining.Mission==ChapterStep.Tiger ? 3.4f : 4.6f);
+                nextAttack=Time.time+(PeakTraining.Mission==ChapterStep.Tiger ? 3.4f : 4.6f);
             }
             MoveImpacts();
             UpdateSwordMotion();
+            if(Now>=castUntil) scrollAttack=false;
             Controls();
             for (int i = tasks.Count - 1; i >= 0; i--)
             {
@@ -174,13 +181,15 @@ namespace PhamNhanVanDao.SkillTrial
                 StrikePlayer();
             }
             TickMyriad();
+            if(scrollSkill!=null) TickScroll();
+            else TickCrimson();
             MoveDisc();
             UpdateZone();
             UpdateActors();
             UpdateLens();
             visuals.Update(Now);
-            Value(healthBar, healthText, state.Health, TrialState.MaxHealth);
-            Value(qiBar, qiText, state.Qi, TrialState.MaxQi);
+            Value(healthBar, healthText, state.Health, state.HealthLimit);
+            Value(qiBar, qiText, state.Qi, state.QiLimit);
             Value(targetBar, targetText, state.TargetHealth, opponentMax);
             if(PeakTraining.Battle)
             {
@@ -194,7 +203,7 @@ namespace PhamNhanVanDao.SkillTrial
                 if(victory) statusText.text="Đã thắng · Nhấn Esc về tông môn và J để xem nhiệm vụ tiếp theo.";
                 else if(state.Health<=0) statusText.text="Thất bại · Nhấn R để thử lại hoặc Esc để về tông môn.";
             }
-            float left = state.Remaining(Current, Now);
+            float left = state.Remaining(Current, Time.time);
             float cost = state.Cost(Current, freeCast);
             castText.text = !freeCast && left > 0 ? $"HỒI CHIÊU · {left:0.0} s" : $"SPACE · Thi triển  |  {cost:0.##} LL";
             string active = state.ShieldUntil > Now && state.Shield > 0 ? $"Giáp {state.Shield:0}    " : "";
@@ -227,7 +236,7 @@ namespace PhamNhanVanDao.SkillTrial
                     (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1 : 0) -
                     (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1 : 0));
                 moving = direction.sqrMagnitude > 0;
-                bool swordLocked = activeMyriad!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt);
+                bool swordLocked = activeMyriad!=null || scrollSkill!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt);
                 if (moving && state.Health > 0 && (!swordLocked || form==ArtForm.Mountain))
                 {
                     look = direction.normalized;
@@ -251,6 +260,7 @@ namespace PhamNhanVanDao.SkillTrial
                     state.Health > 0 && state.TargetHealth > 0 && Now >= state.DodgeUntil)
                 {
                     if(state.Mountain.Active) CastPalm(false);
+                    else if(HasScroll) StartScrollAttack();
                     else BasicThrust();
                 }
                 else if (keyboard.leftShiftKey.wasPressedThisFrame && state.Health > 0 && Now >= state.DodgeUntil && !swordLocked &&
@@ -262,7 +272,7 @@ namespace PhamNhanVanDao.SkillTrial
                     // A short practice dodge gives every school a way to test a timed counter.
                     stage.StopCast();
                     player = Clamp(player + (moving ? direction.normalized : new Vector2(-facing, 0)) * 82);
-                    state.DodgeUntil = Now + .43f;
+                    state.DodgeUntil = Now + SkillTempo.FromSeconds(.43f);
                     state.LastDash = Now;
                     visuals.Spawn("PixelFX/HaloDisc", player, player, 113, 47, Blue, Now, .42f, sheetGrid:1);
                 }
@@ -273,7 +283,7 @@ namespace PhamNhanVanDao.SkillTrial
                 arena.rect.Contains(local) && RectTransformUtility.RectangleContainsScreenPoint(stageFrame, mouse.position.ReadValue()))
             {
                 pointer = Clamp(local - arena.rect.center);
-                aimManual = Current.id==TrialRelics.Myriad || Vector2.Distance(pointer, Dummy) > 31f;
+                aimManual = Current.Crimson || Current.id==TrialRelics.Myriad || Vector2.Distance(pointer, Dummy) > 31f;
                 if(state.Mountain.Active && Now>=castUntil && Now>=recovery && state.Health>0 &&
                    activeMyriad==null && !IsBladeActive(swordMove,Now-swingAt)) CastPalm(false);
             }
@@ -286,14 +296,18 @@ namespace PhamNhanVanDao.SkillTrial
             bool blade = casting && swordMove != null;
             string clip = blade ? swordMove.Motion : casting ? pose : moving ? "Run" : "Idle";
             if(moving && form==ArtForm.Mountain) clip="Run";
-            float phase = casting ? (Now - swingAt) / (castUntil - swingAt) : Mathf.Repeat(Now * (moving ? 1.65f : .43f), 1);
+            float phase = casting ? (Now - swingAt) / (castUntil - swingAt) : Mathf.Repeat(Time.time * (moving ? 1.65f : .43f), 1);
+            int scrollRow=scrollAttack ? scrollMove+1 : HasScroll && !casting && !state.Mountain.Active ? 0 : -1;
             stage.Animate(player, look, clip, phase, Dummy, hurtAt - Now, attackAt - Now, state.TargetHealth <= 0,
-                Ally, Now < state.StealthUntil, state.Health<=0);
+                Ally, Now < state.StealthUntil, state.Health<=0,scrollRow);
+            DrawRushEchoes();
             bool showActors = true;
             // Avoid covering the upper rim while the seal is active.
-            statOverlay.alpha = 1 - stage.Relics.Seal.w;
+            float breach=scrollSkill==null ? 0 : HeavenScroll.Breach(Now-swingAt-scrollSkill.contacts[2]);
+            statOverlay.alpha = (1-stage.Relics.Seal.w)*(1-breach);
+            artCaption.enabled=artName.enabled=breach<.5f;
             allyLabel.enabled = dummyLabel.enabled = aimView.enabled = showActors;
-            dummyLabel.rectTransform.anchoredPosition = Dummy + Vector2.up * (stage.Relics.SideCast ? 171 : 145);
+            dummyLabel.rectTransform.anchoredPosition = ScrollFoot(0) + Vector2.up * (stage.Relics.SideCast ? 171 : 145);
             dummyLabel.text = stage.Relics.SideCast && state.TargetHealth>0 ?
                 (targetGuard>0 ? $"Hộ thể · {targetGuard:0.##}" : $"Mục tiêu · {state.TargetHealth:0.##}") :
                 targetGuard > 0 ? $"Hộ thể · {targetGuard:0}" :
@@ -327,23 +341,27 @@ namespace PhamNhanVanDao.SkillTrial
                 queuedHeaven=true;
                 return true;
             }
-            if (activeMyriad!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt) || Now < swingAt + .28f && castUntil > 0)
+            if (activeMyriad!=null || scrollSkill!=null || Now < recovery || IsBladeActive(swordMove, Now - swingAt) || Now < swingAt + .28f && castUntil > 0)
                 return false;
 
             TrialSkill skill = Current;
             string required = skill.id switch
             {
-                "CP21-2" => "CP21-1", "CP23-2" => "CP23-1", "CP25-2" => "CP25-1", "CP29-2" => "CP29-1",
+                "CP21-2" => "CP21-1", "CP23-2" => "CP23-1", HeavenScroll.Id => HeavenScroll.Opener, "CP29-2" => "CP29-1",
                 "CP22-2" => "CP22-1", "CP37-2" => "CP37-1", "CP40-2" => "CP40-1", _ => null
             };
-            if (required != null)
+            bool opened=skill.id==HeavenScroll.Id && zone?.Skill.id==HeavenScroll.Opener && zone.Until>Now;
+            bool preview=skill.id==HeavenScroll.Id && freeCast && !PeakTraining.Battle && !opened;
+            if (required != null && !preview)
             {
                 bool ready = skill.mode == "Recall"
                     ? mark.HasValue && markUntil > Now && markedBy?.id == required && Vector2.Distance(player, mark.Value) <= Metres(skill.range)
                     : zone?.Skill.id == required && zone.Until > Now && Vector2.Distance(player, zone.Point) <= Metres(skill.range);
                 if (!ready)
                 {
-                    statusText.text = $"Cần dùng {required} trước và đứng trong phạm vi.";
+                    statusText.text = skill.id==HeavenScroll.Id
+                        ? $"Dùng Khai Môn Hộ Trận trước và đứng cách tâm trận tối đa {skill.range} m."
+                        : $"Cần dùng {required} trước và đứng trong phạm vi.";
                     return false;
                 }
             }
@@ -357,17 +375,22 @@ namespace PhamNhanVanDao.SkillTrial
                 statusText.text = "Dùng khi Phi Hoàn đang bay, mỗi lượt ném chỉ đổi hướng một lần.";
                 return false;
             }
-            int priority=skill.id==TrialRelics.Myriad ? PriorityEnemy(skill) : -1;
+            int priority=skill.Crimson ? CrimsonTarget(skill) : skill.id==TrialRelics.Myriad ? PriorityEnemy(skill) : -1;
+            if(skill.Crimson && priority<0 && skill.id!=CrimsonArts.Ward)
+            {
+                statusText.text=$"Không có địch trong {skill.range} m. Đến gần hoặc bấm R.";
+                return false;
+            }
             if(skill.id==TrialRelics.Myriad && priority<0)
             {
                 statusText.text=$"Không có địch phía trước trong {skill.range} m. Di chuyển sang trái hoặc bấm R.";
                 return false;
             }
             if(skill.id==MountainArt.Id && state.Mountain.Active) return CastPalm(true);
-            if (!state.TrySpend(skill, Now, freeCast, out string reason))
+            if (!state.TrySpend(skill, Time.time, freeCast, out string reason))
             {
                 // trận thật: R chỉ đánh lại từ lúc vào sân, không nạp đầy linh lực
-                statusText.text = carried && state.Qi < skill.qi ? "Thiếu linh lực. Dùng K đâm kiếm, không tốn linh lực." : reason;
+                statusText.text = carried && state.Qi < skill.qi ? "Thiếu linh lực. Dùng K đánh thường, không tốn linh lực." : reason;
                 return false;
             }
             if(skill.id==MountainArt.Id)
@@ -387,7 +410,8 @@ namespace PhamNhanVanDao.SkillTrial
                 return true;
             }
             Vector2 start = player;
-            Vector2 aim = priority>=0 ? formation[priority] : aimManual ? pointer : Dummy;
+            Vector2 aim = opened ? zone.Point : priority>=0 ? formation[priority] :
+                skill.id is HeavenScroll.Id or HeavenScroll.Opener ? SealAim(skill) : aimManual ? pointer : Dummy;
             Vector2 direction = (aim - start).sqrMagnitude > 1 ? (aim - start).normalized : Vector2.right;
             Vector2 point = start + Vector2.ClampMagnitude(aim - start, Metres(skill.range));
             if (skill.id == TrialRelics.Myriad) direction = Vector2.right;
@@ -403,6 +427,19 @@ namespace PhamNhanVanDao.SkillTrial
             swordMove = null;
             chainText.text="";
             stage.EndGesture();
+            if(skill.id==HeavenScroll.Id)
+            {
+                if(opened) zone=null;
+                StartScroll(skill,Clamp(point),direction);
+                RecordPractice(skill);
+                return true;
+            }
+            if(skill.Crimson)
+            {
+                StartCrimson(skill,priority,direction);
+                RecordPractice(skill);
+                return true;
+            }
             BeginArt(skill, Clamp(point), direction);
             Vector2 visualPoint = skill.mode == "Recall" ? mark.GetValueOrDefault(start) :
                 skill.mode == "Projectile" ? Clamp(start+direction*Metres(skill.range)) : Clamp(point);
@@ -497,7 +534,7 @@ namespace PhamNhanVanDao.SkillTrial
         {
             bool ultimate = Now < recovery;
             float when = ultimate ? peakAt - (skill.mode is "Area" or "Detonate" or "MarkBurst" ? .12f : 0) : Now + Windup;
-            float duration = skill.duration;
+            float duration = SkillTempo.FromSeconds(skill.duration);
             float power = skill.power;
             float radius = Metres(skill.radius);
             float range = Metres(skill.range);
@@ -533,10 +570,10 @@ namespace PhamNhanVanDao.SkillTrial
                 case "FocusCone":
                 case "DebuffHit":
                     bool counter = skill.mode == "Counter" && (state.CounterUntil > Now ||
-                                   skill.id == "CP06-2" && Now - state.LastDash <= 2f);
+                                   skill.id == "CP06-2" && Now - state.LastDash <= SkillTempo.FromSeconds(2));
                     bool stealth = skill.mode == "Assassin" && state.StealthUntil > Now;
                     if ((counter || stealth) && skill.bonusPower > 0) power = skill.bonusPower;
-                    if (skill.id == "CP06-2" && Now - state.LastDash <= 2f) power = skill.bonusPower;
+                    if (skill.id == "CP06-2" && Now - state.LastDash <= SkillTempo.FromSeconds(2)) power = skill.bonusPower;
                     state.StealthUntil = 0;
                     if (counter) state.CounterUntil = 0;
                     int hits = skill.mode == "Combo" ? 3 : 1;
@@ -567,9 +604,9 @@ namespace PhamNhanVanDao.SkillTrial
                     Vector2 to = Clamp(start + (skill.mode == "Retreat" ? -dir : dir) *
                         Mathf.Min(range, Metres(skill.mode == "Retreat" ? 3 : 4)));
 
-                    if (skill.mode == "DashMark") PlaceMark(start, 4, tint);
+                    if (skill.mode == "DashMark") PlaceMark(start, SkillTempo.FromSeconds(4), tint);
                     effectAt = player = to;
-                    state.DodgeUntil = Now + .47f;
+                    state.DodgeUntil = Now + SkillTempo.FromSeconds(.47f);
                     state.LastDash = Now;
 
                     if (power > 0)
@@ -585,8 +622,8 @@ namespace PhamNhanVanDao.SkillTrial
                     {
                         effectAt = player = mark.Value;
                         mark = null;
-                        if (skill.kind == "teleport") PlaceMark(start, 3, tint);
-                        state.DodgeUntil = Now + .31f;
+                        if (skill.kind == "teleport") PlaceMark(start, SkillTempo.FromSeconds(3), tint);
+                        state.DodgeUntil = Now + SkillTempo.FromSeconds(.31f);
                     }
                     else statusText.text = "Cần đặt mốc bằng chiêu cùng bộ trong phạm vi.";
                     break;
@@ -611,7 +648,7 @@ namespace PhamNhanVanDao.SkillTrial
                         radius = zone.Radius += Metres(.75f);
                         if(Vector2.Distance(zone.Point,Dummy)<=radius)
                         {
-                            state.TargetSlowUntil=when+1.25f;
+                            state.TargetSlowUntil=when+SkillTempo.FromSeconds(1.25f);
                             Gesture(skill,1,when);
                         }
                     }
@@ -624,14 +661,8 @@ namespace PhamNhanVanDao.SkillTrial
                         float size = radius = skill.kind == "chain" ? radius : zone.Radius;
                         float damage = power;
                         if (skill.id == "CP29-2")
-                            damage *= Mathf.Clamp(Mathf.Floor((Now - zone.Placed) / 2f), 1, 3);
+                            damage *= Mathf.Clamp(Mathf.Floor((Now - zone.Placed) / SkillTempo.FromSeconds(2)), 1, 3);
                         zone = null;
-                        if (skill.kind == "invert")
-                        {
-                            CreateZone(skill, center, tint, when);
-                            zone.Mode = "DamageZone";
-                            return;
-                        }
                         Blast(skill, center, size, damage, tint, when, classic);
                     }
                     else statusText.text = "Cần đặt trận hoặc pháp khí trước khi kích nổ.";
@@ -761,7 +792,7 @@ namespace PhamNhanVanDao.SkillTrial
         {
             if (!discActive || Now < discAt) return;
             Vector2 old = discPoint;
-            discPoint = Vector2.MoveTowards(old, discGoal, Time.deltaTime * 760);
+            discPoint = Vector2.MoveTowards(old, discGoal, SkillTempo.FromSeconds(Time.deltaTime) * 760);
             if (!legHit && SegmentHit(old, discPoint, Dummy))
             {
                 legHit = true;
@@ -787,7 +818,7 @@ namespace PhamNhanVanDao.SkillTrial
                 statusText.text = "Không trúng mục tiêu. Tiến gần hoặc đổi hướng ngắm.";
                 return;
             }
-            if (skill.mode == "DebuffHit") state.TargetWeakenUntil = Now + skill.duration;
+            if (skill.mode == "DebuffHit") state.TargetWeakenUntil = Now + SkillTempo.FromSeconds(skill.duration);
             Hit(power, tint,source:skill.id);
         }
 
@@ -800,7 +831,7 @@ namespace PhamNhanVanDao.SkillTrial
                 float hitAt = at + t * Mathf.Clamp01(Vector2.Distance(from, Dummy) / Mathf.Max(1f, Vector2.Distance(from, to)));
                 Later(hitAt, () =>
                 {
-                    if (skill.fx == "ice") state.TargetSlowUntil = Now + skill.duration;
+                    if (skill.fx == "ice") state.TargetSlowUntil = Now + SkillTempo.FromSeconds(skill.duration);
                     Hit(power, tint,source:skill.id);
                 });
                 if (skill.mode == "Boomerang")
@@ -856,7 +887,8 @@ namespace PhamNhanVanDao.SkillTrial
             PixelArt(skill, at, Now < recovery ? peakAt : begin);
             zone = new Zone
             {
-                Skill = skill, Mode = skill.mode, Point = at, Radius = Metres(skill.radius), Until = begin + (skill.kind == "cauldron" ? 8 : skill.duration),
+                Skill = skill, Mode = skill.mode, Point = at, Radius = Metres(skill.radius),
+                Until = begin + SkillTempo.FromSeconds(skill.kind == "cauldron" ? 8 : skill.duration),
                 Placed = begin, TickAt = begin, Value = skill.mode == "HealZone"
                     ? (skill.id == "CP20-1" ? 3f : Mathf.Max(1, skill.health) / Mathf.Max(1, skill.duration))
                     : skill.mode == "ShieldZone" ? Mathf.Max(7, skill.health) : Mathf.Max(10, skill.power),
@@ -868,8 +900,6 @@ namespace PhamNhanVanDao.SkillTrial
                 float size=zone.Radius;
                 Later(begin,()=>{ if(Vector2.Distance(at,Dummy)<=size) Hit(skill.power,tint,true,rising:true,source:skill.id); });
             }
-            if (skill.id == "CP25-1") zone.Until = begin + 7;
-
         }
 
         private void UpdateZone()
@@ -883,7 +913,7 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if (Now < zone.TickAt)
                 return;
-            zone.TickAt += 1f;
+            zone.TickAt += SkillTempo.FromSeconds(1f);
             bool targetIn = Vector2.Distance(zone.Point, Dummy) <= zone.Radius;
             bool heroIn = Vector2.Distance(zone.Point, player) <= zone.Radius;
             bool allyIn = Vector2.Distance(zone.Point, Ally) <= zone.Radius;
@@ -892,7 +922,7 @@ namespace PhamNhanVanDao.SkillTrial
                 case "DamageZone":
                     if (targetIn && zone.Skill.kind == "domain")
                     {
-                        if (zone.TickAt <= zone.Placed + 1.01f)
+                        if (zone.TickAt <= zone.Placed + SkillTempo.FromSeconds(1.01f))
                         {
                             stage.Respond(1,zone.Skill.id,Dummy.x-player.x);
                             rune = zone.Skill;
@@ -905,10 +935,10 @@ namespace PhamNhanVanDao.SkillTrial
                 case "SlowZone":
                     if(targetIn && state.TargetHealth>0)
                     {
-                        state.TargetSlowUntil=Now+1.25f;
+                        state.TargetSlowUntil=Now+SkillTempo.FromSeconds(1.25f);
                         if(zone.Skill.kind=="water" && ++zone.WetTicks==3)
                         {
-                            bound=Now+1;
+                            bound=Now+SkillTempo.FromSeconds(1);
                             velocity[0]=default;
                         }
                         if(zone.Skill.kind!="seal") stage.Respond(1,zone.Skill.id,Dummy.x-player.x);
@@ -944,7 +974,7 @@ namespace PhamNhanVanDao.SkillTrial
                     if (heroIn)
                     {
                         stage.Respond(0,zone.Skill.id,look.x);
-                        state.GuardUntil = Now + 1.1f;
+                        state.GuardUntil = Now + SkillTempo.FromSeconds(1.1f);
                     }
                     break;
                 case "RestoreZone":
@@ -971,7 +1001,7 @@ namespace PhamNhanVanDao.SkillTrial
             int order = ++petOrder;
             petStart = old == petKind && petUntil > Now ? pet : player + new Vector2(0, -30);
             petCalled = skill.kind == "beast_burst" ? peakAt - .4f : Now;
-            petUntil = when + Mathf.Max(5, skill.duration);
+            petUntil = when + SkillTempo.FromSeconds(Mathf.Max(5, skill.duration));
             bool attack = skill.mode is "SummonAttack" or "SummonBurst" && petKind == "Tiger";
             if (skill.mode is "RecallPet" or "SummonSwap") point = player + new Vector2(83,-24);
             if (petKind == "Turtle") point = receive;
@@ -994,9 +1024,9 @@ namespace PhamNhanVanDao.SkillTrial
                 if (receive == Ally)
                 {
                     state.AllyShield = Mathf.Max(12, skill.health);
-                    state.AllyShieldUntil = when + skill.duration;
+                    state.AllyShieldUntil = when + SkillTempo.FromSeconds(skill.duration);
                 }
-                else state.AddShield(Mathf.Max(12, skill.health), when + skill.duration);
+                else state.AddShield(Mathf.Max(12, skill.health), when + SkillTempo.FromSeconds(skill.duration));
             }
             else if (attack && Vector2.Distance(point, Dummy) <= HitRadius)
                 Later(petCalled + .40f, () =>
@@ -1009,12 +1039,12 @@ namespace PhamNhanVanDao.SkillTrial
                             Hit(skill.power,tint,true,incoming:-petFacing,source:skill.id); });
                 });
             else if (petKind == "Crane" && skill.mode != "RecallPet")
-                state.TargetMarkUntil = when + 6;
+                state.TargetMarkUntil = when + SkillTempo.FromSeconds(6);
         }
 
         private void EnemyAttack()
         {
-            if (Now < stagger[0] || attackAt > 0 || state.TargetHealth <= 0 || state.Health <= 0)
+            if (stage.Seals[0].Held || Now < stagger[0] || attackAt > 0 || state.TargetHealth <= 0 || state.Health <= 0)
                 return;
             attackAt = Now + .68f + (state.TargetSlowUntil > Now ? .35f : 0f);
             statusText.text = "Mục tiêu chuẩn bị phản công. Shift để né hoặc dùng chiêu hộ thể.";
@@ -1033,7 +1063,7 @@ namespace PhamNhanVanDao.SkillTrial
             }
             bool dodge=Now<state.DodgeUntil || Now<state.StealthUntil;
             bool shield=Now<state.ShieldUntil && state.Shield>0;
-            float damage = state.Incoming(state.TargetWeakenUntil > Now ? 19f : 26f, Now);
+            float damage = state.Incoming(state.TargetWeakenUntil > Now ? 19f : 26f, Now, Time.time);
             if(dodge)
             {
                 statusText.text="Né thành công. Có thể phản kích.";
@@ -1047,7 +1077,7 @@ namespace PhamNhanVanDao.SkillTrial
             if (damage > 0)
             {
                 heroImpulse=dir*280*(Now<anchored?0:Now<resist?.55f:1);
-                state.PoisonUntil = Now + 6f;
+                state.PoisonUntil = Now + SkillTempo.FromSeconds(6);
                 statusText.text = $"Nhận {damage:0.#} sát thương từ mục tiêu.";
             }
             else statusText.text = "Lá chắn đã hấp thụ đòn.";
@@ -1067,7 +1097,7 @@ namespace PhamNhanVanDao.SkillTrial
             if(damage<=0) return;
             Impact(0,incoming??(Dummy-player),damage,heavy,rapid,rising:rising,source:source,beat:beat);
             if (rapid) return;
-            visuals.Number(damage > 0 ? $"-{damage:0.#}" : "Đã hạ", Dummy + new Vector2(78,102), tint, Now);
+            visuals.Number(damage > 0 ? $"-{damage:0.#}" : "Đã hạ", ScrollFoot(0) + new Vector2(78,102), tint, Now);
             statusText.text = state.TargetHealth <= 0 ? "Đã hạ mục tiêu. Bấm R để làm mới sân thử." :
                 $"Đánh trúng · {damage:0.#} sát thương.";
         }

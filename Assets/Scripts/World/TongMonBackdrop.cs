@@ -15,7 +15,7 @@ namespace PhamNhanVanDao.World
     /// Toạ độ: mặt bằng (x đông, y bắc, mét) cho va chạm; màn hình u = x, v = 0.5 y + 0.866 z, độ sâu d = 0.866 y − 0.5 z.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class TongMonBackdrop : MonoBehaviour
+    public sealed partial class TongMonBackdrop : MonoBehaviour
     {
         [Serializable]
         public sealed class Tile
@@ -148,6 +148,7 @@ namespace PhamNhanVanDao.World
         {
             ReadGrid();
             ReadCover();
+            PrepareCourtyard();
             fadeTable = new Texture2D(FadeTableSize, FadeTableSize, TextureFormat.R8, false, true)
             {
                 name = "Độ mờ vật che", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
@@ -313,6 +314,7 @@ namespace PhamNhanVanDao.World
         {
             var material = new Material(shader) { name = "Nền " + tile.name, hideFlags = HideFlags.DontSave };
             material.SetTexture("_MainTex", tile.color);
+            SetPaving(material);
             material.SetTexture("_BehindTex", tile.behind != null ? tile.behind : tile.color);
             material.SetTexture("_DepthTex", tile.depth);
             material.SetTexture("_IdTex", tile.ids != null ? tile.ids : Texture2D.blackTexture);
@@ -459,7 +461,7 @@ namespace PhamNhanVanDao.World
         }
 
         /// <summary>Độ cao mặt đất đi được (mét) tại một điểm mặt bằng.</summary>
-        public float HeightAt(Vector2 plan) => Sample(plan, (i) => height[i]);
+        public float HeightAt(Vector2 plan) => Sample(plan, (i) => height[i]) + PlatformLift(plan);
 
         /// <summary>Độ rọi nắng của mặt đất: 1 nắng thẳng, 0 bóng râm sâu.</summary>
         public float SunAt(Vector2 plan) => Sample(plan, (i) => light[i] / 255f);

@@ -3,7 +3,7 @@
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {crc32,deflateSync} from 'node:zlib';
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const source = pathToFileURL(resolve(process.argv[2],'src')).href;
 const {createFrame,clearFrame,createFx,composite,painterFor,hex,WHITE,sparkle}=await import(source+'/core/index.js');
@@ -100,13 +100,36 @@ const manuals = [
 ];
 const book=new Map([['VK01-1','lightning/zap-hit']]);
 manuals.forEach((row,i)=>row.split(' ').forEach((id,j)=>book.set('CP'+String(i+1).padStart(2,'0')+'-'+(j+1),id)));
-const skills=JSON.parse(readFileSync(dest+'/../catalog.json','utf8').replace(/^\uFEFF/,'')).skills.filter(s=>s.id!=='PT01-1');
+const catalog=JSON.parse(readFileSync(dest+'/../catalog.json','utf8').replace(/^\uFEFF/,'')).skills;
+const skills=catalog.filter(s=>s.id!=='PT01-1' && s.mode!=='Crimson');
 if(skills.length!==book.size || skills.some(s=>!book.has(s.id)) || new Set(book.values()).size!==book.size)throw Error('Missing or shared effect');
 const effects=[...book.values(),'impacts/hit-spark'];
 const clips=[];
+// Capture the actual light colour of each atlas at export time. Ignore ink,
+// transparent margins and white spark cores so the spill keeps its hue.
+function lightTint(raw,width){
+ const stride=width*4+1;
+ let r=0,g=0,b=0;
+ for(let row=0;row<raw.length;row+=stride){
+  for(let i=row+1;i<row+stride;i+=4){
+   const x=raw[i],y=raw[i+1],z=raw[i+2],a=raw[i+3];
+   if(a<48)continue;
+   const high=Math.max(x,y,z),low=Math.min(x,y,z);
+   if(high<85||low>180)continue;
+   const weight=a*high*high*(high-low);
+   r+=x*weight;g+=y*weight;b+=z*weight;
+  }
+ }
+ const peak=Math.max(r,g,b);
+ return peak?'#'+[r,g,b].map(c=>Math.round(255*c/peak).toString(16).padStart(2,'0')).join(''):undefined;
+}
+const stampTints=new Map();
 const dharmaOnly=process.argv.includes('--dharma');
 const introOnly=process.argv.includes('--intro');
-for(const id of process.argv.includes("--stage") || dharmaOnly || introOnly ? [] : effects){
+const crimsonOnly=process.argv.includes('--crimson');
+const scriptureOnly=process.argv.includes('--scripture');
+for(const id of process.argv.includes("--stage") || dharmaOnly || introOnly || crimsonOnly || scriptureOnly ? [] : effects){
+ if(id===book.get('CP25-2'))continue; // Authored by PixelScripture, including full builds.
  const custom=id==='sword-rain', mod=custom?null:await import(source+'/fx/'+id+'.js');
  const {size:[w,h],origin:[x,y],duration}=custom?{size:[224,240],origin:[112,212],duration:2.6}:mod.meta;
  const grid=Math.min(custom?8:duration>=3?7:duration<1?4:6,Math.floor(2048/Math.max(w,h)));
@@ -134,7 +157,7 @@ for(const id of process.argv.includes("--stage") || dharmaOnly || introOnly ? []
  }
  if(max<100)throw Error(id);
  save(dest+'/'+name+'.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',Buffer.concat([uint(W),uint(H),Buffer.from([8,6,0,0,0])])),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
- clips.push({skill:[...book].find(pair=>pair[1]===id)?.[0]??"basic-thrust",family:custom?"sword":id.split("/")[0],name,grid,w,h,x,y,duration});
+ clips.push({skill:[...book].find(pair=>pair[1]===id)?.[0]??"basic-thrust",family:custom?"sword":id.split("/")[0],name,grid,w,h,x,y,duration,glow:lightTint(raw,W)});
  console.log(name,grid,w,h,x,y,duration);
 }
 // In-world cues. Draw with PixelFX's indexed painter, just like the one-shot clips.
@@ -150,25 +173,54 @@ function stamp(name,w,h,draw,grid=1){
   for(let row=0;row<ch;row++) raw.set(px.subarray(row*cw*4,(row+1)*cw*4),start+row*(w*4+1));
  }
  save(dest+'/'+name+'.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',Buffer.concat([uint(w),uint(h),Buffer.from([8,6,0,0,0])])),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
+ stampTints.set(name,lightTint(raw,w));
 }
 if(clips.length || introOnly){
  const {openings}=await import('./PixelOpenings.mjs');
  openings(stamp,hex,WHITE);
  if(introOnly)process.exit(0);
 }
-if(clips.length || dharmaOnly){
+if(clips.length || dharmaOnly || crimsonOnly || scriptureOnly){
  const {dharma,resonance}=await import('./PixelDharma.mjs');
- const palm=dharma(stamp,hex,WHITE);
- const rows=clips.length?clips:JSON.parse(readFileSync(dest+'/clips.json','utf8')).clips.filter(c=>c.skill!==palm.skill);
- rows.push(palm);
+ const rows=clips.length?clips:JSON.parse(readFileSync(dest+'/clips.json','utf8')).clips;
+ const sounds={};
+ function register(clip){
+  const index=rows.findIndex(c=>c.skill===clip.skill);
+  if(index<0)rows.push(clip);else rows[index]=clip;
+ }
+ if(!crimsonOnly && !scriptureOnly){
+  register(dharma(stamp,hex,WHITE));
+  Object.assign(sounds,resonance());
+ }
+ if(!dharmaOnly && !scriptureOnly){
+  const {crimson}=await import('./PixelCrimson.mjs');
+  const {castCel}=await import('./PixelCasts.mjs');
+  const set=catalog.filter(s=>s.mode==='Crimson');
+  crimson(stamp,hex,WHITE,set,register,sounds);
+  const path=dest+'/../SectMotions.json';
+  const moves=JSON.parse(readFileSync(path,'utf8')).moves.filter(m=>!set.some(s=>s.id===m.id));
+  set.forEach((s,i)=>moves.push({id:s.id,stops:[0,4,8,11,15].flatMap(f=>castCel(102+i,f).v)}));
+  writeFileSync(path,'{"moves":[\n'+moves.map(m=>JSON.stringify(m)).join(',\n')+'\n]}\n');
+ }
+ if(clips.length || scriptureOnly){
+  const {scripture}=await import('./PixelScripture.mjs');
+  scripture(stamp,hex,WHITE,catalog.find(s=>s.id==='CP25-2'),register,sounds);
+ }
+ for(const row of rows)if(stampTints.has(row.name))row.glow=stampTints.get(row.name);
  writeFileSync(dest+'/clips.json',JSON.stringify({clips:rows},null,2)+'\n');
  const audio=dest+'/../Resonance/';
- for(const [key,wave] of Object.entries(resonance())){
+ for(const [key,wave] of Object.entries(sounds)){
   writeFileSync(audio+key+'.wav',wave);
+  if(existsSync(audio+key+'.wav.meta'))continue; // Keep existing Unity references and importer settings.
   const guid=createHash('md5').update('PNVD/'+key+'.wav').digest('hex');
   writeFileSync(audio+key+'.wav.meta',readFileSync(audio+'CP50-1.wav.meta','utf8').replace(/guid: .*/, 'guid: '+guid));
  }
- if(dharmaOnly){
+ if(scriptureOnly){
+  const {courtyard}=await import('./PixelCourt.mjs');
+  courtyard((k,...args)=>{if(k==='ScriptureHands')stamp(k,...args)},hex,WHITE,sparkle);
+  process.exit(0);
+ }
+ if(dharmaOnly || crimsonOnly){
   const {courtyard}=await import('./PixelCourt.mjs');
   courtyard((k,...args)=>{if(k==='Casting4')stamp(k,...args)},hex,WHITE,sparkle);
   process.exit(0);

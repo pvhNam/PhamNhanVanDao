@@ -20,22 +20,18 @@ namespace PhamNhanVanDao.World
         public bool Started => step!=ChapterStep.Home;
         public bool CanJoin => !Started || step>=ChapterStep.Vow;
         public bool Ended => step==ChapterStep.End;
+        // Những đêm luyện tập trong truyện có thể giúp lên tầng, nhưng phải tự vượt đại cảnh giới.
+        public string CultivationGoal(PlayerState player) => step switch
+        {
+            ChapterStep.Breath when player.realm < Realm.LuyenKhi => "Luyện Khí tầng 1",
+            ChapterStep.Study when player.Level < CultivationPath.Level(Realm.TrucCo, 3) => "Trúc Cơ hậu kỳ",
+            _ => null
+        };
         public bool Combat => step is ChapterStep.Outer or ChapterStep.Duel or ChapterStep.Inner or ChapterStep.Tiger;
         public string Opponent => step switch
         {
             ChapterStep.Outer=>"Giáo tập", ChapterStep.Duel=>"Triệu Vũ",
             ChapterStep.Inner=>"Giáo đầu", ChapterStep.Tiger=>"Linh Hổ dị biến", _=>""
-        };
-        public string Rank => step switch
-        {
-            <ChapterStep.Water => "Phàm nhân",
-            <ChapterStep.Breath => "Tạp dịch",
-            <ChapterStep.Jade => "Luyện Khí 1",
-            <ChapterStep.Outer => "Luyện Khí 5",
-            ChapterStep.Outer => "Luyện Khí 9",
-            <ChapterStep.Inner => "Ngoại Môn",
-            ChapterStep.Inner => "Trúc Cơ hậu kỳ",
-            _ => "Nội Môn"
         };
         /// <summary>Mã đối thủ của một trận trong truyện, dùng cho sự kiện <see cref="GameEvents.EnemyDefeated"/>.</summary>
         public static string OpponentId(ChapterStep fight) => fight switch
@@ -54,7 +50,7 @@ namespace PhamNhanVanDao.World
         // One persistent checkpoint per encounter, never per frame or per retry.
         public void Next(int choice=0)
         {
-            if(Ended) return;
+            if(Ended || CultivationGoal(SaveGame.Player) != null) return;
             switch(step)
             {
                 case ChapterStep.Water: case ChapterStep.Wood: merit+=100; break;
@@ -120,8 +116,8 @@ namespace PhamNhanVanDao.World
                     "Hai kẻ chung một bát cơm, sau này định chung cả một viên Trúc Cơ Đan sao?\n\nLâm An đứng dậy, giấu gói thuốc cần đưa lên cổng vào trong tay áo.",
                     "Bênh Lâm An và giúp chuyển thuốc","Đáp trả Triệu Vũ","Im lặng đi qua"),
                 ChapterStep.Breath=>new("Nhịp nước trong đêm","Phòng chung  /  Ban đêm",-6,-46,"Lời ghi trong sách",
-                    "Đợi nước trong bát lặng rồi mới dẫn khí.\n\nBạn chợt nhớ lời Lâm An ở giếng. Đến gần canh ba, lần đầu tiên một sợi hơi ấm đi hết vòng kinh mạch. Những đêm sau, bạn vẫn tập tới khi đèn cạn dầu.",
-                    "Dẫn khí vào đan điền"),
+                    "Đợi nước trong bát lặng rồi mới dẫn khí.\n\nDưới ánh đèn, bạn nhận ra ba vết cháy ở đáy bát. Bên lề sách có một dòng chữ nhỏ. “Sét đánh ba lần. Đỡ được hai đạo, kinh mạch sẽ khai thông.”\n\nĐạt Luyện Khí tầng 1 rồi tiếp tục khổ luyện đến tầng 5.",
+                    "Khổ luyện đến tầng 5"),
                 ChapterStep.Jade=>new("Nét khắc thứ sáu","Lối trúc Hậu Sơn",-38,40,"Lâm An",
                     "Đừng nhổ cả rễ. Khoan… có miếng ngọc kẹt bên dưới. Năm nét nguyên vẹn, còn nét này bị cắt ngang.\n\nÁnh sáng từ ngón tay bạn nối liền nét đứt. Rừng trúc bỗng im bặt. Chuyến hái thuốc được ghi thêm 300 cống hiến.",
                     "Thu linh thảo và nhặt ngọc"),
@@ -140,7 +136,7 @@ namespace PhamNhanVanDao.World
                     "Ngươi đã thắng. Còn đứng đó làm gì?\n\nHắn chật vật đứng lên, tay áo rách một đường dài. Cả sân đợi xem bạn sẽ làm gì.",
                     "Chắp tay chào đối thủ","Rời sân không ngoảnh lại"),
                 ChapterStep.Study=>new("Qua mùa mưa","Khu Học Tập",12,-24,"Giáo tập",
-                    rival+"\n\nMột mùa mưa đi qua. Bạn thay phiên trực lò đan, ghi chép trận đồ và luyện khí đến sáng. Nộp sổ tu tập để nhận 250 cống hiến cuối cùng và hoàn tất Trúc Cơ hậu kỳ.",
+                    rival+"\n\nMưa dầm suốt tháng. Tiếng sấm đã vọng vào tận lớp học. Hãy vượt lôi kiếp Trúc Cơ, luyện đến hậu kỳ rồi nộp sổ tu tập để nhận 250 cống hiến cuối cùng.",
                     "Nộp sổ tu tập"),
                 ChapterStep.Inner=>new("Cánh cửa thứ hai","Sân Luyện Võ Nội Môn",0,1,"Giáo đầu",
                     "Trúc Cơ hậu kỳ. Một nghìn hai trăm cống hiến. Đủ cả. Bây giờ cho ta xem ngươi còn bình tĩnh được bao lâu khi người trước mặt không chịu nhường một bước.",

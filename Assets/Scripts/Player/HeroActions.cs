@@ -24,6 +24,7 @@ namespace PhamNhanVanDao.Player
 
         public float Altitude { get; private set; }
         public bool Flying { get; private set; }
+        public Cultivation Meditation { get; internal set; }
         public bool Riding => riding;
         public bool Jumping => jumpCount != 0;
         public bool DoubleJumping => jumpCount == 2;
@@ -65,7 +66,7 @@ namespace PhamNhanVanDao.Player
             var keys = Keyboard.current;
             if (keys != null && (keys.tabKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame ||
                 keys.pKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame || keys.mKey.wasPressedThisFrame ||
-                keys.bKey.wasPressedThisFrame)) return;
+                keys.bKey.wasPressedThisFrame || keys.cKey.wasPressedThisFrame)) return;
 
             float dt = Time.deltaTime;
             landTime = Mathf.Max(0, landTime - dt);

@@ -63,6 +63,13 @@ namespace PhamNhanVanDao.World
                     cord[i]=part.rectTransform;
                 }
             }
+            if(look.Form.Style==HandStyle.Scroll)
+            {
+                bolt=Layer<RawImage>("Điểm Bút");
+                bolt.texture=look.Flight.texture;
+                bolt.material=WeaponLook.PixelMaterial;
+                bolt.rectTransform.sizeDelta=new Vector2(87,20);
+            }
             if(look.Form.Style==HandStyle.Shot)
             {
                 bolt=Layer<RawImage>("Linh tiễn");
@@ -80,24 +87,72 @@ namespace PhamNhanVanDao.World
         void Update()
         {
             if(look==null) return;
-            float t=began.HasValue ? (Time.unscaledTime-began.Value)/(1.13f*look.Form.Speed) : 0;
+            float duration=look.Form.Style==HandStyle.Scroll ? ComboTime : 1.13f;
+            float t=began.HasValue ? (Time.unscaledTime-began.Value)/(duration*look.Form.Speed) : 0;
             if(t>=1) { began=null; t=0; }
             Sample(t);
         }
 
+        static float ComboTime=>SectCombat.BasicDuration(0)+SectCombat.BasicDuration(1)+SectCombat.BasicDuration(2);
         static Vector2 Axis(float a) => new(Cos(a*Deg2Rad),Sin(a*Deg2Rad));
         internal void Sample(float t)
         {
             bool active=t>0 && t<1;
             var style=look.Form.Style;
+            int move=0;
+            if(style==HandStyle.Scroll && active)
+            {
+                float clock=t*ComboTime;
+                while(move<2 && clock>=SectCombat.BasicDuration(move))
+                {
+                    clock-=SectCombat.BasicDuration(move);
+                    move++;
+                }
+                t=clock/SectCombat.BasicDuration(move);
+            }
             // Keep the same frontal portrait throughout the equipment preview.
             var pose=WeaponLook.BasicPose(style,t,0);
             var body=hero.rectTransform;
-            float lean=active ? .24f*WeaponLook.Lean(style,t,0) : 0;
+            float lean=active ? .24f*WeaponLook.Lean(style,t,move) : 0;
             var turn=Quaternion.Euler(0,0,lean);
             body.localRotation=turn;
             ripple.enabled=false;
             if(bolt) bolt.enabled=false;
+            if(style==HandStyle.Scroll)
+            {
+                float time=Time.unscaledTime, elapsed=t-SectCombat.FirePhase(0);
+                float pulse=active?ScrollWeapon.Pulse(elapsed):0;
+                var gesture=ScrollWeapon.Gesture(1,move,active ? elapsed : -1,time);
+                var scroll=props[0];
+                scroll.uvRect=ScrollWeapon.UV(ScrollWeapon.Cell(time));
+                float height=look.PreviewHeight*(1+.19f*pulse);
+                var pos=new Vector2(380-20*pulse,-187+ScrollWeapon.Hover(time,pulse)*118)
+                    +(gesture.offset-ScrollWeapon.Offset(1,pulse,time))*65;
+                scroll.rectTransform.anchoredPosition=pos;
+                scroll.rectTransform.sizeDelta=new Vector2(height*2,height);
+                scroll.rectTransform.localRotation=Quaternion.Euler(0,0,gesture.angle);
+                var glow=aura[0];
+                glow.rectTransform.anchoredPosition=pos;
+                glow.rectTransform.sizeDelta=new Vector2(230,150);
+                glow.color=new Color(look.Tint.r,look.Tint.g,look.Tint.b,.27f+.3f*pulse);
+                if(elapsed>0 && elapsed<.48f)
+                {
+                    float u=elapsed/.48f;
+                    var shot=ScrollWeapon.Shot(move,u);
+                    var rect=shot.rect;
+                    float size=ScrollWeapon.Stroke(move,u).width*64;
+                    var track=ScrollWeapon.Flight(move,u,new Vector2(367,-169)/64,new Vector2(454,-72)/64);
+                    bolt.enabled=true;
+                    bolt.texture=shot.texture;
+                    bolt.uvRect=new Rect(rect.x/shot.texture.width,rect.y/shot.texture.height,
+                        rect.width/shot.texture.width,rect.height/shot.texture.height);
+                    bolt.rectTransform.sizeDelta=new Vector2(size,size*rect.height/rect.width);
+                    bolt.rectTransform.anchoredPosition=track.point*64;
+                    bolt.rectTransform.localRotation=Quaternion.Euler(0,0,track.angle);
+                    bolt.color=new Color(1,1,1,Clamp01(2*Sin(PI*u)));
+                }
+                return;
+            }
             for(int i=0;i<(look.Form.Paired?2:1);i++)
             {
                 var socket=Rect.NormalizedToPoint(body.rect,i==0 ? MainPalm : OtherPalm);

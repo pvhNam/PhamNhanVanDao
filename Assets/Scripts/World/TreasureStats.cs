@@ -29,7 +29,7 @@ namespace PhamNhanVanDao.World
             new(16,7), new(8,focus:9,run:5), new(14,6), new(11,focus:5),
             new(16,flight:4), new(19,run:4), new(10,focus:8,flight:8), new(6,focus:9,reach:9),
             new(17,6), new(11,run:8,flight:4), new(17,reach:10), new(13,focus:4,run:6),
-            new(12,reach:12)
+            new(12,reach:12), new(10,focus:9,reach:8)
         };
         private static readonly TreasureStats[] Artifacts =
         {

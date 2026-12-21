@@ -75,7 +75,7 @@ def _road(x0, x1, y0, y1):
 
 
 SURFACES = [
-    ("Đường làng Tạp Dịch", Z0, _road(-3.6, 3.6, -72.0, stair_span(STAIRS[0])[0] + 0.05), "road"),
+    ("Đường làng Tạp Dịch", Z0, _road(-3.6, 3.6, -72.0, stair_span(STAIRS[0])[0] + 0.05), "paving"),
     ("Đường Ngoại Môn", Z1, _road(-4.2, 4.2, -36.0, stair_span(STAIRS[1])[0] + 0.05), "paving"),
     ("Đường Nội Môn", Z2, _road(-4.6, 4.6, -8.0, stair_span(STAIRS[2])[0] + 0.05), "paving"),
     ("Sân Triệu Tập", Z3, [(-21, 16.4), (21, 16.4), (25.5, 21), (25.5, 42), (-25.5, 42), (-25.5, 21)], "plaza"),
@@ -105,8 +105,8 @@ TAIJI = [
 # Tường lớn: tên, z chân, cao, dày, kiểu ("battlement" lỗ châu mai | "tiled" mái ngói), đường đi.
 # Chỗ suối chảy qua để trống (cửa nước), đầu tường ăn vào trụ cổng (x = ±3.4).
 WALLS = [
-    ("Tường ngoài phía tây", Z0, 2.7, 1.0, "battlement", [(-64.2, -26.1), (-69, -30.9), (-69, -62), (-3.4, -62)]),
-    ("Tường ngoài phía đông", Z0, 2.7, 1.0, "battlement", [(3.4, -62), (58.2, -62)]),
+    ("Tường ngoài phía tây", Z0, 2.7, 1.0, "battlement", [(-64.2, -26.1), (-69, -30.9), (-69, -62), (-7.65, -62)]),
+    ("Tường ngoài phía đông", Z0, 2.7, 1.0, "battlement", [(7.65, -62), (58.2, -62)]),
     ("Tường ngoài góc đông", Z0, 2.7, 1.0, "battlement", [(61.4, -62), (69, -62), (69, -30.9), (64.2, -26.1)]),
     ("Tường Ngoại Môn phía tây", Z1, 2.5, 0.9, "battlement", [(-62.6, 23.4), (-62.6, -25.4), (-53.4, -34.6), (-3.4, -34.6)]),
     ("Tường Ngoại Môn phía đông", Z1, 2.5, 0.9, "battlement", [(3.4, -34.6), (36.8, -34.6)]),
@@ -139,7 +139,7 @@ BALUSTRADES = [
 
 # Cổng: tên, x, y, xoay (độ), tỉ lệ
 GATES = [
-    ("Cổng Tạp Dịch", 0.0, -62.0, 0, 1.45),
+    ("Cổng Tạp Dịch", 0.0, -62.0, 0, 1.0),
     ("Cổng Ngoại Môn", 0.0, -34.6, 0, 1.4),
     ("Cổng Nội Môn", 0.0, -6.6, 0, 1.4),
     # cổng nhỏ vào hai khu ở Ngoại Môn, mở ra phía trong (sân luyện võ, khu học tập); tường rào ăn vào hai trụ

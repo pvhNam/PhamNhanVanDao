@@ -1,4 +1,5 @@
 using PhamNhanVanDao.World;
+using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -33,7 +34,8 @@ namespace PhamNhanVanDao.UI
                 if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
                 if (!show) return;
                 var bounds=root.rect;
-                Vector2 feet = Rect.NormalizedToPoint(bounds, camera.WorldToViewportPoint(post.Ground));
+                Vector3 shown=SectCombatView.PresentedFeet(post);
+                Vector2 feet = Rect.NormalizedToPoint(bounds, camera.WorldToViewportPoint(shown));
                 float scale = bounds.height / (2 * camera.orthographicSize);
                 Vector2 at = feet + Vector2.up * (1.5f * scale);
                 // Nếu hàng sau quá gần, đặt thanh máu dưới chân bia và ghi sát thương ngay trên thanh.
@@ -42,7 +44,7 @@ namespace PhamNhanVanDao.UI
                 foreach (var other in posts)
                 {
                     if (!other.Placed || other == post) continue;
-                    Vector2 offset = (other.Ground - post.Ground) * scale;
+                    Vector2 offset = (SectCombatView.PresentedFeet(other) - shown) * scale;
                     if (offset.y > 0 && Mathf.Abs(offset.x) < clearance)
                         space = Mathf.Min(space, offset.y - 1.5f * scale - 4);
                 }
@@ -51,7 +53,8 @@ namespace PhamNhanVanDao.UI
                 at.x=Mathf.Clamp(at.x,bounds.xMin+margin,bounds.xMax-margin);
                 at.y=Mathf.Clamp(at.y,bounds.yMin+100,bounds.yMax-panel.rect.height-6);
                 panel.anchoredPosition = at;
-                string effect = post.SlowUntil>Time.time?"Trói chân":post.WeakenUntil>Time.time?"Suy yếu":
+                string effect = post.Seal.Held?"Khóa không":post.Flying?"Bia bay":
+                    post.SlowUntil>Time.time?"Trói chân":post.WeakenUntil>Time.time?"Suy yếu":
                     post.MarkUntil>Time.time?"Đã ghi dấu":"Người rơm";
                 float t = post.Age / .44f;
                 bool compact = space < 110 && t < 1 && post.Damage > 0;
@@ -63,7 +66,9 @@ namespace PhamNhanVanDao.UI
                     hp = post.Hp;
                     caption.text = hp == 0 ? "Đang phục hồi" : compact ? $"−{post.Damage}    {hp}/{post.Capacity}" : $"{status}  {hp}/{post.Capacity}";
                     fill.sizeDelta = new Vector2(166f * hp / post.Capacity, 4);
-                    popup.text = post.Damage==0 ? post.Caption : $"{post.Caption}  −{post.Damage}";
+                    bool rain=post.Source==CrimsonArts.Prison;
+                    popup.text = post.Damage==0 ? post.Caption : rain ? $"−{post.Damage}" : $"{post.Caption}  −{post.Damage}";
+                    popup.fontSize=rain && post.Move==BloodStorm.LastBeat ? 29 : 21;
                 }
                 popup.enabled = t < 1 && !compact;
                 if (!popup.enabled) return;
@@ -91,10 +96,12 @@ namespace PhamNhanVanDao.UI
             for (int i = 0; i < posts.Length; i++)
             {
                 var post = posts[i];
-                bool affected = post.Hp < post.Capacity || post.MarkUntil > Time.time ||
+                bool affected = post.Seal.Held || post.Flying || post.Hp < post.Capacity || post.MarkUntil > Time.time ||
                                 post.SlowUntil > Time.time || post.WeakenUntil > Time.time;
                 bool show = free && post.Placed && (post == combat.NearbyPost || (affected &&
                     (post.Feet - feet).sqrMagnitude < (post.Age < 1 ? 121 : 36)));
+                if(combat.ScrollCinematic)
+                    show &= post.Source==combat.Skill.id && post.Age<.59f && combat.Age>=combat.Skill.contacts[0];
                 if (show) postLabels[i] ??= new PostLabel(root, font);
                 postLabels[i]?.Draw(post, show, root, view.View, posts);
             }

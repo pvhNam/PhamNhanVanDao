@@ -21,6 +21,7 @@ namespace PhamNhanVanDao.SkillTrial
             if (!FindAnyObjectByType<AudioListener>()) display.AddComponent<AudioListener>();
             resonance = display.AddComponent<AudioSource>();
             resonance.playOnAwake = false;
+            resonance.pitch = SkillTempo.Rate;
             resonance.volume = .64f;
         }
 
@@ -30,8 +31,7 @@ namespace PhamNhanVanDao.SkillTrial
             form = ArtForm.None;
             recovery = 0;
             liveView.material = null;
-            arena.anchoredPosition = Vector2.zero;
-            arena.localScale = Vector3.one;
+            ResetScrollLens();
         }
 
         private (ArtForm Style, float Lead, Color Light) ArtProfile(string id) =>

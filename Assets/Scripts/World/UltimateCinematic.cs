@@ -10,29 +10,33 @@ namespace PhamNhanVanDao.SkillTrial
     {
         public const string Lotus = "GoldLotus", Gale = "JadeGale";
         public const int Feet = 204, Grid = 5;
-        public readonly bool Sword, Heaven, Summon;
-        public readonly float Age;
-        public UltimateSequence(bool sword, MountainForm mountain, bool palm, float castAge)
+        public readonly bool Sword, Heaven, Summon, Scripture, Blood;
+        public readonly float Age, Last;
+        public UltimateSequence(bool sword, MountainForm mountain, bool palm, float castAge, TrialSkill scroll=null)
         {
             Sword = sword;
             Heaven = palm && mountain.Ultimate;
-            Summon = !sword && mountain.Opening;
+            Scripture = scroll?.id==HeavenScroll.Id;
+            Blood = scroll?.id==CrimsonArts.Prison;
+            Summon = !sword && !Scripture && !Blood && mountain.Opening;
             Age = Summon ? mountain.Age : castAge;
+            Last = Blood ? scroll.contacts[^1] : Scripture ? scroll.contacts[2] : sword ? TrialRelics.Finish : MountainArt.Impact;
         }
 
         // Close the cut-in before the first sword is released. The ground animation
         // continues through release, and is deliberately absent from ordinary palms.
-        public float Portrait => Sword ? Age / (TrialRelics.Launch(0) - .12f) : Summon ? Age / 1.24f : 1;
+        public float Portrait => Blood ? Age/CrimsonArts.IntroEnd : Scripture ? Age/1.12f : Sword ? Age / (TrialRelics.Launch(0) - .12f) : Summon ? Age / 1.24f : 1;
         public float Rise => Sword ? Age / 1.8f : Summon ? Age / 1.66f : 1;
-        public float Contact => Age - (Sword ? TrialRelics.Finish : MountainArt.Impact);
-        public bool Finishing => (Sword || Heaven) && Contact >= (Sword ? -.76f : -1.6f) && Contact < .54f;
-        public bool Visible => Rise < 1 || Finishing;
+        public float Contact => Age - Last;
+        private float Lead => Blood ? -.64f : Sword ? -.76f : -1.6f;
+        public bool Finishing => (Blood || Scripture || Sword || Heaven) && Contact >= Lead && Contact < .54f;
+        public bool Visible => Rise < 1 || Portrait < 1 || Finishing;
         public int Frame => Clamp(FloorToInt(Portrait * 25), 0, 24);
-        public float Charge => SmoothStep(0,1,InverseLerp(Sword ? -.76f : -1.6f, -.06f, Contact));
+        public float Charge => SmoothStep(0,1,InverseLerp(Lead, -.06f, Contact));
         public float Shock => Exp(-9 * Max(0,Contact));
     }
 
-    internal sealed class UltimateCinematic
+    internal sealed partial class UltimateCinematic
     {
         private readonly bool compact;
         public UltimateCinematic(bool compact=false) => this.compact=compact;
@@ -43,6 +47,9 @@ namespace PhamNhanVanDao.SkillTrial
         private Text school, title, finisher;
         private CanvasGroup panel;
         private Texture2D jade, gold;
+        private RawImage eclipse;
+        private Material eclipseMaterial;
+        private static readonly int PhaseId = Shader.PropertyToID("_Phase");
         private static readonly Color Mint = new(.48f,1,.87f), Amber = new(1,.81f,.36f);
         private static readonly Vector2Int Grid = new(5,5);
 
@@ -146,7 +153,37 @@ namespace PhamNhanVanDao.SkillTrial
             title.rectTransform.localScale = Vector3.one*(1+.072f*Exp(-Abs(cue.Portrait-.48f)*20));
         }
 
-        public void Draw(Transform owner, UltimateSequence cue)
+        private void DrawSeal(float phase)
+        {
+            if(!eclipse)
+            {
+                var shader=Resources.Load<Shader>("SkillTrial/BloodEclipse");
+                if(!shader || !shader.isSupported) return;
+                eclipse=Layer<RawImage>(canvas,"Huyết Ảnh • Khai nhãn");
+                eclipse.texture=Art("BloodGaze");
+                eclipseMaterial=new Material(shader);
+                eclipseMaterial.SetTexture("_BladeTex",Art("BloodDragon"));
+                eclipseMaterial.SetTexture("_SealTex",Art("BloodMudra"));
+                eclipse.material=eclipseMaterial;
+            }
+            eclipseMaterial.SetFloat(PhaseId,Clamp01(phase));
+            eclipse.enabled=true;
+        }
+
+        // Keep the shock and flash inside the court when the skill picker is visible.
+        private void FrameImpact(RectTransform court)
+        {
+            Vector2 low=Vector2.zero,high=Vector2.one;
+            if(court)
+            {
+                low=Rect.PointToNormalized(canvas.rect,canvas.InverseTransformPoint(court.TransformPoint(court.rect.min)));
+                high=Rect.PointToNormalized(canvas.rect,canvas.InverseTransformPoint(court.TransformPoint(court.rect.max)));
+            }
+            shade.rectTransform.anchorMin=pressure.rectTransform.anchorMin=flash.rectTransform.anchorMin=low;
+            shade.rectTransform.anchorMax=pressure.rectTransform.anchorMax=flash.rectTransform.anchorMax=high;
+        }
+
+        public void Draw(Transform owner, UltimateSequence cue,RectTransform court=null)
         {
             if(!cue.Visible)
             {
@@ -155,10 +192,23 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if(!canvas) Create(owner);
             if(!canvas.gameObject.activeSelf) canvas.gameObject.SetActive(true);
+            if(compact) FrameImpact(cue.Finishing && (cue.Blood || cue.Scripture) ? court : null);
 
-            Color accent = cue.Sword ? Mint : Amber;
-            scroll.gameObject.SetActive(cue.Portrait<1);
-            if(cue.Portrait<1) Portrait(cue,accent);
+            Color accent = cue.Scripture ? new Color(.51f,.97f,1) : cue.Sword ? Mint : Amber;
+            bool standard=!cue.Blood && !cue.Scripture && cue.Portrait<1;
+            scroll.gameObject.SetActive(standard);
+            if(standard) Portrait(cue,accent);
+            if(cue.Scripture && cue.Portrait<1) Invocation(cue.Portrait);
+            else CloseInvocation();
+
+            if(cue.Blood && cue.Portrait<1)
+            {
+                shade.color=pressure.color=flash.color=Color.clear;
+                finisher.enabled=false;
+                DrawSeal(cue.Portrait);
+                return;
+            }
+            if(eclipse) eclipse.enabled=false;
 
             float burst, intensity, darkness, light;
             if(cue.Finishing)
@@ -166,16 +216,19 @@ namespace PhamNhanVanDao.SkillTrial
                 // Speed lines contract on windup and reverse direction at actual contact.
                 bool hit = cue.Contact>=0;
                 burst = hit ? cue.Contact/.54f : 1-cue.Charge;
-                intensity = hit ? .68f*(1-burst) : .29f*cue.Charge;
-                darkness = hit ? .87f*cue.Shock : .84f*cue.Charge;
-                light = hit ? .22f*cue.Shock : 0;
+                float pull = cue.Scripture ? SmoothStep(0,1,InverseLerp(-.34f,-.035f,cue.Contact)) : cue.Charge;
+                if(cue.Blood) accent = hit ? new Color(1,.78f,.36f) : new Color(1,.075f,.18f);
+                intensity = hit ? (cue.Scripture?.98f:cue.Blood?.42f:.68f)*(1-burst) : (cue.Blood?.31f:.29f)*pull;
+                darkness = hit ? .87f*cue.Shock : .84f*pull;
+                light = hit ? (cue.Blood?.16f:cue.Scripture?.54f:.22f)*cue.Shock : 0;
             }
             else
             {
                 float pulse = Max(0,cue.Portrait-.47f);
                 burst = Clamp01(pulse*1.78f);
                 intensity = cue.Portrait<.47f ? 0 : .33f*(1-burst);
-                darkness = .81f*SmoothStep(0,1,cue.Rise/.12f)*(1-SmoothStep(0,1,(cue.Rise-.62f)/.38f));
+                float rise=cue.Scripture ? cue.Portrait : cue.Rise;
+                darkness = .81f*SmoothStep(0,1,rise/.12f)*(1-SmoothStep(0,1,(rise-.62f)/.38f));
                 light = .05f*Max(0,1-Abs(cue.Portrait-.51f)*13);
             }
             shade.color = new Color(1,1,1,darkness);
@@ -193,6 +246,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         public void Dispose()
         {
+            if(eclipseMaterial) Object.Destroy(eclipseMaterial);
             if(canvas) Object.Destroy(canvas.gameObject);
         }
     }

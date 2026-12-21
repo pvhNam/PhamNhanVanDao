@@ -10,14 +10,18 @@ namespace PhamNhanVanDao.World
     {
         private readonly Transform owner;
         private readonly SectCombat c;
+        internal readonly SkillRadiance Light;
         private readonly List<SpriteRenderer> pool=new();
         private readonly List<Sprite> allocated=new();
         private readonly Dictionary<string,(Texture2D atlas,Sprite[] cells)> clips=new();
         private int used, serial;
+        private bool crimsonSound;
         private readonly Sprite seal, disc;
         private readonly Sprite[] swords=new Sprite[3];
         private readonly AudioSource sound;
         private readonly UltimateCinematic cinematic = new();
+        private readonly BloodStorm storm = new();
+        private SpriteRenderer stormLayer;
         private readonly SectClip lotus = Awakening(UltimateSequence.Lotus);
         private readonly SectClip gale = Awakening(UltimateSequence.Gale);
         private readonly SectClip rupture = new()
@@ -47,6 +51,7 @@ namespace PhamNhanVanDao.World
         {
             owner=root;
             c=combat;
+            Light=new SkillRadiance(root);
             seal=Art("MyriadSeal");
             disc=Art("HaloDisc");
             var atlas=Texture("MyriadJian");
@@ -55,6 +60,7 @@ namespace PhamNhanVanDao.World
             sound=new GameObject("Âm chiêu thức").AddComponent<AudioSource>();
             sound.transform.SetParent(root,false);
             sound.playOnAwake=false;
+            sound.pitch=SkillTempo.Rate;
             sound.spatialBlend=0;
             sound.volume=.28f;
         }
@@ -72,7 +78,7 @@ namespace PhamNhanVanDao.World
             return Make(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),tex.width);
         }
 
-        private SpriteRenderer Show(Sprite sprite,Vector3 at,float w,float h,Color tint,int order=11,float angle=0)
+        private SpriteRenderer Show(Sprite sprite,Vector3 at,float w,float h,Color tint,int order=11,float angle=0,bool emit=true)
         {
             if(used==pool.Count)
             {
@@ -81,6 +87,7 @@ namespace PhamNhanVanDao.World
                 pool.Add(r);
             }
             var part=pool[used++];
+            Light.Shade(part,emit);
             part.enabled=true;
             part.sprite=sprite;
             part.sortingOrder=order;
@@ -88,6 +95,14 @@ namespace PhamNhanVanDao.World
             part.transform.SetPositionAndRotation(at+Vector3.back*.88f,Quaternion.Euler(0,0,angle));
             part.transform.localScale=new Vector3(w,h,1);
             return part;
+        }
+
+        // A wide circle parallel to the camera cuts into the floor along its
+        // southern edge. Lay both axes on the actual 30 degree ground plane.
+        private void GroundSeal(Sprite art,Vector3 at,float diameter,Color color,int order)
+        {
+            var part=Show(art,at,diameter,diameter,color,order);
+            part.transform.rotation=Quaternion.Euler(90f-TongMonView.Elevation,0,0);
         }
 
         private Sprite Cell(SectClip clip, float age)
@@ -114,7 +129,25 @@ namespace PhamNhanVanDao.World
         {
             int last=used;
             used=0;
-            var cue=new UltimateSequence(c.Myriad,c.Mountain,c.PalmStrike,c.Age);
+            var rupture=storm.At(c.Skill,c.Age);
+            if(rupture)
+            {
+                if(!stormLayer)
+                {
+                    stormLayer=new GameObject("Huyết Ngục • Địa chấn").AddComponent<SpriteRenderer>();
+                    stormLayer.transform.SetParent(owner,false);
+                    var tex=Texture2D.whiteTexture;
+                    stormLayer.sprite=Make(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.34f),tex.width);
+                    stormLayer.sharedMaterial=rupture;
+                    stormLayer.sortingOrder=-2;
+                    stormLayer.transform.localScale=Vector3.one*BloodStorm.Span;
+                }
+                Vector3 point=TongMonView.GroundPoint(c.Goal);
+                point.z=TongMonView.Active.Backdrop.ForegroundDepth-.88f;
+                stormLayer.transform.position=point;
+            }
+            if(stormLayer) stormLayer.enabled=rupture;
+            var cue=new UltimateSequence(c.Myriad,c.Mountain,c.PalmStrike,c.Age,c.Skill);
             cinematic.Draw(owner,cue);
             if(cue.Rise<1)
             {
@@ -129,35 +162,96 @@ namespace PhamNhanVanDao.World
             }
             if(c.Manifesting) Guardian(hero);
             if(c.GuardTime>Time.time)
-                Show(disc,hero+Vector3.up*.44f,1.67f,1.67f,new Color(.56f,.93f,1,.7f),6,Time.time*47);
+                Show(disc,hero+Vector3.up*.44f,1.67f,1.67f,Light.Tone(c.GuardSource,new Color(.56f,.93f,1,.7f)),6,Time.time*47);
             if(c.MarkId!=null)
-                Show(seal,TongMonView.GroundPoint(c.MarkPoint),1.27f,.64f,new Color(.7f,1,1,.83f),3);
+                GroundSeal(seal,TongMonView.GroundPoint(c.MarkPoint),1.27f,
+                    Light.Tone(SectArts.ById[c.MarkId],new Color(.7f,1,1,.83f)),3);
             if(c.Field!=null)
             {
-                Color col=SectArts.Tint(c.Field.group);
+                Color col=Light.Tone(c.Field,SectArts.Tint(c.Field.group));
                 col.a=.76f;
-                Show(AmbienceSprites.Ring,TongMonView.GroundPoint(c.FieldPoint),2*c.Radius,c.Radius,col,3);
-                Show(disc,TongMonView.GroundPoint(c.FieldPoint),1.2f,.6f,col,4);
+                var center=TongMonView.GroundPoint(c.FieldPoint);
+                GroundSeal(AmbienceSprites.Ring,center,2*c.Radius,col,3);
+                GroundSeal(disc,center,1.2f,col,4);
             }
+            if(crimsonSound && (!c.Casting || serial!=c.CastSerial))
+            {
+                sound.Stop();
+                crimsonSound=false;
+            }
+            if(!c.Casting && !c.Manifesting && c.Armed && c.Form.Style!=HandStyle.Scroll &&
+                System.Array.TrueForAll(c.Slots,s=>s?.Crimson==true))
+                CrimsonArts.Blades(hero,DrawCrimson);
             if(c.Casting)
             {
                 if(serial!=c.CastSerial)
                 {
                     serial=c.CastSerial;
+                    crimsonSound=c.Skill.Crimson || c.Skill.id==HeavenScroll.Id;
                     charging=c.PalmStrike;
                     if(!charging || c.Mountain.Ultimate)
                     {
-                        var audio=Resources.Load<AudioClip>("SkillTrial/Resonance/"+c.Skill.id);
+                        var audio=Resources.Load<AudioClip>(c.Skill.ResonancePath);
                         if(audio) sound.PlayOneShot(audio);
                     }
                     gate=TongMonView.GroundPoint(c.Start)+new Vector3(c.Aim.x<0?.76f:-.76f,
                         1.49f+TongMonView.ChestHeight,-.2f);
                 }
                 if(c.Myriad) Volley();
+                else if(c.Skill.id==HeavenScroll.Id)
+                {
+                    var camera=TongMonView.Active.View;
+                    float width=camera.orthographicSize*2.18f*Max(camera.aspect,16f/9);
+                    HeavenScroll.Draw(c.Skill,c.Age,hero,TongMonView.GroundPoint(c.Goal),c.Aim.x<0?-1:1,
+                        c.Form.Style==HandStyle.Scroll,camera.transform.position,width,DrawCrimson,
+                        camera.orthographicSize*2.18f*Min(camera.aspect,16f/9));
+                    foreach(var post in c.Posts)
+                    {
+                        if(!post.Placed) continue;
+                        post.Seal.Draw(DrawCrimson,post.Ground,c.Age);
+                        if(post.Source==HeavenScroll.Id)
+                            HeavenScroll.Contact(DrawCrimson,SectCombatView.PresentedFeet(post),SkillTempo.FromSeconds(post.Age),post.Move);
+                    }
+                }
+                else if(c.Skill.Crimson)
+                {
+                    CrimsonArts.Draw(c.Skill,c.Age,hero,TongMonView.GroundPoint(c.Goal),c.Aim.x<0?-1:1,DrawCrimson,rupture);
+                    if(c.Skill.id==CrimsonArts.Ward)
+                        c.Rush.Draw(c.Age,TongMonView.GroundPoint(c.Rush.From),hero,
+                            TongMonView.GroundPoint(c.Rush.Target),DrawCrimson);
+                    foreach(var post in c.Posts)
+                        if(post.Placed && post.Source==c.Skill.id)
+                            CrimsonArts.Contact(c.Skill,post.Move,post.Age,SectCombatView.PresentedFeet(post),DrawCrimson);
+                }
                 else if(c.PalmStrike) Palm();
                 else Technique(hero);
             }
             for(int i=used;i<last;i++) pool[i].enabled=false;
+        }
+
+        private readonly Dictionary<string,SectClip> crimsonSheets=new();
+        // Keep the lake in front of the village and its bystanders, but behind
+        // the participants. Do not hide or deactivate any world objects.
+        internal const int ScrollOrder=24;
+        private void DrawCrimson(string key,int grid,float phase,Vector2 point,float size,float angle,float opacity,bool front)
+        {
+            if(!crimsonSheets.TryGetValue(key,out var sheet))
+                crimsonSheets[key]=sheet=new SectClip {name=key,grid=grid,w=2,h=2,x=1,y=1};
+            var at=new Vector3(point.x,point.y,TongMonView.Active.Backdrop.ForegroundDepth);
+            int order=front?12:key switch
+            {
+                "UltimateShade" => -6,
+                "ScriptureSky" => -5,
+                "CrimsonDusk" or "ScriptureWall" => -4,
+                "ScriptureSeal" or "ScriptureSumi" => -3,
+                _ => -2
+            };
+            if(key=="CrimsonSteel") order++;
+            if(c.Skill?.id==CrimsonArts.Prison && key==c.Skill.fx) order=-3;
+            if(c.Skill?.id==HeavenScroll.Id) order+=ScrollOrder;
+            float width=(key is "ScriptureKun" or "ScriptureBreach") && c.Aim.x<0 ? -size : size;
+            bool emit=c.Casting && key is not ("UltimateShade" or "ScriptureSky" or "ScriptureWall" or "CrimsonDusk");
+            Show(Cell(sheet,phase),at,width,size,new Color(1,1,1,opacity),order,angle,emit);
         }
 
         private void Guardian(Vector3 hero)
@@ -203,7 +297,7 @@ namespace PhamNhanVanDao.World
         {
             var skill=c.Skill;
             var clip=SectArts.Clips[skill.id];
-            Color tint=SectArts.Tint(skill.group);
+            Color tint=Light.Tone(skill,SectArts.Tint(skill.group));
             float age=c.Age, side=c.Aim.x<0?-1:1;
             float focus=InverseLerp(0,c.Release,age);
             Vector3 target=TongMonView.GroundPoint(c.Goal);
@@ -232,6 +326,7 @@ namespace PhamNhanVanDao.World
             {
                 float f=age<=c.Arrival?InverseLerp(c.Release,c.Arrival,age):1-InverseLerp(c.Arrival,c.Arrival+.28f,age);
                 Vector3 flight=Vector3.Lerp(chest,point,f), line=point-chest;
+                Light.Flight(flight,c.Goal,f,tint,true);
                 if(skill.mode=="Boomerang")
                     Show(disc,flight,.86f,.86f,tint,12,age*740);
                 else if(skill.group=="sword") Blade(flight,line,1.34f,skill.id=="CP14-2"?2:0);
@@ -276,6 +371,7 @@ namespace PhamNhanVanDao.World
                     Show(swords[0], gate+dir*((1.14f+length)*power),length*power,length*.72f*power,Color.white,5,Angle(dir));
                 }
             }
+            Vector3 stream=Vector3.zero;
             for(int i=c.Landed;i<c.Launched;i++)
             {
                 bool final=i==TrialRelics.Last, red=i>=TrialRelics.SilverCount;
@@ -284,8 +380,14 @@ namespace PhamNhanVanDao.World
                 Vector3 start=final?end+Vector3.up*5.45f:gate+(Vector3)c.Exits[i];
                 var direction=end-start;
                 Vector3 tip=Vector3.Lerp(start,end,final?f*f:f);
+                stream+=tip;
                 float size=final?3.62f:red?1.21f:.76f+(i%4)*.06f;
                 Blade(tip,direction,size*SmoothStep(0,1,f/.18f),final?2:red?1:0);
+            }
+            if(Light.Night)
+            {
+                var last=c.Launched==TrialRelics.Count ? c.Targets[TrialRelics.Last].Ground : Vector3.zero;
+                Light.Volley(gate,power,stream,c.Launched-c.Landed,c.Landed>=TrialRelics.SilverCount,last,age-TrialRelics.Finish);
             }
             if(c.Landed>0 && age-TrialRelics.Arrival(c.Landed-1)<.16f)
             {
@@ -307,6 +409,9 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
+            Light.Dispose();
+            if(stormLayer) Object.Destroy(stormLayer.gameObject);
+            storm.Dispose();
             cinematic.Dispose();
             foreach(var sprite in allocated) Object.Destroy(sprite);
         }

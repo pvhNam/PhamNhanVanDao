@@ -68,7 +68,12 @@
             "CP24-1" => new(Pose.Block, Pose.Root, 650, -4, 0, 0), // Cấn Thổ Bình Phong
             "CP24-2" => new(Pose.Lift, Pose.Root, 630, 8, 22, 8), // Phong Môn Khép Trận
             "CP25-1" => new(Pose.Root, Pose.Block, 820, 3, 0, 0), // Khai Môn Hộ Trận
-            "CP25-2" => new(Pose.Fold, Pose.Brace, 475, -8, 0, -14), // Bế Môn Hoán Thế
+            World.ScrollWeapon.Source when beat==0 => new(Pose.Recoil, Pose.Step, 265, 13, 0, 12),
+            World.ScrollWeapon.Source when beat==1 => new(Pose.Twist, Pose.Block, 310, -15, 14, -9),
+            World.ScrollWeapon.Source => new(Pose.Fold, Pose.Kneel, 455, 23, 23, 34),
+            HeavenScroll.Id when beat==0 => new(Pose.Root, Pose.Brace, 535, -14, 0, -22),
+            HeavenScroll.Id when beat==1 => new(Pose.Lift, Pose.Kneel, 675, 19, 48, 12),
+            "CP25-2" => new(Pose.Fold, Pose.Brace, 820, 32, 81, 79), // Bế Môn Hoán Thế
             "CP26-1" => new(Pose.Brace, Pose.Invoke, 750, 3, 0, 0), // Ô Kim Hàn Mạch
             "CP26-2" => new(Pose.Recoil, Pose.Root, 425, 11, 6, 45), // Chấn Khí Đầu Tiên
             "CP27-1" => new(Pose.Invoke, Pose.Block, 600, 4, 0, 0), // Đồng Tâm Điện Ấn
@@ -121,6 +126,18 @@
             "CP50-2" => new(Pose.Centre, Pose.Brace, 885, -3, 0, 0), // Hộ Thành Vô Gián
             "VK01-1" => new(Pose.Lift, Pose.Recoil, 755, 17, 53, 54), // Vạn Kiếm Quy Tông
             "PT01-1" => new(Pose.Kneel, Pose.Recoil, 830, 26, 19, 64, 1), // Pháp Tướng Trấn Sơn
+            "HA01-1" => new(Pose.Twist, Pose.Spasm, 219, 12, 0, 11),
+            "HA01-2" when beat<4 => new(Pose.Recoil, Pose.Brace, 170, beat%2==0 ? 9 : -9, 2, 4),
+            "HA01-2" => new(Pose.Lift, Pose.Spasm, 297, -14, 24, 13),
+            "HA01-3" when beat==3 => new(Pose.Lift, Pose.Kneel, 535, -24, 53, 49),
+            "HA01-3" => new(Pose.Root, Pose.Fold, 354, 13, 5, -26, 2),
+            "HA01-4" when beat<8 => new(Pose.Twist, Pose.Step, 201, beat%2==0?16:-16, 7, 8),
+            "HA01-4" => new(Pose.Retreat, Pose.Fold, 465, 22, 29, 44),
+            CrimsonArts.Prison when beat==BloodStorm.LastBeat => new(Pose.Lift, Pose.Kneel, 895, 49, 121, 144),
+            CrimsonArts.Prison when beat==BloodStorm.RainBeats => new(Pose.Lift, Pose.Brace, 572, -32, 61, -26),
+            CrimsonArts.Prison when beat==BloodStorm.RainBeats+1 => new(Pose.Fold, Pose.Kneel, 684, 36, 83, -38),
+            CrimsonArts.Prison when beat%4==0 => new(Pose.Fold, Pose.Brace, 287, 23, 27, 15),
+            CrimsonArts.Prison => new(Pose.Twist, Pose.Root, 244, beat%2==0?16:-17, 13, 8),
             _ => default
         };
     }

@@ -141,7 +141,9 @@ namespace PhamNhanVanDao.SkillTrial
             arena.sizeDelta = stageFrame.sizeDelta;
             visuals = new TrialVisuals(arena, font);
             var backdrop = At("Võ đài trực tiếp", arena, 0, 0, 1008, 568).gameObject.AddComponent<RawImage>();
-            backdrop.texture = visuals.Texture("PixelFX/Court");
+            bool inner = PeakTraining.Mission == ChapterStep.Inner ||
+                         (!PeakTraining.Battle && PeakTraining.School == "sword");
+            backdrop.texture = visuals.Texture(inner ? "PixelFX/InnerCourt" : "PixelFX/Court");
             CreateLens(backdrop, cameraObject);
             backdrop.color = Color.white;
             backdrop.raycastTarget = false;
@@ -268,15 +270,32 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void UpdateFormation(bool showActors)
         {
-            TrialSkill skill=activeMyriad ?? Current;
-            bool show=showActors && skill.id==TrialRelics.Myriad && !PeakTraining.Battle;
+            TrialSkill skill=activeMyriad ?? crimsonSkill ?? scrollSkill ?? Current;
+            bool scroll=skill.id is HeavenScroll.Id or HeavenScroll.Opener;
+            bool show=showActors && (skill.id==TrialRelics.Myriad || skill.Crimson || scroll) && !PeakTraining.Battle;
             for(int i=0;i<flankLabels.Length;i++)
             {
                 flankLabels[i].enabled=show;
                 stage.Flank(i,show,formation[i+1],player,flankFlash[i]-Now,flankHealth[i]<=0);
             }
             if(!show) return;
-            int priority=activeMyriad!=null && nextLaunch>TrialRelics.Last ? bladeTargets[TrialRelics.Last] : PriorityEnemy(skill);
+            if(scroll)
+            {
+                var point=scrollSkill!=null ? scrollCenter : zone?.Skill.id==HeavenScroll.Opener ? zone.Point :
+                    Clamp(player+Vector2.ClampMagnitude(SealAim(skill)-player,Metres(skill.range)));
+                aimView.rectTransform.anchoredPosition=point;
+                for(int i=0;i<formation.Length;i++)
+                {
+                    Text label=i==0 ? dummyLabel : flankLabels[i-1];
+                    label.rectTransform.anchoredPosition=ScrollFoot(i)+Vector2.down*32;
+                    label.color=Vector2.Distance(point,formation[i])<=Metres(skill.radius)?Gold:TextMain;
+                    label.text=EnemyHealth(i)<=0 ? "Đã hạ" : stage.Seals[i].Held ?
+                        $"Khóa không · {EnemyHealth(i):0.#}" : $"Địch {i+1} · {EnemyHealth(i):0.#}";
+                }
+                return;
+            }
+            int priority=skill.Crimson ? (crimsonSkill!=null ? crimsonSlot : CrimsonTarget(skill)) :
+                activeMyriad!=null && nextLaunch>TrialRelics.Last ? bladeTargets[TrialRelics.Last] : PriorityEnemy(skill);
             aimView.enabled=priority>=0;
             if(priority>=0) aimView.rectTransform.anchoredPosition=formation[priority];
             for(int i=0;i<formation.Length;i++)
@@ -287,6 +306,7 @@ namespace PhamNhanVanDao.SkillTrial
                 label.color=i==priority ? Gold : inRange ? TextMain : new Color(.68f,.72f,.75f);
                 label.text=EnemyHealth(i)<=0 ? "Đã hạ" : !inRange ? "Ngoài tầm" :
                     i==0 && targetGuard>0 ? $"Hộ thể · {targetGuard:0.#}" : $"Địch {i+1} · {EnemyHealth(i):0.#}";
+                if(skill.Crimson && EnemyHealth(i)>0 && brokenUntil[i]>Now) label.text+=" · Phá giáp";
             }
         }
 

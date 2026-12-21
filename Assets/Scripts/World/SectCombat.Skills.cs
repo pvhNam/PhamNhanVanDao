@@ -16,10 +16,12 @@ namespace PhamNhanVanDao.World
         public TrialSkill Skill { get; private set; }
         public bool Casting => Skill != null;
         public bool Myriad => Skill?.id == TrialRelics.Myriad;
+        internal bool ScrollCinematic => (Skill?.id==HeavenScroll.Id && Age<Length-.23f)
+            || (Skill?.id==CrimsonArts.Prison && Age<CrimsonArts.IntroEnd);
         public readonly MountainForm Mountain = new();
         public bool Manifesting => Mountain.Active;
         public bool PalmStrike => Skill?.id == MountainArt.Id;
-        public bool EmptyHands => PalmStrike || (Manifesting && !Casting);
+        public bool EmptyHands => PalmStrike || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -43,12 +45,14 @@ namespace PhamNhanVanDao.World
         public Vector2 FieldPoint { get; private set; }
         public float Barrier { get; private set; }
         public float GuardTime { get; private set; }
+        public TrialSkill GuardSource { get; private set; }
         public float EmpowerTime { get; private set; }
         public float HiddenTime { get; private set; }
         public float HasteTime { get; private set; }
         public float CleanTime { get; private set; }
         private float fieldTick, lastDash=-10;
         private int repeated;
+        internal readonly CrimsonArts.WardRush Rush = new();
         internal readonly Vector2[] Exits = new Vector2[TrialRelics.Count];
         internal readonly Post[] Targets = new Post[TrialRelics.Count];
         internal int Launched { get; private set; }
@@ -65,7 +69,9 @@ namespace PhamNhanVanDao.World
             or "Stealth" or "Enhance" or "Empower" or "SummonShield" or "SummonSwap" or "RecallPet"
             or "ShieldZone" or "RestoreZone" or "Intercept" or "Dash" or "DashMark" or "Retreat" ||
             Skill?.id is "CP10-2" or "CP47-2" or "CP49-2" or "CP42-2" or "CP16-1" or "CP40-1" or "CP07-1";
-        public float Lift => Myriad ? 1.72f * SmoothStep(0,1,Age/1.07f) *
+        public float Lift => Skill?.id==HeavenScroll.Id ? HeavenScroll.Body(Age).Lift :
+            Skill?.id==CrimsonArts.Prison ? BloodStorm.Lift(Age,Skill.contacts[^1]) :
+            Myriad ? 1.72f * SmoothStep(0,1,Age/1.07f) *
             (1-SmoothStep(0,1,(Age-TrialRelics.Finish)/.68f)) :
             IsDash ? .37f*Sin(PI*CastPhase) : Skill?.id=="CP15-2" ? .8f*Sin(PI*CastPhase) : 0;
         public float Frame
@@ -74,6 +80,8 @@ namespace PhamNhanVanDao.World
             {
                 if (!Casting) return 0;
                 if (Myriad) return Age<1 ? Age*8 : Age<TrialRelics.Finish ? 8 : Lerp(8,15,(Age-TrialRelics.Finish)/.68f);
+                if (Skill.id==HeavenScroll.Id) return HeavenScroll.Body(Age).Frame;
+                if (Skill.Crimson) return CrimsonArts.Frame(Age,Skill.contacts,Length,Skill.id==CrimsonArts.Ward);
                 if (Skill.mode=="Combo" && Age>=Release && Age<Release+.44f)
                     return 8+3*Sin((Age-Release)*PI/.22f);
                 if(Age<Release) return 8*Age/Release;
@@ -116,6 +124,9 @@ namespace PhamNhanVanDao.World
 
         private void StopCast()
         {
+            if(Skill?.id==HeavenScroll.Id)
+                foreach(var post in Posts) post.Seal=default;
+            if(Skill?.id==CrimsonArts.Ward) RestoreYardBases();
             Skill=requested=null;
             Age=0;
             Quake=0;
@@ -126,6 +137,7 @@ namespace PhamNhanVanDao.World
             Cancel();
             Mountain.Reset();
             Field=null;
+            GuardSource=null;
             MarkId=null;
             MarkTime=FieldTime=EmpowerTime=HiddenTime=GuardTime=HasteTime=CleanTime=Barrier=0;
         }
@@ -134,13 +146,13 @@ namespace PhamNhanVanDao.World
         {
             if(EmpowerTime>Time.time) power*=1.12f;
             if(post.MarkUntil>Time.time) power*=1.18f;
-            return Max(1,RoundToInt(power*(1+bag.PowerBonus*.01f)));
+            return Max(1,RoundToInt(power*(1+bag.PowerBonus*.01f)*SaveGame.Player.PowerFactor));
         }
 
         private bool TickSkills(Vector2 feet, Vector2 input, float dt, Keyboard keys)
         {
             Quake=MoveTowards(Quake,0,dt*4);
-            if(GuardTime<=Time.time) Barrier=0;
+            if(GuardTime<=Time.time) { Barrier=0; GuardSource=null; }
             if(MarkTime<=Time.time) MarkId=null;
             if(FieldTime<=Time.time) Field=null;
             if(Field!=null && Time.time>=fieldTick) PulseField(feet);
@@ -154,8 +166,10 @@ namespace PhamNhanVanDao.World
             {
                 if (keys?.escapeKey.wasPressedThisFrame==true){ StopCast(); return true; }
                 float before=Age;
-                Age=Min(Age+dt,Length);
+                Age=Min(Age+SkillTempo.FromSeconds(dt),Length);
                 if(Myriad) AdvanceMyriad(feet);
+                else if(Skill.id==HeavenScroll.Id) AdvanceScroll();
+                else if(Skill.Crimson) AdvanceCrimson(feet);
                 else
                 {
                     if(IsDash) Dash(feet,before);
@@ -174,7 +188,11 @@ namespace PhamNhanVanDao.World
                     if(Skill.mode=="Boomerang" && before<Arrival+.28f && Age>=Arrival+.28f)
                         Resolve(feet);
                 }
-                if(Casting && Age>=Length) Skill=null;
+                if(Casting && Age>=Length)
+                {
+                    if(Skill.id==CrimsonArts.Ward) RestoreYardBases();
+                    Skill=null;
+                }
                 return true;
             }
             if(requested==null || remaining>0) return false;
@@ -188,7 +206,7 @@ namespace PhamNhanVanDao.World
             post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=range*range &&
             Clear(from,post.Feet-from,.045f,forAttack:true);
 
-        private Post FindTarget(Vector2 feet, float range, Vector2 input, int ordinal=-1)
+        private Post FindTarget(Vector2 feet, float range, Vector2 input, int ordinal=-1,bool preferAir=false)
         {
             Post best=null;
             float score=float.PositiveInfinity;
@@ -200,6 +218,7 @@ namespace PhamNhanVanDao.World
                 if(input.sqrMagnitude>.01f && Vector2.Dot(input.normalized,d.normalized)<.4f) continue;
                 if(ordinal>=0){count++; continue;}
                 float value=d.sqrMagnitude;
+                if(preferAir && post.AirHeight+post.LaunchHeight>.1f) value-=range*range+1;
                 if(value<score){ score=value; best=post; }
             }
             if(ordinal<0 || count==0) return best;
@@ -213,9 +232,28 @@ namespace PhamNhanVanDao.World
         {
             bool palm=chosen.id==MountainArt.Id && Manifesting;
             if(!palm && Cooldown(chosen)>0){ Say("Đang hồi  ·  "+CeilToInt(Cooldown(chosen))+" giây"); return; }
-            var target=FindTarget(feet,chosen.range,input);
-            if((chosen.id==TrialRelics.Myriad || chosen.id==MountainArt.Id) && target==null)
-                target=FindTarget(feet,chosen.range,Vector2.zero);
+            bool scripture=chosen.id==HeavenScroll.Id;
+            bool opened=scripture && Field?.id==HeavenScroll.Opener && FieldTime>Time.time;
+            if(scripture && !opened && !FreePractice)
+            {
+                Say("Hãy dùng Khai Môn Hộ Trận trước.");
+                return;
+            }
+            if(opened && ((FieldPoint-feet).sqrMagnitude>chosen.range*chosen.range ||
+                !Clear(feet,FieldPoint-feet,.045f,forAttack:true)))
+            {
+                Say($"Hãy đến gần tâm trận trong {chosen.range} m và tránh vật cản.");
+                return;
+            }
+            bool preferAir=(scripture && !opened) || chosen.id==HeavenScroll.Opener;
+            var target=FindTarget(feet,chosen.range,input,preferAir:preferAir);
+            if((chosen.id==TrialRelics.Myriad || chosen.id==MountainArt.Id || chosen.Crimson || scripture) && target==null)
+                target=FindTarget(feet,chosen.range,Vector2.zero,preferAir:preferAir);
+            if(chosen.Crimson && chosen.id!=CrimsonArts.Ward && target==null)
+            {
+                Say($"Cần mục tiêu trong {chosen.range} m  ·  Shift + T đặt bia bền");
+                return;
+            }
             if(chosen.id==TrialRelics.Myriad && target==null)
             {
                 Say("Cần mục tiêu trong 10 m  ·  Shift + T đặt bia bền");
@@ -239,16 +277,18 @@ namespace PhamNhanVanDao.World
             }
             Skill=chosen;
             CastSerial++;
-            Aim=target!=null ? (target.Feet-feet).normalized :
+            Aim=opened ? (FieldPoint-feet).normalized : target!=null ? (target.Feet-feet).normalized :
                 input.sqrMagnitude>.01f ? input.normalized : look.Heading;
             if(Aim.sqrMagnitude<.5f) Aim=Vector2.right;
             look.Face(Aim);
             queued=false;
             nextUntil=0;
             Start=feet;
-            Goal=SelfCast ? feet : target!=null ? target.Feet : FreePoint(feet,Aim,palm?3.6f:chosen.range);
+            Goal=SelfCast ? feet : opened ? FieldPoint : target!=null ? target.Feet :
+                FreePoint(feet,Aim,scripture?3.3f:palm?3.6f:chosen.range);
             if(chosen.mode=="Recall" && MarkId!=null) Goal=MarkPoint;
-            if((chosen.mode=="Detonate" || chosen.mode=="Enlarge") && Field!=null) Goal=FieldPoint;
+            if(opened) { Field=null; FieldTime=0; }
+            else if(!scripture && (chosen.mode=="Detonate" || chosen.mode=="Enlarge") && Field!=null) Goal=FieldPoint;
             if(IsDash)
             {
                 Goal=FreePoint(feet,Skill.mode=="Retreat"?-Aim:Aim,chosen.range);
@@ -256,6 +296,22 @@ namespace PhamNhanVanDao.World
             }
             Age=0;
             Beat=Landed=Launched=repeated=0;
+            if(scripture || chosen.Crimson)
+            {
+                if(scripture) TrackBindings();
+                if(chosen.Crimson) Targets[0]=target;
+                if(chosen.id==CrimsonArts.Ward)
+                {
+                    Goal=Start;
+                    Rush.Reset(System.Array.IndexOf(Posts,target),Start);
+                    BypassYardBases(chosen.radius);
+                }
+                Release=Arrival=chosen.contacts[0];
+                Length=chosen.span;
+                armedUntil=Time.time+SkillTempo.ToSeconds(Length)+4;
+                Say(chosen.name,Min(Length,2.5f));
+                return;
+            }
             Release=chosen.id switch
             {
                 MountainArt.Id=>Mountain.Lead,
@@ -267,15 +323,110 @@ namespace PhamNhanVanDao.World
             Arrival=Release+(Projectile ? Clamp((Goal-Start).magnitude/14f,.14f,.65f) : 0);
             Length=palm ? Mountain.Length : Myriad ? TrialRelics.LandedAt : Arrival + PairGap + (chosen.mode=="Combo" ? .77f :
                 chosen.mode=="Boomerang" ? .59f : IsDash ? .24f : Clamp(SectArts.Clips[chosen.id].duration*.42f,.37f,.88f));
-            armedUntil=Time.time+Length+4;
+            armedUntil=Time.time+SkillTempo.ToSeconds(Length)+4;
             Say(palm ? Mountain.AttackName : chosen.name,Min(Length+1,2.5f));
+        }
+
+        private Vector2? RushTarget(int i) => InSight(Posts[i],Start,Skill.radius) ? Posts[i].Feet : null;
+
+        // Only the small training-post feet can be crossed. Keep walls and
+        // all other scenery solid, including between physics steps.
+        private readonly List<Collider2D> bypassedBases=new();
+        private void BypassYardBases(float radius)
+        {
+            var player=view.GetComponent<BoxCollider2D>();
+            foreach(var edge in yardBases)
+            {
+                if(!edge || ((Vector2)edge.bounds.center-Start).sqrMagnitude>(radius+.7f)*(radius+.7f) ||
+                   Physics2D.GetIgnoreCollision(player,edge)) continue;
+                Physics2D.IgnoreCollision(player,edge,true);
+                bypassedBases.Add(edge);
+            }
+        }
+
+        private void RestoreYardBases()
+        {
+            if(bypassedBases.Count==0) return;
+            var player=view.GetComponent<BoxCollider2D>();
+            // Escape may be pressed in the exact frame the two bodies overlap.
+            foreach(var edge in bypassedBases)
+                if(edge && player.bounds.Intersects(edge.bounds))
+                {
+                    MoveHero(view.transform.position,Start);
+                    break;
+                }
+            foreach(var edge in bypassedBases)
+                if(edge) Physics2D.IgnoreCollision(player,edge,false);
+            bypassedBases.Clear();
+        }
+
+        private bool RushClear(Vector2 from,Vector2 to) =>
+            Clear(from,to-from,.27f,forAttack:true);
+
+        private Vector2 AdvanceRush(Vector2 feet)
+        {
+            if(Rush.Ready(Skill,Beat,Age))
+            {
+                if(Beat>0) MoveHero(feet,Rush.To);
+                feet=view.transform.position;
+                Rush.Plan(Skill,Beat,Start,feet,Posts.Length,RushTarget,RushClear);
+            }
+            // Stop at the contact instant before advancing the remainder of this frame.
+            float at=Beat<Skill.contacts.Length ? Min(Age,Skill.contacts[Beat]) : Age;
+            MoveHero(feet,Rush.At(at));
+            feet=view.transform.position;
+            if(Rush.Slot>=0)
+            {
+                Aim=Rush.Direction;
+                look.Face(Aim);
+            }
+            return feet;
+        }
+
+        private void AdvanceCrimson(Vector2 feet)
+        {
+            bool rush=Skill.id==CrimsonArts.Ward;
+            while(true)
+            {
+                // Evaluate the position before each hit, including a frame
+                // crossing multiple contacts and the final return journey.
+                if(rush) feet=AdvanceRush(feet);
+                if(Beat>=Skill.contacts.Length || Age<Skill.contacts[Beat]) break;
+                int i=Beat++;
+                bool final=Beat==Skill.contacts.Length;
+                if(final && Skill.id is CrimsonArts.Triad or CrimsonArts.Prison)
+                    Quake=CrimsonArts.Shake(Skill,true);
+                for(int j=0;j<Posts.Length;j++)
+                {
+                    var post=Posts[j];
+                    if(rush && !final && !Rush.Reached(j,feet,post.Feet)) continue;
+                    if(!CrimsonArts.InZone(Skill,Goal,post.Feet,post==Targets[0]) ||
+                       !InSight(post,rush?Start:feet,Skill.range+Skill.radius)) continue;
+                    if(rush && !final && !Clear(feet,post.Feet-feet,.045f,forAttack:true)) continue;
+                    bool pierce=Time.time<post.BrokenUntil;
+                    bool fracture=Skill.id==CrimsonArts.Fang && final;
+                    bool cage=Skill.id==CrimsonArts.Prison && !final && i>=BloodStorm.RainBeats;
+                    var delta=post.Feet-(cage || final && CrimsonArts.RadialFinish(Skill)?Goal:feet);
+                    var dir=(rush && !final) || delta.sqrMagnitude<.001f ? Aim : delta.normalized;
+                    int total=Damage(Skill.power*(pierce?CrimsonArts.PierceBonus:1f),post);
+                    post.Hit(i,CrimsonArts.Portion(Skill,i,total),dir,
+                        fracture ? "Phá giáp" : pierce ? "Xuyên giáp" : Skill.name,Skill.id);
+                    if(post.Hp==0) post.StandAfter=Max(2f,SkillTempo.ToSeconds(Length-Age)+.32f);
+                    if(fracture) post.BrokenUntil=Time.time+Skill.duration;
+                    Landed++;
+                    Quake=CrimsonArts.Shake(Skill,final);
+                }
+            }
         }
 
         private Vector2 FreePoint(Vector2 from,Vector2 dir,float distance)
         {
             int count=Physics2D.CircleCast(from,.27f,dir,solid,hits,distance);
             for(int i=0;i<count;i++)
+            {
+                if(Skill?.id==CrimsonArts.Ward && yardBases.Contains(hits[i].collider)) continue;
                 if(!hits[i].transform.IsChildOf(view.transform)) distance=Min(distance,Max(0,hits[i].distance-.04f));
+            }
             return from+dir*distance;
         }
 
@@ -302,8 +453,9 @@ namespace PhamNhanVanDao.World
             MarkPoint=at; MarkId=Skill.id; MarkTime=Time.time+seconds;
         }
 
-        private void Ward(float value,float until)
+        private void Ward(float value,float until,TrialSkill source)
         {
+            if(until>=GuardTime) GuardSource=source;
             GuardTime=Max(GuardTime,until);
             Barrier=Max(Barrier,value);
         }
@@ -313,8 +465,8 @@ namespace PhamNhanVanDao.World
             var p=SaveGame.Player;
             if(!FreePractice)
             {
-                if(health) p.hp=Min(PlayerState.MaxHp,p.hp+amount);
-                else p.qi=Min(PlayerState.MaxQi,p.qi+amount);
+                if(health) p.hp=Min(p.HpLimit,p.hp+amount);
+                else p.qi=Min(p.QiLimit,p.qi+amount);
             }
             Say((FreePractice?"Thử hồi ":"Hồi ")+amount+(health?" khí huyết":" linh lực"));
         }
@@ -328,7 +480,7 @@ namespace PhamNhanVanDao.World
             {
                 case "Dash": case "DashMark": case "Retreat": case "Intercept":
                     lastDash=Time.time;
-                    if(s.mode=="Intercept") Ward(10,until);
+                    if(s.mode=="Intercept") Ward(10,until,s);
                     if(s.mode=="Retreat") HasteTime=until;
                     break;
                 case "Shadow": case "Mark":
@@ -348,10 +500,10 @@ namespace PhamNhanVanDao.World
                 case "Restore": Restore(s.power>0?s.power:s.id=="CP09-1"?14:10,false);break;
                 case "Cleanse": CleanTime=until;Say("Tịnh hóa  ·  hộ mạch "+s.duration+" giây");break;
                 case "Shield": case "Guard": case "SummonShield":
-                    Ward(Max(8,s.health),until); break;
+                    Ward(Max(8,s.health),until,s); break;
                 case "Empower": case "Enhance": case "SummonSwap": EmpowerTime=until;break;
                 case "Stealth": HiddenTime=until; break;
-                case "RecallPet": HasteTime=until; Ward(8,until);break;
+                case "RecallPet": HasteTime=until; Ward(8,until,s);break;
                 case "HealZone": case "DamageZone": case "ShieldZone": case "GuardZone":
                 case "SlowZone": case "RestoreZone": case "Field":
                     Field=s; FieldPoint=Goal; FieldTime=until; Radius=s.radius; PulseField(feet); break;
@@ -383,7 +535,7 @@ namespace PhamNhanVanDao.World
                         break;
                     }
                     StrikeArea(s,Goal,SelfCast?s.range:s.radius,s.power,feet);
-                    if(s.health>0) Ward(s.health,until);
+                    if(s.health>0) Ward(s.health,until,s);
                     break;
                 default:
                     foreach(var post in Posts)
@@ -425,6 +577,43 @@ namespace PhamNhanVanDao.World
             if(power>=160) Quake=.45f;
         }
 
+        private bool InsideSeal(Post post) => InSight(post,Goal,Skill.radius) &&
+            InSight(post,Start,Skill.range+Skill.radius);
+
+        private void TrackBindings()
+        {
+            if(Age>=HeavenScroll.Impact) return;
+            foreach(var post in Posts)
+            {
+                if(!post.Placed || post.Hp<=0) continue;
+                float height=post.AirHeight+post.LaunchHeight;
+                if(!post.Seal.Held && height>.1f && InsideSeal(post))
+                    post.Seal.Catch(Age,height);
+                post.Seal.Track(Age);
+            }
+        }
+
+        private void AdvanceScroll()
+        {
+            TrackBindings();
+            while(Beat<Skill.contacts.Length && Age>=Skill.contacts[Beat])
+            {
+                int i=Beat++;
+                Quake=HeavenScroll.Shock(i);
+                foreach(var post in Posts)
+                {
+                    if(!post.Placed || post.Hp<=0 || (!post.Seal.Held && !InsideSeal(post))) continue;
+                    var delta=post.Feet-Goal;
+                    if(i==1) post.Seal.Catch(Skill.contacts[i],post.AirHeight);
+                    if(i==2) post.Slam();
+                    post.Hit(i,Damage(HeavenScroll.Power(Skill,i),post),delta.sqrMagnitude>.001f ? delta.normalized : Aim,
+                        Skill.name,Skill.id);
+                    if(post.Hp==0) post.StandAfter=Max(2,SkillTempo.ToSeconds(Length-Age)+.32f);
+                    Landed++;
+                }
+            }
+        }
+
         private void PulseField(Vector2 feet)
         {
             fieldTick=Time.time+1;
@@ -433,7 +622,7 @@ namespace PhamNhanVanDao.World
             {
                 case "DamageZone": StrikeArea(Field,FieldPoint,Radius,Field.power,feet); break;
                 case "HealZone": if(inside) Restore(Field.health,true); break;
-                case "ShieldZone": case "GuardZone": if(inside) Ward(Max(7,Field.health),FieldTime);break;
+                case "ShieldZone": case "GuardZone": if(inside) Ward(Max(7,Field.health),FieldTime,Field);break;
                 case "RestoreZone": if(inside) Restore(6,false);break;
                 case "SlowZone":
                     foreach(var p in Posts)

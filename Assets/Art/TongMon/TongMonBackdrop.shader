@@ -16,6 +16,9 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
         _IdTex ("Số hiệu vật che 16 bit", 2D) = "black" {}
         _LampTex ("Đèn đêm", 2D) = "black" {}
         _MotionTex ("Mặt nạ chuyển động (M)", 2D) = "black" {}
+        _PavingSource ("Nền gạch Nội Môn (B)", 2D) = "gray" {}
+        _SectRoutes ("Đường đi", 2D) = "black" {}
+        _InnerDais ("Sân Nội Môn", 2D) = "black" {}
         _Area ("Vùng ô ảnh (u, v, rộng, cao)", Vector) = (0, 0, 32, 32)
         _DepthHalf ("Nửa dải độ sâu", Float) = 128
     }
@@ -33,6 +36,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/SkillTrial/Resources/SkillTrial/SkillRadiance.hlsl"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -42,13 +46,19 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
             SAMPLER(sampler_point_clamp);
             TEXTURE2D(_LampTex);
             TEXTURE2D(_MotionTex);
+            TEXTURE2D(_PavingSource);
+            TEXTURE2D(_SectRoutes);
+            TEXTURE2D(_InnerDais);
             SAMPLER(sampler_linear_clamp);
             // độ mờ của từng vật che: số hiệu n ở điểm (n mod 256, n / 256), 0 = rõ, 1 = mờ hẳn
             TEXTURE2D(_TongMonFade);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
                 float4 _MainTex_TexelSize;
+                float4 _PavingSource_TexelSize;
+                float4 _PavingUV;
                 float4 _Area;
+                float4 _CourtRect;
                 float _DepthHalf;
                 float _TrainingCount;
                 float4 _TrainingSites[10];
@@ -155,6 +165,22 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 return output;
             }
 
+            // Tile the original Inner Gate paving at its Blender coordinates.
+            // Project the 4 cm stone lift once, keeping the derivatives continuous
+            // across every repeat and every junction with the existing courtyards.
+            half3 Paving(float2 plan, float2 dx, float2 dy)
+            {
+                const float2 span = float2(6.6,9.0);
+                float2 ground = plan - float2(0,.04 * 1.7320508);
+                float2 source = (frac(ground / span + .5) - .5) * span;
+                float2 paving = _PavingUV.xy + source * _PavingUV.zw;
+                float2 px = paving * _PavingSource_TexelSize.zw;
+                float2 size = clamp((abs(dx)+abs(dy)) * _PavingSource_TexelSize.zw,.42,1.0);
+                float2 center = (frac(px) - .5) / size;
+                paving = (floor(px)+.5+clamp(center,-.5,.5)) * _PavingSource_TexelSize.xy;
+                return SAMPLE_TEXTURE2D_GRAD(_PavingSource, sampler_MainTex, paving, dx*.732, dy*.732).rgb;
+            }
+
             half4 Frag(Varyings input, out float depth : SV_Depth) : SV_Target
             {
                 float encoded = SAMPLE_TEXTURE2D(_DepthTex, sampler_point_clamp, input.uv).r;
@@ -205,14 +231,104 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 color = color * (1.0 + extra) + extra * 0.15;
                 color = lerp(color, half3(0.93, 0.96, 0.97), foam * 0.55);
 
+                half3 foreground = color;
                 if (fade > 0.0 || clean > 0.0)
                 {
                     half3 behind = SAMPLE_TEXTURE2D_BIAS(_BehindTex, sampler_MainTex, artUV, -0.45).rgb;
                     color = lerp(color, behind, max(clean, fade * _TongMonLook.y));
                 }
 
+                // Project onto flat terraces. Reading Y from the depth of every
+                // grass blade would make the mortar wobble at path crossings.
+                float z = input.screen.y * .8660254 - d * .5;
+                float shelf = z<1.6 ? 0.0 : z<5.2 ? 3.2 : z<9.4 ? 7.2 : z<12.6 ? 11.6 : 13.6;
+                if (fade > 0.0)
+                {
+                    float v = input.screen.y;
+                    shelf = v < -18.0 ? 0.0 : v < 0.0 ? 3.2 : v < 14.0 ? 7.2 :
+                            abs(input.screen.x)>30.0 ? 13.6 : 11.6;
+                }
+                float2 plan = float2(input.screen.x, input.screen.y * 2.0 - shelf * 1.7320508);
+                float2 routeUV = plan / 160.0 + .5;
+                // The Outer Gate road ends at 4.20 m, inside a 25 cm terrain
+                // cell. Join only its last strip of grass to the stone on each side.
+                if (shelf == 3.2 && abs(plan.x) >= 4.2 && abs(plan.x) < 4.3)
+                    routeUV.x = sign(plan.x) * (4.3 / 160.0) + .5;
+                float4 road = SAMPLE_TEXTURE2D_LOD(_SectRoutes, sampler_point_clamp, routeUV, 0);
+                // A 25 cm collision cell can leave a few cm of grass in front
+                // of a doorway. Continue the last course only on exposed ground.
+                if (road.r>.99 && id==0u && abs(z-shelf)<.20)
+                {
+                    routeUV.y -= .25/160.0;
+                    road = SAMPLE_TEXTURE2D_LOD(_SectRoutes, sampler_point_clamp, routeUV, 0);
+                }
+                float2 pavingScale = _PavingUV.zw * float2(1.0,2.0);
+                float2 dx = ddx(input.screen) * pavingScale;
+                float2 dy = ddy(input.screen) * pavingScale;
+                if (road.b>.5 && abs(road.r * 25.5 - shelf)<.062)
+                {
+                    half3 slab = Paving(plan,dx,dy);
+                    float4 edge = SAMPLE_TEXTURE2D_LOD(_SectRoutes, sampler_linear_clamp, routeUV, 0);
+                    // Do not blend the grass of the B pass back through the
+                    // paving when a tree in front of the player fades out.
+                    float shade = lerp(.42,1.0,smoothstep(.045,.31,edge.g / max(.001,edge.b)));
+                    float onPath = id==0u ? 1.0 - smoothstep(.19,.32,abs(z-shelf-.03)) : 0.0;
+                    float visibility = max(onPath, fade * _TongMonLook.y);
+                    // Only the grass verge gets a narrow worn edge. At a join
+                    // with existing paving the stone continues at full strength.
+                    float verge = edge.a / max(.001,edge.b) * .44 - .08;
+                    float coverage = smoothstep(-.065,.045,verge);
+                    shade *= .83 + .17*smoothstep(.0,.17,verge);
+                    color = lerp(color, lerp(foreground, slab * shade, visibility), coverage);
+                }
+                float2 courtUV = (input.screen - _CourtRect.xy) * _CourtRect.zw + .5;
+                if (all(abs(courtUV-.5)<.5))
+                {
+                    float4 court = SAMPLE_TEXTURE2D_LOD(_InnerDais, sampler_point_clamp, courtUV, 0);
+                    // The dais and its steps fit behind the baked wall. Never
+                    // replace the wall, even while it fades for the player.
+                    bool courtFloor = abs(z-7.24)<.30 || clean>.5;
+                    if (court.a>.1 && courtFloor)
+                    {
+                        // Alpha holds the elevation of each step and rail.
+                        float height = 7.24 + (court.a*255.0 - 32.0)/60.0;
+                        d = 1.7320508*input.screen.y - 2.0*height;
+                        color = court.rgb;
+                        clean = 0;
+                    }
+                    else if (courtFloor)
+                    {
+                        // The old inlaid circle sits south of the new dais. Restore
+                        // just that disc to the same courses as the surrounding yard.
+                        float2 oldMedallion = plan - float2(_CourtRect.x,2.1);
+                        if (dot(oldMedallion,oldMedallion)<36.61)
+                            color = Paving(plan,dx,dy);
+                        float2 p = plan - float2(_CourtRect.x,3.5);
+                        float2 edge = abs(p) - float2(5.83,4.4);
+                        float platform = max(max(edge.x,edge.y),(edge.x+edge.y+1.52)*.7071);
+                        float steps = max(abs(p.x)-1.33,abs(p.y+5.0)-.60);
+                        float side = max(abs(p.x)-7.60,abs(p.y+1.25)-1.02);
+                        float gap = min(min(platform,side),steps);
+                        color *= .77 + .23*smoothstep(0,.34,gap);
+                    }
+                    else if (fade>.0)
+                    {
+                        float2 delta = plan - float2(_CourtRect.x,2.1);
+                        if (dot(delta,delta)<36.61)
+                            color = lerp(foreground,Paving(plan,dx,dy),fade*_TongMonLook.y);
+                    }
+                }
                 half3 lamps = SAMPLE_TEXTURE2D(_LampTex, sampler_linear_clamp, uv).rgb;
-                color = color * _TongMonSky.rgb + lamps * (_TongMonLook.x * _TongMonSky.a);
+                half3 light = _TongMonSky.rgb;
+                if (_SectLightCount > 0 && _TongMonSky.a > 0)
+                {
+                    // Faded foreground and removed training props expose the terrace behind.
+                    float surface = clean > 0 || fade > .02 ? input.screen.y * 1.7320508 - 2 * shelf : d;
+                    half3 spill = SectRadiance(float3(input.screen, surface));
+                    color = color * light + (color * 1.33h + .041h) * spill;
+                }
+                else color *= light;
+                color += lamps * (_TongMonLook.x * _TongMonSky.a);
 
                 float4 clip = TransformWorldToHClip(float3(input.screen, d));
                 depth = clip.z / clip.w;

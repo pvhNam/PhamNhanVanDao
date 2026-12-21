@@ -28,6 +28,7 @@ namespace PhamNhanVanDao.World
         private InputAction click;
         private InputAction pickByNumber;
         private bool restorePlayerControls;
+        private CanvasGroup cinematicFade;
         private readonly List<RectTransform> arrayMarkers = new List<RectTransform>();
         private Text hint;
 
@@ -60,8 +61,28 @@ namespace PhamNhanVanDao.World
         private void Start()
         {
             if (gameObject.scene.name != PeakTraining.Home || !player || !TongMonView.Active) return;
+            Texture2D paths = Resources.Load<Texture2D>("SkillTrial/PixelFX/SectPlan");
+            if (paths)
+            {
+                ShowPaths(minimapMarker, paths);
+                ShowPaths(fullMapMarker, paths);
+            }
             var order = new GameObject("Thanh Huyền Tông • Các phong").AddComponent<SectPeaks>();
             order.Setup(player,this);
+        }
+
+        private static void ShowPaths(RectTransform marker, Texture2D paths)
+        {
+            if (!marker.parent.TryGetComponent(out RawImage map) || !map.texture || map.texture.name != MapPictureName) return;
+            var roads = new GameObject("Đường và võ đài", typeof(RawImage)).GetComponent<RawImage>();
+            roads.texture = paths;
+            roads.raycastTarget = false;
+            var r = roads.rectTransform;
+            r.SetParent(map.transform, false);
+            r.SetAsFirstSibling();
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
         private void OnEnable()
@@ -74,10 +95,11 @@ namespace PhamNhanVanDao.World
 
         private void OnDisable()
         {
+            if(cinematicFade) cinematicFade.alpha=1;
             toggleMap.Disable();
             click.Disable();
             pickByNumber.Disable();
-            if (fullMap.activeSelf)
+            if (fullMap && fullMap.activeSelf && player && minimap)
                 SetMapOpen(false);
         }
 
@@ -91,6 +113,11 @@ namespace PhamNhanVanDao.World
         private void LateUpdate()
         {
             UpdateMarkers();
+            // Keep the minimap active. Its active state also gates the journal
+            // and inventory shortcuts. The clock inherits the same fade.
+            bool hide=player && player.Actions?.Combat.ScrollCinematic==true;
+            if(hide && !cinematicFade)cinematicFade=minimap.AddComponent<CanvasGroup>();
+            if(cinematicFade) cinematicFade.alpha=Mathf.MoveTowards(cinematicFade.alpha,hide?0:1,Time.unscaledDeltaTime*10);
         }
 
         private void OnToggleMap(InputAction.CallbackContext context)

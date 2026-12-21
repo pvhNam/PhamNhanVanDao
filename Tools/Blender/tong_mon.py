@@ -38,6 +38,7 @@ import sect_assets as A  # noqa: E402
 import tong_mon_layout as L  # noqa: E402
 import tong_mon_walls  # noqa: E402
 import tong_mon_parts as T  # noqa: E402
+import tam_quan  # noqa: E402
 
 SIN_E, COS_E = K.SIN_E, K.COS_E
 FORWARD = Vector((0.0, COS_E, -SIN_E))
@@ -334,7 +335,8 @@ def build_walls():
     for name, z, pts in L.BALUSTRADES:
         direct(lambda: balustrade(name, z, pts), occlude=True, chunked=True)
     for name, x, y, rot, s in L.GATES:
-        place("SectGate", kit("SectGate"), x, y, L.ground_z(x, y + 0.5), rot, s)
+        key, model = ("TamQuan", tam_quan.main_gate) if name == "Cổng Tạp Dịch" else ("SectGate", kit("SectGate"))
+        place(key, model, x, y, L.ground_z(x, y + 0.5), rot, s)
 
 
 def pond_level(x, y):

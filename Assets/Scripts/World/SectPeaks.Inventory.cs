@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Player;
 using UnityEngine.InputSystem;
 using UnityEngine;
@@ -137,6 +138,12 @@ namespace PhamNhanVanDao.World
                 var tile=Rect(parent,x+4,y+4,w-8,w-8).gameObject.AddComponent<RawImage>();
                 tile.texture=WeaponLook.Get(imported>=0?imported+1:-sword).Icon;
                 tile.material=WeaponLook.PixelMaterial;
+                if(imported==ScrollWeapon.Id-1)
+                {
+                    tile.uvRect=item.data.UV;
+                    tile.rectTransform.sizeDelta=new Vector2(w,w*.5f);
+                    tile.rectTransform.anchoredPosition=new Vector2(x,-y-w*.25f);
+                }
                 if(sword>=0)
                 {
                     tile.rectTransform.pivot=new Vector2(.5f,.5f);
@@ -285,7 +292,7 @@ namespace PhamNhanVanDao.World
             DrawStage(panel,page,index,item);
             GearDetails(panel,page,index,item,equipped);
             Box(panel,26,719,1334,1,Border);
-            Label(panel,30,719,655,29,$"{story.Rank}    /    {Master?.Name??"Chưa nhập phong"}    /    {story.merit} cống hiến",15,Fog);
+            Label(panel,30,719,655,29,$"{GameHud.RealmText(SaveGame.Player.realm,SaveGame.Player.stage)}    /    {Master?.Name??"Chưa nhập phong"}    /    {story.merit} cống hiến",15,Fog);
             Label(panel,718,719,639,29,"Phím trái, phải   Đổi trang       ·       Tab / Esc   Đóng",15,Fog).alignment=TextAnchor.MiddleRight;
         }
 

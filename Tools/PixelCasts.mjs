@@ -51,13 +51,21 @@ high root low | knee stamp root
 heart wall reach | root beckon guard
 knee cross low | root push knee
 lower wall bloom | cross rise guard
-root high point | mudra mountain root`.trim().split(/[|\n]/).map(x=>x.trim().split(' '));
+root high point | mudra mountain root
+draw pierce pull | cross twin fan
+watch stake knee | twist orbit low
+mudra eclipse cleave`.trim().split(/[|\n]/).map(x=>x.trim().split(' '));
 export const castCount=plans.length;
 if(new Set(plans.map(x=>x.join())).size!==castCount) throw Error('Duplicate cast');
 
 // Torso x/y, stance width, forward foot lift, far hand x/y, blade angle,
 // near hand x/y and the head tilt. Positive y is down.
 const keys={
+ pierce:[9,3,6,0,22,-23,-4,-15,-14,6],
+ twin:[2,1,6,-6,17,-31,-46,-17,-25,-11],
+ stake:[5,9,7,0,14,-8,56,13,-15,15],
+ orbit:[7,4,8,0,20,-18,14,-22,-24,-6],
+ eclipse:[-3,-4,4,-7,8,-40,-88,14,-27,-15],
  mudra:[-4,-2,3,1,8,-32,-86,5,-30,-7],
  mountain:[8,8,8,0,22,-15,19,9,-22,13],
  idle:[0,0,0,0,7,-18,-31,-6,-14,0],
@@ -102,13 +110,24 @@ const keys={
  stamp:[4,7,7,0,16,-12,0,-14,-10,11],
  beckon:[3,1,3,2,14,-26,-55,-9,-17,-2]
 };
-export function castCel(i,frame){
- const [a,b,c]=plans[i];
- const stops=[0,4,8,11,15], list=['idle',a,b,c,'idle'];
+function samplePose(frame,stops,list){
  const part=stops.findIndex(x=>x>=frame);
  const j=Math.max(1,part);
  const t=(frame-stops[j-1])/(stops[j]-stops[j-1]);
- const v=keys[list[j-1]].map((x,k)=>Math.round(x+(keys[list[j]][k]-x)*t*t*(3-2*t)));
+ return keys[list[j-1]].map((x,k)=>Math.round(x+(keys[list[j]][k]-x)*t*t*(3-2*t)));
+}
+// Hand positions meet the released pen, the rising tablet or the brush at
+// cel five (34% of the stroke). Both feet return to rest by the final cel.
+const scrollGestures=[
+ ['idle','pull','point','reach','heart','idle'],
+ ['idle','cup','seal','sky','beckon','idle'],
+ ['idle','high','push','stamp','lower','idle']
+];
+export function scrollCel(move,frame){
+ return {v:samplePose(frame,[0,3,5,8,11,15],scrollGestures[move]),blade:false};
+}
+export function castCel(i,frame){
+ const v=samplePose(frame,[0,4,8,11,15],['idle',...plans[i],'idle']);
  const blade=[4,5,10,11,20,21,22,23,24,25,26,27,28,29,76,100].includes(i);
- return {v,blade:blade||frame===0||frame===15};
+ return {v,blade:blade||i>=102||frame===0||frame===15};
 }

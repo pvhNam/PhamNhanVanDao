@@ -77,6 +77,11 @@ namespace PhamNhanVanDao.SkillTrial
         private RawImage fieldCue, markCue, runeCue, guardCue, discCue, gateCue, echoCue, innerSeal;
         private RawImage avatarCue, palmCue, awakeningCue;
         private readonly UltimateCinematic cinematic = new(compact:true);
+        private void OnDestroy()
+        {
+            storm.Dispose();
+            cinematic.Dispose();
+        }
         private PixelVolley flying;
         private void BuildPixelCues()
         {
@@ -148,8 +153,8 @@ namespace PhamNhanVanDao.SkillTrial
             Cue(echoCue,swordEchoUntil>Now,swordEcho+ActorHeight,-90,Blue);
             var relics=stage.Relics;
             var intro=new UltimateSequence(relics.MyriadActive,mountain,palm,
-                relics.MyriadActive ? relics.CastAge : Now-swingAt);
-            cinematic.Draw(transform,intro);
+                relics.MyriadActive ? relics.CastAge : Now-swingAt,scrollSkill ?? crimsonSkill);
+            cinematic.Draw(transform,intro,stageFrame);
             awakeningCue.enabled=intro.Rise<1;
             if(awakeningCue.enabled)
             {

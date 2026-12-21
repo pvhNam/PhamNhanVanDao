@@ -9,7 +9,7 @@ namespace PhamNhanVanDao.UI
     // xem vừa đi được; tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
     internal sealed partial class GameHud
     {
-        private const float GuideWidth = 720f, GuideHeight = 576f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
+        private const float GuideWidth = 720f, GuideHeight = 608f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
 
         private RectTransform guide;
         internal static bool GuideOpen => Instance && Instance.guide && Instance.guide.gameObject.activeInHierarchy;
@@ -83,13 +83,14 @@ namespace PhamNhanVanDao.UI
             y = Entry(right, y, "Nhật ký nhiệm vụ", "J");
             y = Entry(right, y, "Sổ bái sư", "P");
             y = Entry(right, y, "Túi trữ vật", "Tab");
+            y = Entry(right, y, "Tu luyện · đột phá / đỡ sét", "C", "Space");
             y = Section(right, y + 12f, "BẢN ĐỒ");
             y = Entry(right, y, "Bản đồ lớn", "M");
             y = Entry(right, y, "Truyền tống khi mở bản đồ", "1 – 6");
             y = Entry(right, y, "Chuyển ngày / đêm", "N");
             y = Entry(right, y, "Phóng to, thu nhỏ", "Lăn chuột", "+ -");
             y = Section(right, y + 12f, "LUYỆN CHIÊU");
-            y = Entry(right, y, "Đặt bia 5.000 máu", "Shift + T");
+            y = Entry(right, y, "Bia bền / bia bay", "Shift + T", "Alt + T");
             y = Entry(right, y, "Gán chiêu trong sổ B", "1 – 5");
             Entry(right, y, "Thử ngay chiêu đang chọn", "Enter");
 

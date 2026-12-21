@@ -28,13 +28,14 @@ namespace PhamNhanVanDao.World
     // Indices are save IDs. Keep the original six sheets unmodified. Only sample each icon's inner square.
     internal static class TreasureCatalog
     {
-        private const int Staff = 6, Bowl = 7, Twin = 8, EmberPair = 9;
+        private const int Staff = 6, Bowl = 7, Twin = 8, EmberPair = 9, Scroll = 10;
         private static readonly string[] Sheets =
             { "WeaponsI", "WeaponsII", "WeaponsIII", "RelicsI", "RelicsII", "Diagrams" };
         private static readonly Texture2D[] Cache = new Texture2D[9];
 
         internal static Texture2D LoadSheet(int sheet)
         {
+            if(sheet==Scroll) return ScrollWeapon.Atlas;
             if(sheet==EmberPair) return TwinEmber.Pair;
             if (!Cache[sheet])
                 Cache[sheet] = sheet < Sheets.Length
@@ -45,6 +46,7 @@ namespace PhamNhanVanDao.World
 
         internal static Rect Region(int sheet, int cell)
         {
+            if(sheet==Scroll) return ScrollWeapon.UV(cell);
             if (sheet >= Sheets.Length) return new Rect(0, 0, 1, 1);
             // Pixel coordinates of icon centres, from the upper-left of each original sheet.
             (float w, float h, int x, int y) = sheet switch
@@ -114,7 +116,9 @@ namespace PhamNhanVanDao.World
             Weapon(33, "Huyết Liên Trâm", High, 2, 0xFF759C, "Đài sen nhỏ hé thêm một cánh mỗi khi chủ nhân vượt qua tâm ma."),
             Weapon(34, "Tùng Vân Đại Đao", High, 0, 0xFFCB80, "Trong gương đao luôn có bóng một cội tùng đứng trên biển mây."),
             Weapon(35, "Đào Hoa Châm", High, 2, 0xFF8AAE, "Hương đào của ba mùa xuân còn vương trong hộp gấm."),
-            new Treasure(Twin, 0, "Song Tiễn", "Vũ khí", High, "Hai linh tiễn cùng sinh từ một mạch ngọc. Mỗi tay dẫn một luồng sáng, hai luồng giao nhau tại đích.", 0x6AF3FF, 1)
+            new Treasure(Twin, 0, "Song Tiễn", "Vũ khí", High, "Hai linh tiễn cùng sinh từ một mạch ngọc. Mỗi tay dẫn một luồng sáng, hai luồng giao nhau tại đích.", 0x6AF3FF, 1),
+            new Treasure(Scroll, 0, "Bát Môn Thiên Thư", "Vũ khí", Sky,
+                "Thiên thư của Trận phong. Nét bút hóa thành mũi nhọn, phù ấn và vệt mực vàng. Khi khép Bát Môn, trang sách dựng thành bình phong.", 0x5DF4ED, 2)
         };
 
         private static Treasure Relic(int id, string name, string kind, string grade, int tint, string lore)

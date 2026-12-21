@@ -100,6 +100,12 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   - Tiến độ lưu trong `SaveGame.Current.quests` (`QuestLog`). Giao diện ở `GameHud.Quests.cs` và `SectPeaks.Quests.cs`.
 - **Cốt truyện chính** vẫn là chuỗi `ChapterStep` trong `SectStory.cs`, chưa chuyển sang dữ liệu.
 
+### Tu luyện và đột phá
+
+- Mở `ThanhHuyenTong`, bấm **C** để nhập định. Khi đủ tu vi, bấm **Space** để vận khí. Gặp thiên kiếp thì đợi vạch trắng vào vùng xanh và nhấn **Space** một lần cho mỗi đạo sét. Xem [hướng dẫn tu luyện](HUONG_DAN_COT_TRUYEN.md#tu-luyện-và-thiên-kiếp).
+- `PlayerState.cultivationXP` là tổng tu vi thu được từ tu luyện và nhiệm vụ. `cultivationSpent` chỉ tăng khi đột phá thành công. `FreeXP` là phần còn dùng được. Tệp lưu cũ có toàn bộ tu vi khả dụng.
+- `Assets/Scripts/Core/Cultivation.cs` quy định các mốc và nhịp lôi kiếp. Menu **Tools → Phàm Nhân Vấn Đạo → Tự kiểm tra tu luyện** mô phỏng toàn bộ 31 lần đột phá trên nhân vật riêng.
+
 ### Lưu game
 
 - **Tệp lưu:** toàn bộ tiến độ nằm trong một tệp `save0.json`:
@@ -123,7 +129,7 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 - **Bảng hướng dẫn:** liệt kê mọi phím (đi lại, khinh công, nhảy, ngự kiếm, đâm kiếm, tương tác, bản đồ, ngày đêm, phóng to). Mở bằng **H** hoặc nút quyển sách, đóng bằng **H**, **Esc** hay nút ×. Bảng không khoá nhân vật và tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
   - Icon quyển sách được vẽ bằng code. Muốn dùng ảnh riêng thì đặt `HuongDan.png` (nét trắng hoặc sáng, nền trong suốt) vào một thư mục `Resources`, ví dụ `Assets/Art/UI/Resources/HuongDan.png`. Chỉ dùng ảnh có quyền sử dụng (tự vẽ, CC0 hoặc đã mua giấy phép).
 - **Thanh trạng thái** ở góc dưới trái: chân dung, cảnh giới, thân phận, khí huyết và linh lực. Thanh ẩn khi mở túi đồ, bản đồ, hội thoại. Khi đột phá, giữa trên màn hình hiện dòng **Đột phá**. Nhiều dòng báo cùng lúc thì lần lượt hiện.
-- **Linh lực** (`PlayerState.qi`, tối đa 100):
+- **Linh lực** bắt đầu với giới hạn 100 và tăng theo cảnh giới trong `PlayerState.QiLimit`.
   - Ngự kiếm (**F**): cất cánh tốn 1, rồi cứ 2 giây trên không tốn thêm 1. Hết linh lực thì kiếm tự hạ xuống.
   - Khinh công (**Shift**): tốn 1 mỗi lần giữ Shift mà chạy.
   - Trong Sân thử chiêu, mỗi lần né (**Shift**) tốn 1 linh lực. Chiêu thức trừ theo bảng chiêu như cũ.

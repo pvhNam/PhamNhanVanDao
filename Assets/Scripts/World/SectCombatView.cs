@@ -13,7 +13,8 @@ namespace PhamNhanVanDao.World
         {
             Clip("hit-spark", 44, 42, 46),
             Clip("double-slash", 74, 74, 49),
-            Clip("thrust", 110, 42, 44)
+            Clip("thrust", 110, 42, 44),
+            Clip("ScriptureFlash",56,56,62)
         };
 
         public SectCombatView(Transform owner, SectCombat.Post[] targets)
@@ -42,7 +43,47 @@ namespace PhamNhanVanDao.World
             return renderer;
         }
 
-        public void Draw()
+        // Training posts spring back to the same collision point. Only the
+        // sprite, hit sparks and its nameplate follow the knockback.
+        private static Vector3 BloodSlide(SectCombat.Post post,SkillMotion reaction,float t)
+        {
+            bool final=post.Move==BloodStorm.LastBeat;
+            float u=Mathf.InverseLerp(final?.087f:.015f,final?.68f:.52f,t);
+            float push=(1-Mathf.Pow(1-u,3))*(1-Mathf.SmoothStep(0,1,(t-.66f)/.34f));
+            return new Vector3(post.Knock.x,post.Knock.y*.5f)*(reaction.Push*push/TrialState.PixelsPerMetre);
+        }
+
+        internal static Vector3 PresentedFeet(SectCombat.Post post) =>
+            (post.Seal.Held ? post.Ground : KnockFeet(post))+Vector3.up*post.AirHeight;
+
+        private static Vector3 KnockFeet(SectCombat.Post post)
+        {
+            if(post.Source is not (HeavenScroll.Id or ScrollWeapon.Source or CrimsonArts.Prison))
+                return post.Ground+Vector3.up*post.LaunchHeight;
+            var reaction=SkillMotion.For(post.Source,post.Move);
+            float t=post.Age/reaction.Span;
+            if(t>=1 || t<0)return post.Ground;
+            if(post.Source==CrimsonArts.Prison)
+            {
+                // Briefly pin the post, launch it from the epicentre, then let
+                // the weighted base pull it upright after the landing bounce.
+                bool final=post.Move==BloodStorm.LastBeat;
+                float u=Mathf.InverseLerp(final?.087f:.015f,final?.68f:.52f,t);
+                float arc=4*u*(1-u);
+                float hop=Mathf.InverseLerp(.68f,.88f,t);
+                if(final) arc+=.61f*hop*(1-hop);
+                return post.Ground+BloodSlide(post,reaction,t)+Vector3.up*(reaction.Lift*arc/TrialState.PixelsPerMetre);
+            }
+            float drive=(1-Mathf.Pow(1-Mathf.Clamp01(t/.46f),3))*
+                (1-Mathf.SmoothStep(0,1,(t-.55f)/.45f));
+            float air=Mathf.InverseLerp(.032f,.71f,t);
+            float bounce=Mathf.InverseLerp(.71f,.94f,t);
+            float height=(4*air*(1-air)+.41f*bounce*(1-bounce))*reaction.Lift/TrialState.PixelsPerMetre;
+            var along=new Vector3(post.Knock.x,post.Knock.y*.5f,0);
+            return post.Ground+along*(reaction.Push*drive/TrialState.PixelsPerMetre)+Vector3.up*height;
+        }
+
+        public void Draw(SectCombat combat, SkillRadiance light)
         {
             for (int i = 0; i < posts.Length; i++)
             {
@@ -52,6 +93,12 @@ namespace PhamNhanVanDao.World
                 shadows[i].enabled = body.enabled = post.Placed;
                 spark.enabled = false;
                 if (!post.Placed) continue;
+                bool inSeal=combat.Skill?.id==HeavenScroll.Id &&
+                    Vector2.Distance(post.Feet,combat.Goal)<=combat.Skill.radius;
+                int order=inSeal ? SectSkillView.ScrollOrder : 0;
+                body.sortingOrder=7+order;
+                shadows[i].sortingOrder=1+order;
+                spark.sortingOrder=10+order;
 
                 float age = post.Age;
                 SkillMotion reaction=post.Source==null ? default :
@@ -60,13 +107,14 @@ namespace PhamNhanVanDao.World
                 float phase=age/span;
                 float hit = phase<1 ? Mathf.Sin(phase*(reaction.Pulses>0?reaction.Pulses*6.28f:12)) * Mathf.Exp(-phase * 3.2f) : 0;
                 float side = post.Knock.x < 0 ? -1 : 1;
-                float fall = post.Hp == 0 ? Mathf.SmoothStep(0, 1, age / .28f) * Mathf.InverseLerp(2, 1.68f, age) : 0;
+                float fall = post.Hp == 0 ? Mathf.SmoothStep(0, 1, age / .28f)
+                    * Mathf.InverseLerp(post.StandAfter,post.StandAfter-.32f,age) : 0;
                 float lean = hit * (reaction.Span>0?reaction.Tilt*1.75f:post.Move == 2 ? 32 : 18) * (1 - fall) + fall * 78;
-                float rise = reaction.Span>0 ? Mathf.Max(0,reaction.Lift)*.011f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(phase)) :
-                    post.Move == 1 && age < .26f ? .18f * Mathf.Sin(age * Mathf.PI / .26f) : 0;
+                float rise=post.LaunchHeight;
                 Vector3 slide = new Vector3(post.Knock.x, post.Knock.y * .5f, 0) *
                     (hit * (reaction.Span>0?Mathf.Clamp(reaction.Push*.012f,-.3f,.65f):.14f));
                 shadows[i].transform.position = post.Ground + new Vector3(0, .025f, -.14f);
+                shadows[i].transform.localScale = new Vector3(1.38f,.45f,1)*Mathf.Max(.53f,1-post.AirHeight*.18f);
                 var scale=Vector3.one;
                 if(post.Source==MountainArt.Id && phase<1)
                 {
@@ -75,16 +123,47 @@ namespace PhamNhanVanDao.World
                     scale=new Vector3(1+.18f*crush,1-.38f*crush,1);
                     rise*=1-crush;
                 }
+                bool scripture=post.Source is HeavenScroll.Id or ScrollWeapon.Source;
+                if(post.Source==CrimsonArts.Prison && phase<1)
+                {
+                    bool final=post.Move==BloodStorm.LastBeat;
+                    slide=KnockFeet(post)-post.Ground;
+                    rise=0;
+                    float press=1-Mathf.SmoothStep(0,1,phase/(final?.115f:.10f));
+                    float ground=final ? Mathf.Max(0,1-Mathf.Abs(phase-.68f)*12f) : 0;
+                    float squash=.32f*press+.21f*ground;
+                    scale=new Vector3(1+.47f*squash,1-squash,1);
+                    float bend=Mathf.SmoothStep(0,1,phase/.21f)*(1-Mathf.SmoothStep(0,1,(phase-.46f)/.36f));
+                    lean=(bend*reaction.Tilt-15*ground-11*press)*(1-fall)+78*fall;
+                    shadows[i].transform.position+=BloodSlide(post,reaction,phase);
+                }
+                if(scripture && phase<1)
+                {
+                    Vector3 offset=KnockFeet(post)-post.Ground;
+                    slide=offset;
+                    rise=0;
+                    float bend=Mathf.SmoothStep(0,1,phase/.14f)*(1-Mathf.SmoothStep(0,1,(phase-.23f)/.48f));
+                    float recoil=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.54f,1,phase));
+                    lean=reaction.Tilt*(bend-.38f*recoil)*(1-fall)+78*fall;
+                    float squash=reaction.Lift>0 ? Mathf.Max(0,1-Mathf.Abs(phase-.71f)*10) : bend;
+                    scale=new Vector3(1+.105f*squash,1-.18f*squash,1);
+                }
+                if(post.Seal.Held) { slide=Vector3.zero; rise=0; }
+                rise+=post.AirHeight;
                 TongMonView.Stand(body.transform, post.Ground + slide + Vector3.up * rise, scale);
                 body.transform.rotation *= Quaternion.Euler(0, 0, -side * lean);
                 Color baseColor=post.SlowUntil>Time.time ? new Color(.53f,.9f,1) :
                     post.WeakenUntil>Time.time ? new Color(.8f,.61f,1) : Color.white;
-                body.color = Color.Lerp(new Color(1, .41f, .24f), baseColor, age / .14f);
+                var flash=scripture ? new Color(.32f,1,.94f) : new Color(1,.41f,.24f);
+                body.color = Color.Lerp(flash, baseColor, age / .14f);
 
                 float frame = age / (post.Move == 2 ? .4f : .32f);
                 if (frame >= 1 || post.Damage<=0) continue;
+                light.Shade(spark);
                 spark.enabled = true;
-                spark.sprite = frames[post.Source!=null?0:post.Move][Mathf.FloorToInt(frame * 16)];
+                int effect=scripture ? 3 : post.Source!=null ? 0 : post.Move;
+                spark.transform.localScale=Vector3.one*(post.Source==HeavenScroll.Id?1.12f+.29f*post.Move:1);
+                spark.sprite = frames[effect][Mathf.FloorToInt(frame * 16)];
                 Vector2 forward = new Vector2(post.Knock.x, post.Knock.y * .5f);
                 float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
                 spark.transform.SetPositionAndRotation(post.Ground + new Vector3(0, .68f + rise, -.86f) + slide,

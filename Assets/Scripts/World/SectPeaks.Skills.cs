@@ -62,6 +62,14 @@ namespace PhamNhanVanDao.World
             return $"Miễn nhiễm {Mathf.CeilToInt(c.Mountain.Remaining)} s   ·   K đánh chưởng   ·   {action}";
         }
 
+        private void EquipCrimson()
+        {
+            skillGroup=Array.FindIndex(SectArts.Schools,g=>g[0].group=="sword");
+            skillIndex=Array.FindIndex(GroupSkills,s=>s.Crimson);
+            for(int i=0;i<5;i++) Combat.Bind(i,SectArts.ById["HA01-"+(i+1)]);
+            DrawTechniques();
+        }
+
         private void DrawTechniques()
         {
             CleanupPanel();
@@ -71,7 +79,8 @@ namespace PhamNhanVanDao.World
             panel.anchoredPosition=Vector2.zero;
             var current=Highlight;
             var color=SectArts.Tint(current.group);
-            Label(panel,32,15,570,52,"Chiêu thức   /   "+SectArts.Catalog.skills.Length,30,Paper,true);
+            Label(panel,32,15,258,52,"Chiêu thức  /  "+SectArts.Catalog.skills.Length,26,Paper,true);
+            Button(panel,295,21,292,46,"Huyết Ảnh  ·  Gán 1 – 5",new Color32(130,32,52,255),EquipCrimson);
             Button(panel,604,21,268,46,Combat.FreePractice?"Luyện thử  ·  Miễn phí":"Dùng khí và hồi chiêu",
                 Combat.FreePractice?Jade:Row,()=>{Combat.FreePractice=!Combat.FreePractice;Combat.ResetPractice();DrawTechniques();});
             Button(panel,888,21,283,46,"Quay lại túi trữ vật",Panel,OpenWeapons);
@@ -121,7 +130,7 @@ namespace PhamNhanVanDao.World
                 "Tiêu linh lực và tính hồi chiêu. Các chiêu hỗ trợ áp dụng lên bản thân.",18,Fog);
             Button(detailBox,21,412,450,56,"Enter    Thi triển ngay",Jade,CastNow).fontSize=21;
             Box(panel,30,605,1330,1,Border);
-            Label(panel,30,609,1320,36,"Chọn chiêu rồi bấm vào ô bên dưới hoặc nhấn 1 – 5 để gán phím.     T đặt bia    ·    Shift + T đặt bia 5.000 máu",17,Fog);
+            Label(panel,30,609,1320,36,"Chọn chiêu rồi nhấn 1 – 5 để gán phím.     T đặt bia    ·    Shift + T bia bền    ·    Alt + T bia bay 5.000 máu",17,Fog);
             for(int i=0;i<5;i++)
             {
                 int slot=i;

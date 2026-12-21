@@ -134,7 +134,7 @@ namespace PhamNhanVanDao.SkillTrial
             if (skill == BasicStab) power *= 1 + equipment.PowerBonus / 100f;
             bool counter = skill.id == "CP11-2" && state.CounterUntil > Now;
             bool concealed = skill.id == "CP39-1" && state.StealthUntil > Now;
-            if (counter || concealed || skill.id == "CP06-2" && Now - state.LastDash <= 2)
+            if (counter || concealed || skill.id == "CP06-2" && Now - state.LastDash <= SkillTempo.FromSeconds(2))
                 power = skill.bonusPower;
             if (counter)
             {
@@ -170,7 +170,7 @@ namespace PhamNhanVanDao.SkillTrial
             if (move.Form == BladeForm.Dash)
             {
                 swordEcho = swordStart;
-                swordEchoUntil = Now + 4f;
+                swordEchoUntil = Now + SkillTempo.FromSeconds(4);
                 state.DodgeUntil = Now + .54f;
                 state.LastDash = Now;
             }
@@ -275,7 +275,7 @@ namespace PhamNhanVanDao.SkillTrial
                 if(form==BladeForm.Flight ? Vector2.Distance(end,Dummy)>HitRadius : !SegmentHit(origin,end,Dummy)) return;
                 if (form == BladeForm.Frost)
                 {
-                    state.TargetSlowUntil = Now + skill.duration;
+                    state.TargetSlowUntil = Now + SkillTempo.FromSeconds(skill.duration);
                 }
                 if (skill.id == "CP15-2" && Now < swordEchoUntil && Vector2.Distance(swordEcho, Dummy) <= range)
                 {
@@ -302,9 +302,14 @@ namespace PhamNhanVanDao.SkillTrial
         private bool InReach(int slot, TrialSkill skill)
         {
             if(PeakTraining.Battle && slot!=0) return false;
+            if(skill.id==CrimsonArts.Ward)
+            {
+                Vector2 center=crimsonSkill?.id==CrimsonArts.Ward?crimsonCenter:player;
+                return EnemyHealth(slot)>0 && CrimsonArts.InZone(skill,WardGround(center),WardGround(formation[slot]),false);
+            }
             Vector2 delta=formation[slot]-player;
             float range=Metres(skill.range);
-            return delta.x>0 && delta.sqrMagnitude<=range*range && EnemyHealth(slot)>0;
+            return (skill.Crimson || delta.x>0) && delta.sqrMagnitude<=range*range && EnemyHealth(slot)>0;
         }
 
         // Prefer the clicked opponent for the finisher. Without a selection
@@ -469,21 +474,21 @@ namespace PhamNhanVanDao.SkillTrial
                 Impact(0,incoming??swordDirection,0,heavy,rapid,true,targetGuard<=0,source:skill.id,beat:beat);
                 string guard = targetGuard > 0 ? $"Hộ thể còn {targetGuard:0}" : "Phá hộ thể";
                 if (targetGuard <= 0)
-                    guardBrokenUntil = Now + 7f;
+                    guardBrokenUntil = Now + SkillTempo.FromSeconds(7);
                 if(rapid && targetGuard>0) return;
                 visuals.Number(guard, Dummy + ActorHeight + Vector2.up * 45, Gold, Now);
                 statusText.text = guard;
                 return;
             }
             if (skill.id == "CP14-2" && guardBrokenUntil > Now)
-                state.TargetDefenceUntil = Now + skill.duration;
+                state.TargetDefenceUntil = Now + SkillTempo.FromSeconds(skill.duration);
             if (skill.group == "sword")
             {
                 if (focusUntil <= Now)
                     swordFocus = 0;
                 else if (skill.id != lastSwordHit)
                     swordFocus = Mathf.Min(2, swordFocus + 1);
-                focusUntil = Now + 4f;
+                focusUntil = Now + SkillTempo.FromSeconds(4);
                 lastSwordHit = skill.id;
             }
             Hit(power,tint,physical:true,rapid:rapid,incoming:incoming??swordDirection,

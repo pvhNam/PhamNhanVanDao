@@ -9,7 +9,8 @@
       "h": 112,
       "x": 76,
       "y": 56,
-      "duration": 0.9
+      "duration": 0.9,
+      "glow": "#66a0ff"
     },
     {
       "skill": "CP01-1",
@@ -20,7 +21,8 @@
       "h": 86,
       "x": 44,
       "y": 80,
-      "duration": 1.6
+      "duration": 1.6,
+      "glow": "#d07eff"
     },
     {
       "skill": "CP01-2",
@@ -31,7 +33,8 @@
       "h": 80,
       "x": 28,
       "y": 70,
-      "duration": 2
+      "duration": 2,
+      "glow": "#ffe27e"
     },
     {
       "skill": "CP02-1",
@@ -42,7 +45,8 @@
       "h": 96,
       "x": 68,
       "y": 80,
-      "duration": 1.4
+      "duration": 1.4,
+      "glow": "#c987ff"
     },
     {
       "skill": "CP02-2",
@@ -53,7 +57,8 @@
       "h": 96,
       "x": 68,
       "y": 80,
-      "duration": 1.6
+      "duration": 1.6,
+      "glow": "#c884ff"
     },
     {
       "skill": "CP03-1",
@@ -64,7 +69,8 @@
       "h": 104,
       "x": 56,
       "y": 92,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#ffce65"
     },
     {
       "skill": "CP03-2",
@@ -75,7 +81,8 @@
       "h": 128,
       "x": 48,
       "y": 110,
-      "duration": 0.85
+      "duration": 0.85,
+      "glow": "#ffc449"
     },
     {
       "skill": "CP04-1",
@@ -86,7 +93,8 @@
       "h": 104,
       "x": 60,
       "y": 96,
-      "duration": 2
+      "duration": 2,
+      "glow": "#61c5ff"
     },
     {
       "skill": "CP04-2",
@@ -97,7 +105,8 @@
       "h": 52,
       "x": 68,
       "y": 30,
-      "duration": 2
+      "duration": 2,
+      "glow": "#59c2ff"
     },
     {
       "skill": "CP05-1",
@@ -108,7 +117,8 @@
       "h": 104,
       "x": 40,
       "y": 92,
-      "duration": 1.9
+      "duration": 1.9,
+      "glow": "#ffe496"
     },
     {
       "skill": "CP05-2",
@@ -119,7 +129,8 @@
       "h": 112,
       "x": 52,
       "y": 104,
-      "duration": 4
+      "duration": 4,
+      "glow": "#51b0ff"
     },
     {
       "skill": "CP06-1",
@@ -130,7 +141,8 @@
       "h": 104,
       "x": 44,
       "y": 92,
-      "duration": 0.75
+      "duration": 0.75,
+      "glow": "#7dceff"
     },
     {
       "skill": "CP06-2",
@@ -141,7 +153,8 @@
       "h": 76,
       "x": 34,
       "y": 62,
-      "duration": 0.75
+      "duration": 0.75,
+      "glow": "#ffd565"
     },
     {
       "skill": "CP07-1",
@@ -152,7 +165,8 @@
       "h": 100,
       "x": 68,
       "y": 80,
-      "duration": 4
+      "duration": 4,
+      "glow": "#bf6aff"
     },
     {
       "skill": "CP07-2",
@@ -163,7 +177,8 @@
       "h": 76,
       "x": 28,
       "y": 64,
-      "duration": 4
+      "duration": 4,
+      "glow": "#ffce7a"
     },
     {
       "skill": "CP08-1",
@@ -174,7 +189,8 @@
       "h": 104,
       "x": 40,
       "y": 88,
-      "duration": 1.1
+      "duration": 1.1,
+      "glow": "#6ec9ff"
     },
     {
       "skill": "CP08-2",
@@ -185,7 +201,8 @@
       "h": 80,
       "x": 88,
       "y": 60,
-      "duration": 1.6
+      "duration": 1.6,
+      "glow": "#d7c8ff"
     },
     {
       "skill": "CP09-1",
@@ -196,7 +213,8 @@
       "h": 56,
       "x": 36,
       "y": 48,
-      "duration": 1.8
+      "duration": 1.8,
+      "glow": "#d5ff5d"
     },
     {
       "skill": "CP09-2",
@@ -207,7 +225,8 @@
       "h": 128,
       "x": 40,
       "y": 108,
-      "duration": 3
+      "duration": 3,
+      "glow": "#fff794"
     },
     {
       "skill": "CP10-1",
@@ -218,7 +237,8 @@
       "h": 150,
       "x": 64,
       "y": 136,
-      "duration": 2.5
+      "duration": 2.5,
+      "glow": "#94ffe2"
     },
     {
       "skill": "CP10-2",
@@ -229,7 +249,8 @@
       "h": 150,
       "x": 104,
       "y": 124,
-      "duration": 1.8
+      "duration": 1.8,
+      "glow": "#c57eff"
     },
     {
       "skill": "CP11-1",
@@ -240,7 +261,8 @@
       "h": 108,
       "x": 44,
       "y": 92,
-      "duration": 0.8
+      "duration": 0.8,
+      "glow": "#ff688a"
     },
     {
       "skill": "CP11-2",
@@ -251,7 +273,8 @@
       "h": 112,
       "x": 100,
       "y": 96,
-      "duration": 1
+      "duration": 1,
+      "glow": "#ffe162"
     },
     {
       "skill": "CP12-1",
@@ -262,7 +285,8 @@
       "h": 116,
       "x": 26,
       "y": 88,
-      "duration": 1.75
+      "duration": 1.75,
+      "glow": "#c984ff"
     },
     {
       "skill": "CP12-2",
@@ -273,7 +297,8 @@
       "h": 112,
       "x": 24,
       "y": 96,
-      "duration": 3
+      "duration": 3,
+      "glow": "#67c3ff"
     },
     {
       "skill": "CP13-1",
@@ -284,7 +309,8 @@
       "h": 104,
       "x": 36,
       "y": 86,
-      "duration": 0.95
+      "duration": 0.95,
+      "glow": "#b59fff"
     },
     {
       "skill": "CP13-2",
@@ -295,7 +321,8 @@
       "h": 104,
       "x": 104,
       "y": 84,
-      "duration": 0.8
+      "duration": 0.8,
+      "glow": "#7bdbff"
     },
     {
       "skill": "CP14-1",
@@ -306,7 +333,8 @@
       "h": 116,
       "x": 68,
       "y": 96,
-      "duration": 1.9
+      "duration": 1.9,
+      "glow": "#ffa046"
     },
     {
       "skill": "CP14-2",
@@ -317,7 +345,8 @@
       "h": 104,
       "x": 112,
       "y": 86,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#56c1ff"
     },
     {
       "skill": "CP15-1",
@@ -328,7 +357,8 @@
       "h": 56,
       "x": 64,
       "y": 48,
-      "duration": 1.2
+      "duration": 1.2,
+      "glow": "#70adff"
     },
     {
       "skill": "CP15-2",
@@ -339,7 +369,8 @@
       "h": 240,
       "x": 112,
       "y": 212,
-      "duration": 2.6
+      "duration": 2.6,
+      "glow": "#5adaff"
     },
     {
       "skill": "CP16-1",
@@ -350,7 +381,8 @@
       "h": 132,
       "x": 106,
       "y": 118,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#6bffe3"
     },
     {
       "skill": "CP16-2",
@@ -361,7 +393,8 @@
       "h": 88,
       "x": 64,
       "y": 44,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#6ed0ff"
     },
     {
       "skill": "CP17-1",
@@ -372,7 +405,8 @@
       "h": 124,
       "x": 40,
       "y": 94,
-      "duration": 3
+      "duration": 3,
+      "glow": "#5afffa"
     },
     {
       "skill": "CP17-2",
@@ -383,7 +417,8 @@
       "h": 256,
       "x": 92,
       "y": 232,
-      "duration": 5
+      "duration": 5,
+      "glow": "#ffb458"
     },
     {
       "skill": "CP18-1",
@@ -394,7 +429,8 @@
       "h": 100,
       "x": 88,
       "y": 78,
-      "duration": 2.5
+      "duration": 2.5,
+      "glow": "#6dd9ff"
     },
     {
       "skill": "CP18-2",
@@ -405,7 +441,8 @@
       "h": 136,
       "x": 128,
       "y": 104,
-      "duration": 2.9
+      "duration": 2.9,
+      "glow": "#a4ff80"
     },
     {
       "skill": "CP19-1",
@@ -416,7 +453,8 @@
       "h": 160,
       "x": 96,
       "y": 140,
-      "duration": 4.8
+      "duration": 4.8,
+      "glow": "#ffe67c"
     },
     {
       "skill": "CP19-2",
@@ -427,7 +465,8 @@
       "h": 136,
       "x": 98,
       "y": 118,
-      "duration": 3.6
+      "duration": 3.6,
+      "glow": "#b969ff"
     },
     {
       "skill": "CP20-1",
@@ -438,7 +477,8 @@
       "h": 120,
       "x": 62,
       "y": 108,
-      "duration": 3.3
+      "duration": 3.3,
+      "glow": "#dbff7f"
     },
     {
       "skill": "CP20-2",
@@ -449,7 +489,8 @@
       "h": 108,
       "x": 50,
       "y": 100,
-      "duration": 3
+      "duration": 3,
+      "glow": "#53c0ff"
     },
     {
       "skill": "CP21-1",
@@ -460,7 +501,8 @@
       "h": 96,
       "x": 64,
       "y": 78,
-      "duration": 2.7
+      "duration": 2.7,
+      "glow": "#fff98a"
     },
     {
       "skill": "CP21-2",
@@ -471,7 +513,8 @@
       "h": 168,
       "x": 98,
       "y": 152,
-      "duration": 2
+      "duration": 2,
+      "glow": "#ffe0c7"
     },
     {
       "skill": "CP22-1",
@@ -482,7 +525,8 @@
       "h": 116,
       "x": 76,
       "y": 106,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#ae58ff"
     },
     {
       "skill": "CP22-2",
@@ -493,7 +537,8 @@
       "h": 168,
       "x": 96,
       "y": 128,
-      "duration": 3
+      "duration": 3,
+      "glow": "#50daff"
     },
     {
       "skill": "CP23-1",
@@ -504,7 +549,8 @@
       "h": 84,
       "x": 64,
       "y": 42,
-      "duration": 3
+      "duration": 3,
+      "glow": "#5ac0ff"
     },
     {
       "skill": "CP23-2",
@@ -515,7 +561,8 @@
       "h": 264,
       "x": 120,
       "y": 228,
-      "duration": 3
+      "duration": 3,
+      "glow": "#6fa2ff"
     },
     {
       "skill": "CP24-1",
@@ -526,7 +573,8 @@
       "h": 150,
       "x": 136,
       "y": 132,
-      "duration": 3.4
+      "duration": 3.4,
+      "glow": "#ffc687"
     },
     {
       "skill": "CP24-2",
@@ -537,7 +585,8 @@
       "h": 92,
       "x": 48,
       "y": 78,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#fdff87"
     },
     {
       "skill": "CP25-1",
@@ -548,18 +597,20 @@
       "h": 220,
       "x": 100,
       "y": 192,
-      "duration": 3.9
+      "duration": 3.9,
+      "glow": "#c97aff"
     },
     {
       "skill": "CP25-2",
-      "family": "ice",
-      "name": "frost-nova",
-      "grid": 7,
-      "w": 288,
-      "h": 192,
-      "x": 144,
-      "y": 150,
-      "duration": 3.4
+      "family": "formation",
+      "name": "ScriptureSeal",
+      "grid": 4,
+      "w": 320,
+      "h": 184,
+      "x": 160,
+      "y": 92,
+      "duration": 6.64,
+      "glow": "#69ffff"
     },
     {
       "skill": "CP26-1",
@@ -570,7 +621,8 @@
       "h": 112,
       "x": 68,
       "y": 90,
-      "duration": 2.8
+      "duration": 2.8,
+      "glow": "#70cdff"
     },
     {
       "skill": "CP26-2",
@@ -581,7 +633,8 @@
       "h": 100,
       "x": 26,
       "y": 84,
-      "duration": 1.2
+      "duration": 1.2,
+      "glow": "#c875ff"
     },
     {
       "skill": "CP27-1",
@@ -592,7 +645,8 @@
       "h": 92,
       "x": 54,
       "y": 76,
-      "duration": 2
+      "duration": 2,
+      "glow": "#6c91ff"
     },
     {
       "skill": "CP27-2",
@@ -603,7 +657,8 @@
       "h": 184,
       "x": 124,
       "y": 148,
-      "duration": 2.7
+      "duration": 2.7,
+      "glow": "#69afff"
     },
     {
       "skill": "CP28-1",
@@ -614,7 +669,8 @@
       "h": 84,
       "x": 104,
       "y": 70,
-      "duration": 1.5
+      "duration": 1.5,
+      "glow": "#96ffe0"
     },
     {
       "skill": "CP28-2",
@@ -625,7 +681,8 @@
       "h": 120,
       "x": 62,
       "y": 108,
-      "duration": 2
+      "duration": 2,
+      "glow": "#87b1ff"
     },
     {
       "skill": "CP29-1",
@@ -636,7 +693,8 @@
       "h": 104,
       "x": 68,
       "y": 92,
-      "duration": 4
+      "duration": 4,
+      "glow": "#6c9cff"
     },
     {
       "skill": "CP29-2",
@@ -647,7 +705,8 @@
       "h": 176,
       "x": 84,
       "y": 164,
-      "duration": 3
+      "duration": 3,
+      "glow": "#7499ff"
     },
     {
       "skill": "CP30-1",
@@ -658,7 +717,8 @@
       "h": 128,
       "x": 112,
       "y": 92,
-      "duration": 3.9
+      "duration": 3.9,
+      "glow": "#ff9e45"
     },
     {
       "skill": "CP30-2",
@@ -669,7 +729,8 @@
       "h": 156,
       "x": 144,
       "y": 124,
-      "duration": 1.9
+      "duration": 1.9,
+      "glow": "#7bb9ff"
     },
     {
       "skill": "CP31-1",
@@ -680,7 +741,8 @@
       "h": 104,
       "x": 64,
       "y": 96,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#5dfff7"
     },
     {
       "skill": "CP31-2",
@@ -691,7 +753,8 @@
       "h": 76,
       "x": 30,
       "y": 68,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#ff6dab"
     },
     {
       "skill": "CP32-1",
@@ -702,7 +765,8 @@
       "h": 80,
       "x": 56,
       "y": 40,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#c9d6ff"
     },
     {
       "skill": "CP32-2",
@@ -713,7 +777,8 @@
       "h": 160,
       "x": 80,
       "y": 60,
-      "duration": 3
+      "duration": 3,
+      "glow": "#ded5ff"
     },
     {
       "skill": "CP33-1",
@@ -724,7 +789,8 @@
       "h": 96,
       "x": 36,
       "y": 84,
-      "duration": 0.9
+      "duration": 0.9,
+      "glow": "#ff9a3b"
     },
     {
       "skill": "CP33-2",
@@ -735,7 +801,8 @@
       "h": 136,
       "x": 84,
       "y": 106,
-      "duration": 0.9
+      "duration": 0.9,
+      "glow": "#ffbb49"
     },
     {
       "skill": "CP34-1",
@@ -746,7 +813,8 @@
       "h": 104,
       "x": 76,
       "y": 84,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#52d9ff"
     },
     {
       "skill": "CP34-2",
@@ -757,7 +825,8 @@
       "h": 168,
       "x": 92,
       "y": 146,
-      "duration": 5
+      "duration": 5,
+      "glow": "#6ad5ff"
     },
     {
       "skill": "CP35-1",
@@ -768,7 +837,8 @@
       "h": 116,
       "x": 88,
       "y": 94,
-      "duration": 4.6
+      "duration": 4.6,
+      "glow": "#ff8b32"
     },
     {
       "skill": "CP35-2",
@@ -779,7 +849,8 @@
       "h": 172,
       "x": 124,
       "y": 150,
-      "duration": 2.5
+      "duration": 2.5,
+      "glow": "#c885ff"
     },
     {
       "skill": "CP36-1",
@@ -790,7 +861,8 @@
       "h": 112,
       "x": 52,
       "y": 102,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#a74eff"
     },
     {
       "skill": "CP36-2",
@@ -801,7 +873,8 @@
       "h": 176,
       "x": 130,
       "y": 156,
-      "duration": 5
+      "duration": 5,
+      "glow": "#ffd0ff"
     },
     {
       "skill": "CP37-1",
@@ -812,7 +885,8 @@
       "h": 100,
       "x": 48,
       "y": 90,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#9ab8ff"
     },
     {
       "skill": "CP37-2",
@@ -823,7 +897,8 @@
       "h": 168,
       "x": 64,
       "y": 128,
-      "duration": 2.6
+      "duration": 2.6,
+      "glow": "#55e5ff"
     },
     {
       "skill": "CP38-1",
@@ -834,7 +909,8 @@
       "h": 92,
       "x": 56,
       "y": 80,
-      "duration": 1.6
+      "duration": 1.6,
+      "glow": "#fdf2ff"
     },
     {
       "skill": "CP38-2",
@@ -845,7 +921,8 @@
       "h": 130,
       "x": 104,
       "y": 106,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#a149ff"
     },
     {
       "skill": "CP39-1",
@@ -856,7 +933,8 @@
       "h": 248,
       "x": 140,
       "y": 206,
-      "duration": 3.8
+      "duration": 3.8,
+      "glow": "#ad62ff"
     },
     {
       "skill": "CP39-2",
@@ -867,7 +945,8 @@
       "h": 144,
       "x": 80,
       "y": 72,
-      "duration": 4
+      "duration": 4,
+      "glow": "#c285ff"
     },
     {
       "skill": "CP40-1",
@@ -878,7 +957,8 @@
       "h": 160,
       "x": 84,
       "y": 150,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#a758ff"
     },
     {
       "skill": "CP40-2",
@@ -889,7 +969,8 @@
       "h": 132,
       "x": 92,
       "y": 124,
-      "duration": 4
+      "duration": 4,
+      "glow": "#a353ff"
     },
     {
       "skill": "CP41-1",
@@ -900,7 +981,8 @@
       "h": 76,
       "x": 32,
       "y": 68,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#ffac37"
     },
     {
       "skill": "CP41-2",
@@ -911,7 +993,8 @@
       "h": 124,
       "x": 56,
       "y": 108,
-      "duration": 3.4
+      "duration": 3.4,
+      "glow": "#af68ff"
     },
     {
       "skill": "CP42-1",
@@ -922,7 +1005,8 @@
       "h": 128,
       "x": 64,
       "y": 64,
-      "duration": 4
+      "duration": 4,
+      "glow": "#ffdd6d"
     },
     {
       "skill": "CP42-2",
@@ -933,7 +1017,8 @@
       "h": 232,
       "x": 96,
       "y": 204,
-      "duration": 3.5
+      "duration": 3.5,
+      "glow": "#ffe185"
     },
     {
       "skill": "CP43-1",
@@ -944,7 +1029,8 @@
       "h": 128,
       "x": 84,
       "y": 112,
-      "duration": 4.2
+      "duration": 4.2,
+      "glow": "#b671ff"
     },
     {
       "skill": "CP43-2",
@@ -955,7 +1041,8 @@
       "h": 152,
       "x": 60,
       "y": 136,
-      "duration": 2
+      "duration": 2,
+      "glow": "#ffb153"
     },
     {
       "skill": "CP44-1",
@@ -966,7 +1053,8 @@
       "h": 176,
       "x": 112,
       "y": 148,
-      "duration": 2.8
+      "duration": 2.8,
+      "glow": "#ffde7c"
     },
     {
       "skill": "CP44-2",
@@ -977,7 +1065,8 @@
       "h": 116,
       "x": 100,
       "y": 100,
-      "duration": 3.1
+      "duration": 3.1,
+      "glow": "#9f48ff"
     },
     {
       "skill": "CP45-1",
@@ -988,7 +1077,8 @@
       "h": 112,
       "x": 68,
       "y": 104,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#bc6aff"
     },
     {
       "skill": "CP45-2",
@@ -999,7 +1089,8 @@
       "h": 150,
       "x": 104,
       "y": 122,
-      "duration": 3.8
+      "duration": 3.8,
+      "glow": "#b871ff"
     },
     {
       "skill": "CP46-1",
@@ -1010,7 +1101,8 @@
       "h": 84,
       "x": 44,
       "y": 68,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#fff288"
     },
     {
       "skill": "CP46-2",
@@ -1021,7 +1113,8 @@
       "h": 88,
       "x": 64,
       "y": 72,
-      "duration": 0.9
+      "duration": 0.9,
+      "glow": "#ffcd96"
     },
     {
       "skill": "CP47-1",
@@ -1032,7 +1125,8 @@
       "h": 74,
       "x": 60,
       "y": 64,
-      "duration": 3.8
+      "duration": 3.8,
+      "glow": "#ede3ff"
     },
     {
       "skill": "CP47-2",
@@ -1043,7 +1137,8 @@
       "h": 208,
       "x": 144,
       "y": 164,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#ffd08a"
     },
     {
       "skill": "CP48-1",
@@ -1054,7 +1149,8 @@
       "h": 140,
       "x": 48,
       "y": 126,
-      "duration": 3.2
+      "duration": 3.2,
+      "glow": "#9dd8ff"
     },
     {
       "skill": "CP48-2",
@@ -1065,7 +1161,8 @@
       "h": 80,
       "x": 40,
       "y": 70,
-      "duration": 1.2
+      "duration": 1.2,
+      "glow": "#ff5244"
     },
     {
       "skill": "CP49-1",
@@ -1076,7 +1173,8 @@
       "h": 100,
       "x": 48,
       "y": 92,
-      "duration": 3
+      "duration": 3,
+      "glow": "#68cdff"
     },
     {
       "skill": "CP49-2",
@@ -1087,7 +1185,8 @@
       "h": 104,
       "x": 144,
       "y": 88,
-      "duration": 3.1
+      "duration": 3.1,
+      "glow": "#ff9d43"
     },
     {
       "skill": "CP50-1",
@@ -1098,7 +1197,8 @@
       "h": 116,
       "x": 64,
       "y": 102,
-      "duration": 2
+      "duration": 2,
+      "glow": "#82e5ff"
     },
     {
       "skill": "CP50-2",
@@ -1109,7 +1209,8 @@
       "h": 100,
       "x": 56,
       "y": 88,
-      "duration": 2.4
+      "duration": 2.4,
+      "glow": "#ff68ec"
     },
     {
       "skill": "basic-thrust",
@@ -1120,7 +1221,8 @@
       "h": 80,
       "x": 44,
       "y": 64,
-      "duration": 0.5
+      "duration": 0.5,
+      "glow": "#ffc25e"
     },
     {
       "skill": "PT01-1",
@@ -1131,7 +1233,68 @@
       "h": 256,
       "x": 128,
       "y": 196,
-      "duration": 2.45
+      "duration": 2.45,
+      "glow": "#ffbf44"
+    },
+    {
+      "skill": "HA01-1",
+      "name": "CrimsonFang",
+      "family": "crimson",
+      "w": 256,
+      "h": 256,
+      "x": 128,
+      "y": 128,
+      "grid": 5,
+      "duration": 1.02,
+      "glow": "#ff1537"
+    },
+    {
+      "skill": "HA01-2",
+      "name": "CrimsonWheel",
+      "family": "crimson",
+      "w": 256,
+      "h": 256,
+      "x": 128,
+      "y": 128,
+      "grid": 6,
+      "duration": 1.88,
+      "glow": "#ff153d"
+    },
+    {
+      "skill": "HA01-3",
+      "name": "CrimsonTriangle",
+      "family": "crimson",
+      "w": 256,
+      "h": 256,
+      "x": 128,
+      "y": 162,
+      "grid": 7,
+      "duration": 2.8,
+      "glow": "#ff1e54"
+    },
+    {
+      "skill": "HA01-4",
+      "name": "CrimsonWard",
+      "family": "crimson",
+      "w": 256,
+      "h": 256,
+      "x": 128,
+      "y": 162,
+      "grid": 8,
+      "duration": 2.2,
+      "glow": "#ff2056"
+    },
+    {
+      "skill": "HA01-5",
+      "name": "CrimsonPrison",
+      "family": "crimson",
+      "w": 256,
+      "h": 256,
+      "x": 128,
+      "y": 162,
+      "grid": 8,
+      "duration": 4.9,
+      "glow": "#ff2256"
     }
   ]
 }

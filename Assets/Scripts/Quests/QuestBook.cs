@@ -336,7 +336,7 @@ namespace PhamNhanVanDao.Quests
             record.objective = quest.objectives.Length;
             record.count = 0;
             SaveGame.Current.story.merit += quest.merit;
-            SaveGame.Player.cultivationXP += quest.cultivation;
+            SaveGame.Player.GainCultivation(quest.cultivation);
             foreach (var item in quest.items)
             {
                 if (string.IsNullOrEmpty(item.itemId)) continue;

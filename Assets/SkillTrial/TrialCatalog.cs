@@ -4,6 +4,16 @@ using UnityEngine;
 
 namespace PhamNhanVanDao.SkillTrial
 {
+    // Choreography is authored in clip seconds. Keep game time (cooldowns,
+    // immunity and walking) separate from frames, sound and contact events.
+    internal static class SkillTempo
+    {
+        internal const float Rate = .8f;
+        internal static float Clock => Time.time * Rate;
+        internal static float FromSeconds(float seconds) => seconds * Rate;
+        internal static float ToSeconds(float clipTime) => clipTime / Rate;
+    }
+
     // Both scenes sample the same pair of 20 fps sheets. Frame 32 is first contact.
     internal static class MountainArt
     {
@@ -23,7 +33,7 @@ namespace PhamNhanVanDao.SkillTrial
         public TrialSkill Art { get; private set; }
         private float started, until;
         private bool struck;
-        public float Age => Time.time-started;
+        public float Age => SkillTempo.FromSeconds(Time.time-started);
         public bool Opening => Active && !struck;
         // The avatar rises out of the lotus as its portrait clears the play field.
         public float AvatarScale => .43f + .11f*Mathf.SmoothStep(0,1,Age/.55f)
@@ -95,6 +105,10 @@ namespace PhamNhanVanDao.SkillTrial
         public string id, name, school, group, realm, manual, target, description, mode, fx, kind;
         public int qi, cd, power, bonusPower, health, duration;
         public float range, radius;
+        public float span;
+        public float[] contacts;
+        public bool Crimson => mode=="Crimson";
+        public string ResonancePath => "SkillTrial/Resonance/"+(id==CrimsonArts.Prison ? "BloodEclipse" : id);
 
         public bool IsWeapon => mode is "Cone" or "Counter" or "Projectile" or "Combo" or "FocusCone" or "Assassin" or "Boomerang" or "DebuffHit";
     }
@@ -105,6 +119,9 @@ namespace PhamNhanVanDao.SkillTrial
         public const float MaxTargetHealth = 240f;
         public const float MaxQi = 100f;
         public const float Power = 32f;
+        public float HealthLimit { get; private set; } = MaxHealth;
+        public float QiLimit { get; private set; } = MaxQi;
+        private float attack = Power;
         public const float PixelsPerMetre = 77f;
 
         private readonly Dictionary<string, float> readyAt = new();
@@ -146,7 +163,9 @@ namespace PhamNhanVanDao.SkillTrial
         {
             Mountain.Reset();
             readyAt.Clear();
-            Qi = MaxQi;
+            Qi = QiLimit = MaxQi;
+            HealthLimit = MaxHealth;
+            attack = Power;
             Health = 78f;
             AllyHealth = 55f;
             TargetHealth = MaxTargetHealth;
@@ -158,11 +177,14 @@ namespace PhamNhanVanDao.SkillTrial
 
         public void SetOpponentHealth(float hp) => TargetHealth = Mathf.Clamp(hp,1,MaxTargetHealth);
 
-        /// <summary>Trận nhiệm vụ: vào trận với khí huyết, linh lực thật của nhân vật (cùng thang 100) thay vì số của sân tập.</summary>
-        public void Carry(float health, float qi)
+        /// <summary>Trận nhiệm vụ mang theo thể chất đã tu luyện. Sân thử tự do vẫn dùng chỉ số mặc định.</summary>
+        public void Carry(float health, float qi, float hpLimit = MaxHealth, float qiLimit = MaxQi, float powerFactor = 1f)
         {
-            Health = Mathf.Clamp(health, 1f, MaxHealth);
-            Qi = Mathf.Clamp(qi, 0f, MaxQi);
+            HealthLimit = hpLimit;
+            QiLimit = qiLimit;
+            attack = Power * powerFactor;
+            Health = Mathf.Clamp(health, 1f, HealthLimit);
+            Qi = Mathf.Clamp(qi, 0f, QiLimit);
         }
 
         public float Remaining(TrialSkill skill, float now) =>
@@ -190,7 +212,7 @@ namespace PhamNhanVanDao.SkillTrial
             return true;
         }
 
-        public void RecoverQi(float amount) => Qi = Mathf.Clamp(Qi + amount, 0f, MaxQi);
+        public void RecoverQi(float amount) => Qi = Mathf.Clamp(Qi + amount, 0f, QiLimit);
 
         /// <summary>Trừ linh lực cho việc không phải chiêu (né bằng Shift). Thiếu thì không trừ, trả về false.</summary>
         public bool TrySpendQi(float amount)
@@ -201,7 +223,7 @@ namespace PhamNhanVanDao.SkillTrial
         }
 
         public float OutgoingDamage(float coefficient, float now) =>
-            Power * coefficient / 100f * (EmpowerUntil > now ? 1.12f : 1f);
+            attack * coefficient / 100f * (EmpowerUntil > now ? 1.12f : 1f);
 
         public float HurtTarget(float coefficient, float now)
         {
@@ -210,7 +232,7 @@ namespace PhamNhanVanDao.SkillTrial
                 hit *= 0.78f;
             if (TargetMarkUntil > now && hit > 0f)
             {
-                hit += Power * 0.45f;
+                hit += attack * 0.45f;
                 TargetMarkUntil = 0f;
             }
             if (now < TargetDefenceUntil) hit *= 1.10f;
@@ -222,7 +244,7 @@ namespace PhamNhanVanDao.SkillTrial
         public float Heal(float amount, bool ally)
         {
             float before = ally ? AllyHealth : Health;
-            float done = Mathf.Min(MaxHealth - before, amount);
+            float done = Mathf.Min((ally ? MaxHealth : HealthLimit) - before, amount);
             if (ally)
                 AllyHealth += done;
             else
@@ -237,12 +259,12 @@ namespace PhamNhanVanDao.SkillTrial
             Absorbed = 0f;
         }
 
-        public float Incoming(float amount, float now)
+        public float Incoming(float amount, float now, float? worldTime = null)
         {
-            if (Mountain.ProtectedAt(now)) return 0;
+            if (Mountain.ProtectedAt(worldTime ?? now)) return 0;
             if (now < DodgeUntil || now < StealthUntil)
             {
-                CounterUntil = now + 1.5f;
+                CounterUntil = now + SkillTempo.FromSeconds(1.5f);
                 return 0;
             }
             amount *= damageTakenFactor;

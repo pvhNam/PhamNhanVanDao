@@ -14,7 +14,12 @@ namespace PhamNhanVanDao.Core
         LuyenKhi,
         TrucCo,
         KetDan,
-        NguyenAnh
+        NguyenAnh,
+        HoaThan,
+        LuyenHu,
+        HopThe,
+        DaiThua,
+        ChanTien
     }
 
     /// <summary>
@@ -53,7 +58,14 @@ namespace PhamNhanVanDao.Core
         public Realm realm;
         /// <summary>Tầng trong cảnh giới: Luyện Khí 1–9; Trúc Cơ trở lên 1 = sơ kỳ, 2 = trung kỳ, 3 = hậu kỳ.</summary>
         public int stage;
+        // Tổng tu vi kiếm được (kể cả nhiệm vụ) và phần đã dùng. Tệp cũ có spent = 0.
         public int cultivationXP;
+        public int cultivationSpent;
+        internal int FreeXP => cultivationXP - cultivationSpent;
+        internal int Level => CultivationPath.Level(realm, stage);
+        internal float HpLimit => MaxHp + CultivationPath.HpBonus(Level, realm);
+        internal float QiLimit => MaxQi + CultivationPath.QiBonus(Level, realm);
+        internal float PowerFactor => 1f + CultivationPath.AttackBonus(Level, realm) * .01f;
         public SectRank sectRank;
         public HeroBag bag = new();
 
@@ -65,12 +77,13 @@ namespace PhamNhanVanDao.Core
         {
             if (string.IsNullOrEmpty(id)) id = "player_01";
             name ??= "";
-            hp = Mathf.Clamp(hp, 0f, MaxHp);
-            qi = Mathf.Clamp(qi, 0f, MaxQi);
             if (!Enum.IsDefined(typeof(Realm), realm)) realm = Realm.PhamNhan;
             if (!Enum.IsDefined(typeof(SectRank), sectRank)) sectRank = SectRank.ChuaNhapMon;
-            stage = Mathf.Max(0, stage);
+            stage = realm == Realm.PhamNhan ? 0 : Mathf.Clamp(stage, 1, CultivationPath.Stages(realm));
+            hp = Mathf.Clamp(hp, 0f, HpLimit);
+            qi = Mathf.Clamp(qi, 0f, QiLimit);
             cultivationXP = Mathf.Max(0, cultivationXP);
+            cultivationSpent = Mathf.Clamp(cultivationSpent, 0, cultivationXP);
             bag ??= new HeroBag();
             bag.Validate();
         }
@@ -94,19 +107,23 @@ namespace PhamNhanVanDao.Core
         /// <summary>Hồi linh lực theo thời gian, sau quãng nghỉ <see cref="QiRegenDelay"/> kể từ lần tiêu gần nhất.</summary>
         internal void RegenerateQi(float deltaTime)
         {
-            if (qi >= MaxQi || Time.time < qiRestUntil) return;
-            qi = Mathf.Min(MaxQi, qi + QiRegenPerSecond * deltaTime);
+            if (qi >= QiLimit || Time.time < qiRestUntil) return;
+            qi = Mathf.Min(QiLimit, qi + QiRegenPerSecond * deltaTime);
         }
 
         /// <summary>Hồi khí huyết theo thời gian. Tông môn chưa có gì gây sát thương nên không cần quãng nghỉ.</summary>
         internal void RegenerateHp(float deltaTime)
         {
-            if (hp < MaxHp) hp = Mathf.Min(MaxHp, hp + HpRegenPerSecond * deltaTime);
+            if (hp < HpLimit) hp = Mathf.Min(HpLimit, hp + HpRegenPerSecond * deltaTime);
+        }
+
+        internal void GainCultivation(int amount)
+        {
+            cultivationXP += Mathf.Clamp(amount, 0, int.MaxValue - cultivationXP);
         }
 
         /// <summary>
-        /// Nâng cảnh giới và thân phận theo các mốc của cốt truyện (cùng mốc với <see cref="SectStory.Rank"/>).
-        /// Chỉ nâng, không hạ, để sau này hệ thống tu luyện có thể đưa người chơi đi xa hơn truyện.
+        /// Giữ các mốc tu luyện trong truyện và bản lưu cũ. Không hạ cảnh giới người chơi đã tự luyện.
         /// </summary>
         internal void FollowStory(ChapterStep step, bool announce)
         {
@@ -118,11 +135,16 @@ namespace PhamNhanVanDao.Core
                 step >= ChapterStep.Inner ? (Realm.TrucCo, 3) :
                 step >= ChapterStep.Outer ? (Realm.LuyenKhi, 9) :
                 step >= ChapterStep.Jade ? (Realm.LuyenKhi, 5) :
-                step >= ChapterStep.Breath ? (Realm.LuyenKhi, 1) :
                 (Realm.PhamNhan, 0);
             if (toRealm < realm || toRealm == realm && toStage <= stage) return;
+            float oldHp = HpLimit, oldQi = QiLimit;
             realm = toRealm;
             stage = toStage;
+            if (announce)
+            {
+                hp += HpLimit - oldHp;
+                qi += QiLimit - oldQi;
+            }
             if (announce) GameEvents.RaiseRealmChanged(realm, stage);
         }
 

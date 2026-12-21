@@ -49,9 +49,10 @@ namespace PhamNhanVanDao.SkillTrial
             float dt=Time.deltaTime, decay=Mathf.Exp(-14f*dt);
             for(int i=0;i<formation.Length;i++)
             {
+                if(stage.Seals[i].Held) velocity[i]=default;
                 formation[i]=Clamp(formation[i]+velocity[i]*((1-decay)/14f));
                 velocity[i]*=decay;
-                if(Now>=resume[i] && EnemyHealth(i)>0 && (i!=0 || Now>=bound))
+                if(!stage.Seals[i].Held && Now>=resume[i] && EnemyHealth(i)>0 && (i!=0 || Now>=bound))
                     formation[i]=Vector2.MoveTowards(formation[i],Stances[i],dt*(i==0 && Now<state.TargetSlowUntil?62:155));
                 if(rapidLoss[i]>0 && Now-lastRapidNumber[i]>.52f)
                 {
@@ -95,7 +96,7 @@ namespace PhamNhanVanDao.SkillTrial
             Vector2 dir=incoming.sqrMagnitude<.01f?Vector2.right:incoming.normalized;
             float force=fatal?1.4f:broken?1.05f:blocked?.15f:rapid?.30f:heavy||loss>=44?1.18f:
                 Mathf.Lerp(.43f,.88f,loss/43);
-            if(!repulse) ContactFlash(formation[slot],dir,blocked,broken,force,rapid);
+            if(!repulse) ContactFlash(ScrollFoot(slot),dir,blocked,broken,force,rapid);
             float distance=blocked&&!broken?2:motion.Push!=0?motion.Push:force*36;
             if(!blocked && !rapid && Mathf.Abs(distance)<55 && source!="CP13-1" && source!="CP33-2")
                 distance*=1.32f;
@@ -107,7 +108,8 @@ namespace PhamNhanVanDao.SkillTrial
             velocity[slot]=(target-formation[slot])*14;
 
             float span=rapid?.12f:blocked&&!broken?.16f:fatal?.5f:force>=1?.44f:.295f;
-            if(!fatal && (!blocked || broken) && motion.Span>0) span=motion.Span;
+            if((!fatal || source==CrimsonArts.Prison && beat==BloodStorm.LastBeat) &&
+                (!blocked || broken) && motion.Span>0) span=motion.Span;
             resume[slot]=Now+(rapid?.075f:Mathf.Max(.21f,span));
             stagger[slot]=Now+span;
             if(slot==0 && (fatal || (!rapid && (!blocked || broken)))) attackAt=0;

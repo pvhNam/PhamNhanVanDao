@@ -1,4 +1,4 @@
-import {castCel,castCount} from './PixelCasts.mjs';
+import {castCel,castCount,scrollCel} from './PixelCasts.mjs';
 // Pixel courtyard and animation cels. The same PixelFX painter bakes the complete 2D stage.
 export function courtyard(stamp,hex,WHITE,sparkle){
 const C=s=>hex('#'+s), night=C('0d162d'),roof=C('152441'),bronze=C('bc7951'),lit=C('ffc672'),sun=C('ffeaab');
@@ -110,10 +110,11 @@ const gestures=[
 ];
 for(const [who,pal] of Object.entries({Jade:'0b4055 117584 54dbc2 e8ffff',Ember:'59183a 9e2949 f46856 fcc99e',Mist:'29265b 5254a3 9799ee f0ebff'})){
  const [dark,mid,light,white]=pal.split(' ').map(C);
- function paint(p,row,f,cast=null){
+ function paint(p,row,f,cast=null,bare=false){
   let u=f/7,t=Math.sin(Math.PI*u),walk=row===1,step=walk?Math.round(Math.sin(2*Math.PI*f/8)*6):0;
   let swing=row===2,magic=row===3,hit=row===4,dead=row===5,fly=row===6;
   let x=48+96*f,y=58+64*row;
+  if(bare){x=62+128*(f+row*8); y=71;}
   const q=cast?.v;
   if(q){x=62+128*f; y=71+80*row;}
   p.place(x,y);
@@ -185,13 +186,22 @@ for(const [who,pal] of Object.entries({Jade:'0b4055 117584 54dbc2 e8ffff',Ember:
    p.place(x+lean,y+b);
    p.rect(hx-2,hy-2,4,4,skin);p.rect(hx,hy-4,2,4,sun);
    if(f>=5&&f<=10)sparkle(p,hx+3,hy-4,3,light,WHITE,.8);
-  } else if(!magic&&!dead&&!fly){
+  } else if(!bare&&!magic&&!dead&&!fly){
    const a=q?q[6]*Math.PI/180:pose?-.54+(pose[6]+.54)*t:swing?-1.58+u*2.35:walk?-.27:-.54;
    p.place(x+lean+hx,y+b+hy,false,a);
    p.line(0,0,28,0,black);p.line(5,1,26,1,light);p.line(4,0,28,0,white);
    p.line(4,-4,4,4,bronze);p.line(5,-3,5,3,lit);p.dot(4,0,WHITE);
   }
  }
+ // One atlas for the book wielder: unarmed idle/walk, three wrist actions,
+ // and the complete ritual including empty hands at the first and last cels.
+ if(who==='Jade') stamp('ScriptureHands',2048,400,p=>{
+  for(let f=0;f<16;f++){
+   paint(p,f>>3,f%8,null,true);
+   for(let j=0;j<3;j++)paint(p,j+1,f,scrollCel(j,f));
+   paint(p,4,f,{...castCel(49,f),blade:false});
+  }
+ });
  stamp(who,8*96,(7+gestures.length)*64,p=>{
   for(let row=0;row<7+gestures.length;row++)for(let f=0;f<8;f++)paint(p,row,f);
  });

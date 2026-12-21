@@ -1,5 +1,6 @@
 using UnityEngine;
 using PhamNhanVanDao.World;
+using PhamNhanVanDao.SkillTrial;
 
 namespace PhamNhanVanDao.Player
 {
@@ -181,7 +182,8 @@ namespace PhamNhanVanDao.Player
             var action = player.Actions;
             if (action != null && action.Attacking && !(action.Combat.PalmStrike && input.sqrMagnitude>.01f))
             {
-                Face(action.Facing);
+                var cast=action.Combat;
+                Face(cast.Skill?.id==HeavenScroll.Id ? HeavenScroll.Turn(cast.Aim,cast.Age) : action.Facing);
                 Show(WeaponLook.PoseFor(action.Combat));
                 walkTime = 0;
                 return;

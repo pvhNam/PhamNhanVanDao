@@ -169,7 +169,7 @@ namespace PhamNhanVanDao.SkillTrial
         }
 
         public bool MyriadActive => action==Myriad;
-        public float CastAge => Time.time-begin;
+        public float CastAge => SkillTempo.Clock-begin;
         public bool SideCast => MyriadActive && CastAge<LandedAt;
         private Procession procession;
         private static readonly Color Crimson=new(1,.005f,.066f);
