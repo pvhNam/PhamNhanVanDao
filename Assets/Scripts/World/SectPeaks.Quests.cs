@@ -74,7 +74,7 @@ namespace PhamNhanVanDao.World
                     var objective=quest.objectives[i];
                     bool done=i<reached;
                     string text=QuestBook.ObjectiveText(objective);
-                    if(!done && objective.Needed>1) text+=$"  ({record.count}/{objective.Needed})";
+                    if(!done && objective.Needed>1) text+=$"  ({QuestBook.Progress(objective,record.count)}/{objective.Needed})";
                     Label(card,24,y,560,26,(done ? "√  " : "»  ")+text,17,done ? Muted : Paper);
                     y+=30;
                 }
@@ -88,7 +88,7 @@ namespace PhamNhanVanDao.World
             string where=null;
             if(current==QuestStage.Available && QuestBook.TryFront(quest.giver,out spot)) where=giver;
             else if(current==QuestStage.Active && QuestBook.TryCurrent(quest,out var now,out _) && QuestBook.TryLocate(now,out spot))
-                where=now.kind==ObjectiveKind.Talk ? QuestBook.NpcName(now.target) : now.target;
+                where=QuestBook.PlaceName(now);
             if(where!=null && !Near(spot))
                 Button(panel,35,486,925,52,"Tới chỗ "+where,Jade,()=>{Close();player.TeleportTo(spot);});
             else if(current==QuestStage.Active)

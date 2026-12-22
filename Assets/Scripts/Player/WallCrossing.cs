@@ -111,6 +111,12 @@ namespace PhamNhanVanDao.Player
 
         public Vector2 Move(Vector2 velocity, bool doubleJump, bool flying, float altitude)
         {
+            // thế giới mở chưa có lưới tường (không có nền tông môn trong scene): nhảy, bay như bình thường
+            if (map == null)
+            {
+                if (Active || inFlight) Reset();
+                return velocity;
+            }
             Vector2 from = body.position;
             float dt = Time.fixedDeltaTime;
             if (inFlight || (flying && altitude >= Clearance && map.HasFlightGrid))

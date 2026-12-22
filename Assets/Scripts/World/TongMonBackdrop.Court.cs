@@ -78,6 +78,7 @@ namespace PhamNhanVanDao.World
 
         private void SetPaving(Material tile)
         {
+            if (IsRegion) return;   // sân Nội Môn chỉ có ở tông môn
             if (pavingSource != null && routes)
             {
                 tile.SetTexture("_SectRoutes", routes);

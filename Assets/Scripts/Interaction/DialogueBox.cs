@@ -44,6 +44,8 @@ namespace PhamNhanVanDao.Interaction
         private Text nextHint;
         private RectTransform prompt;
         private Text promptText;
+        private RectTransform promptBar;
+        private float promptProgress;
         private Interactable promptTarget;
         private string promptShown;
         private InputAction next;
@@ -211,6 +213,12 @@ namespace PhamNhanVanDao.Interaction
             promptTarget = target;
         }
 
+        /// <summary>Thanh tiến độ dưới lời nhắc khi đang giữ E, từ 0 tới 1 (0: ẩn).</summary>
+        public void SetPromptProgress(float progress)
+        {
+            promptProgress = Mathf.Clamp01(progress);
+        }
+
         private void LateUpdate()
         {
             bool show = !open && promptTarget != null && promptTarget.isActiveAndEnabled;
@@ -237,6 +245,14 @@ namespace PhamNhanVanDao.Interaction
             }
             if (prompt.gameObject.activeSelf != show)
                 prompt.gameObject.SetActive(show);
+            if (show)
+            {
+                bool filling = promptProgress > 0f;
+                if (promptBar.gameObject.activeSelf != filling)
+                    promptBar.gameObject.SetActive(filling);
+                if (filling)
+                    promptBar.anchorMax = new Vector2(promptProgress, promptBar.anchorMax.y);
+            }
         }
 
         // ------------------------------------------------------------------ dựng khung chữ
@@ -264,6 +280,17 @@ namespace PhamNhanVanDao.Interaction
             Stretch(promptText.rectTransform, Vector2.zero, Vector2.zero);
             promptText.horizontalOverflow = HorizontalWrapMode.Overflow;
             promptText.supportRichText = true;
+            // thanh tiến độ khi giữ E: dải mỏng màu vàng ở mép dưới lời nhắc
+            promptBar = NewRect("Tiến độ giữ E", prompt);
+            promptBar.anchorMin = new Vector2(0f, 0f);
+            promptBar.anchorMax = new Vector2(0f, 0f);
+            promptBar.pivot = new Vector2(0f, 0f);
+            promptBar.offsetMin = new Vector2(3f, 3f);
+            promptBar.offsetMax = new Vector2(-3f, 7f);
+            Image fill = promptBar.gameObject.AddComponent<Image>();
+            fill.color = new Color(0.93f, 0.8f, 0.5f, 0.95f);
+            fill.raycastTarget = false;
+            promptBar.gameObject.SetActive(false);
             prompt.gameObject.SetActive(false);
         }
 

@@ -13,6 +13,8 @@ namespace PhamNhanVanDao.World
     /// độ cao của mặt đất đi được và độ rọi nắng, để <see cref="TongMonView"/> đặt nhân vật đúng độ cao và tối đi khi vào
     /// bóng râm, và bản đồ che (số hiệu + độ sâu thô) để biết vật nào đang che nhân vật: cả vật đó mờ đi.
     /// Toạ độ: mặt bằng (x đông, y bắc, mét) cho va chạm; màn hình u = x, v = 0.5 y + 0.866 z, độ sâu d = 0.866 y − 0.5 z.
+    /// Thế giới mở dùng chính lớp này cho từng vùng (Tools/Blender/the_gioi.py): nhiều nền nạp cùng lúc, mỗi nền trả lời
+    /// độ cao trong lõi mặt bằng của mình (<see cref="WorldGround"/>), bảng mờ vật che dùng chung (<see cref="WorldLook"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed partial class TongMonBackdrop : MonoBehaviour
@@ -33,13 +35,11 @@ namespace PhamNhanVanDao.World
 
         private static readonly int SkyId = Shader.PropertyToID("_TongMonSky");
         private static readonly int LookId = Shader.PropertyToID("_TongMonLook");
-        private static readonly int FadeId = Shader.PropertyToID("_TongMonFade");
         private static readonly int MotionId = Shader.PropertyToID("_TongMonMotion");
         // hình đứng thẳng: lên cao một đơn vị màn hình thì gần camera thêm tan 30°
         private static readonly float DepthPerHeight = Mathf.Tan(30f * Mathf.Deg2Rad);
         private static readonly float SinElevation = Mathf.Sin(30f * Mathf.Deg2Rad);
         private static readonly float CosElevation = Mathf.Cos(30f * Mathf.Deg2Rad);
-        private const int FadeTableSize = 256;
 
         // Tọa độ TrainingPost trong tong_mon_layout.py. Cùng một danh sách cho nền sân và bia tập.
         internal static readonly Vector2[] TrainingSites =
@@ -60,6 +60,9 @@ namespace PhamNhanVanDao.World
         [SerializeField] private Vector2 gridOrigin;
         [SerializeField, Min(0.01f)] private float gridCell = 0.25f;
         [SerializeField] private Vector2Int gridSize;
+        [Tooltip("Lõi mặt bằng của vùng (thế giới mở): đa giác ranh giới vùng; điểm nằm trong thì nền này trả lời độ " +
+                 "cao. Để trống là cả lưới.")]
+        [SerializeField] private Vector2[] core = Array.Empty<Vector2>();
 
         [Header("Vật che nhân vật")]
         [Tooltip("Bản đồ che (gzip): số hiệu vật rồi độ sâu, uint16, theo lưới màn hình.")]
@@ -98,21 +101,11 @@ namespace PhamNhanVanDao.World
         private Material[] materials = Array.Empty<Material>();
         private Mesh[] meshes = Array.Empty<Mesh>();
 
-        private Texture2D fadeTable;
-        private readonly byte[] fadeBytes = new byte[FadeTableSize * FadeTableSize];
-        private readonly float[] fades = new float[FadeTableSize * FadeTableSize];
-        private readonly List<int> fading = new List<int>();
-        private readonly HashSet<int> fadingSet = new HashSet<int>();
-        private readonly HashSet<int> covering = new HashSet<int>();
-        private readonly Dictionary<int, int> counts = new Dictionary<int, int>();
-        private Vector3 heroFeet;
-        private float heroGround;
-        private Rect heroImage;
-        private int heroFrame = -10;
-
         public Rect Bounds => bounds;
         internal float ForegroundDepth => -depthHalf;
         public const string CollisionName = "Thanh Huyền Tông • va chạm";
+
+        internal bool HasCover => coverIds != null;
 
         public void Configure(Shader backdropShader, Tile[] backdropTiles, float halfDepth, Rect area, TextAsset heightData,
             TextAsset wallData, TextAsset shadeData, Vector2 origin, float cell, Vector2Int size, DayNightCycle cycle, Light2D global)
@@ -131,6 +124,12 @@ namespace PhamNhanVanDao.World
             globalLight = global;
         }
 
+        /// <summary>Lõi mặt bằng của vùng trong thế giới mở: đa giác ranh giới, điểm nằm trong thì nền này trả lời độ cao.</summary>
+        public void ConfigureCore(Vector2[] polygon) => core = polygon ?? Array.Empty<Vector2>();
+
+        /// <summary>Nền một vùng của thế giới mở (có lõi mặt bằng); tông môn thì không.</summary>
+        private bool IsRegion => core != null && core.Length >= 3;
+
         /// <summary>Bản đồ che: lưới màn hình bắt đầu ở <paramref name="origin"/>, <paramref name="ppu"/> điểm mỗi đơn vị.</summary>
         public void ConfigureCover(TextAsset coverData, Vector2 origin, float ppu, Vector2Int size)
         {
@@ -144,15 +143,19 @@ namespace PhamNhanVanDao.World
         {
             ReadGrid();
             ReadCover();
-            PrepareCourtyard();
-            fadeTable = new Texture2D(FadeTableSize, FadeTableSize, TextureFormat.R8, false, true)
-            {
-                name = "Độ mờ vật che", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.DontSave,
-            };
-            fadeTable.SetPixelData(fadeBytes, 0);
-            fadeTable.Apply(false);
-            Shader.SetGlobalTexture(FadeId, fadeTable);
+            // sân Nội Môn vẽ thêm lúc chạy (TongMonBackdrop.Court.cs): chỉ có ở tông môn, không ở các vùng thế giới
+            if (!IsRegion)
+                PrepareCourtyard();
+            // vùng của thế giới mở nằm trong scene riêng: ngày đêm và ánh sáng chung ở scene gốc, tìm lúc chạy
+            if (sky == null)
+                sky = FindAnyObjectByType<DayNightCycle>();
+            if (globalLight == null)
+                foreach (Light2D light in FindObjectsByType<Light2D>())
+                    if (light.lightType == Light2D.LightType.Global)
+                    {
+                        globalLight = light;
+                        break;
+                    }
             if (shader == null)
             {
                 Debug.LogError("Thiếu shader nền Thanh Huyền Tông.", this);
@@ -162,13 +165,41 @@ namespace PhamNhanVanDao.World
             meshes = new Mesh[tiles.Length];
             for (int i = 0; i < tiles.Length; i++)
                 (materials[i], meshes[i]) = BuildTile(tiles[i]);
+        }
+
+        private void OnEnable()
+        {
+            WorldLook.Add(this);
             UpdateSky();
+        }
+
+        private void OnDisable()
+        {
+            if (!WorldLook.Remove(this))
+                return;
+            // hết nền: tắt bảng mờ và chuyển động cho các thứ khác còn dùng shader
+            Shader.SetGlobalVector(LookId, new Vector4(lampStrength, seeThrough, 0f, 0f));
+            Shader.SetGlobalVector(MotionId, Vector4.zero);
         }
 
         private void LateUpdate()
         {
+            // nhiều vùng nạp cùng lúc: chỉ nền chạy trước làm phần chung, một lần mỗi khung hình
+            if (!WorldLook.FirstThisFrame())
+                return;
             UpdateSky();
-            UpdateFades();
+            WorldLook.UpdateFades(fadeSeconds, minCoveredPoints);
+        }
+
+        /// <summary>Khoảng cách mặt bằng từ một điểm tới lõi của nền này (0 khi nằm trong).</summary>
+        public float DistanceTo(Vector2 plan)
+        {
+            if (core != null && core.Length >= 3)
+                return PlanPolygon.Distance(core, plan);
+            var r = new Rect(gridOrigin, new Vector2(gridSize.x * gridCell, gridSize.y * gridCell));
+            float dx = Mathf.Max(r.xMin - plan.x, 0f, plan.x - r.xMax);
+            float dy = Mathf.Max(r.yMin - plan.y, 0f, plan.y - r.yMax);
+            return dx > 0f || dy > 0f ? Mathf.Sqrt(dx * dx + dy * dy) : 0f;
         }
 
         private void UpdateSky()
@@ -178,79 +209,30 @@ namespace PhamNhanVanDao.World
                 tint = globalLight.color * globalLight.intensity;
             float night = sky != null ? sky.Darkness : 0f;
             Shader.SetGlobalVector(SkyId, new Vector4(tint.r, tint.g, tint.b, night));
-            Shader.SetGlobalVector(LookId, new Vector4(lampStrength, seeThrough, coverIds != null ? 1f : 0f, 0f));
+            Shader.SetGlobalVector(LookId, new Vector4(lampStrength, seeThrough, WorldLook.AnyCover ? 1f : 0f, 0f));
             Shader.SetGlobalVector(MotionId, new Vector4(swayAmount, rippleAmount, fallsSpeed, animate ? 1f : 0f));
         }
 
         /// <summary>
-        /// Chỗ hình nhân vật trên màn hình lúc này: <paramref name="feet"/> là bàn chân (u, v, độ sâu của hình),
-        /// <paramref name="image"/> là khung hình nhân vật (u, v), <paramref name="ground"/> là độ cao bàn chân (mét, cả
-        /// khi đang nhảy, bay). Vật nào nằm trước, cao hơn đầu gối và đè lên hình thì cả vật mờ đi.
+        /// Đếm điểm che: số hiệu ở các điểm của hình nhân vật (phần trên bàn chân) mà vật nằm trước hình và cao hơn đầu
+        /// gối nhân vật (<see cref="WorldLook.HeroFeet"/>, <see cref="WorldLook.HeroImage"/>). Sàn, bệ, bậc thềm của một
+        /// toà nhà thuộc cùng số hiệu với toà nhà; nếu tính cả chúng thì đứng sát bệ (hay trên bệ mà lưới độ cao thấp hơn
+        /// mặt bệ) cũng làm cả toà nhà mờ, dù nhân vật không hề bị che. Hình nhân vật vắt qua ô của hai vùng thì mỗi vùng
+        /// đếm phần nằm trên bản đồ che của mình.
         /// </summary>
-        public void TrackHero(Vector3 feet, Rect image, float ground)
+        internal void CountCovering(Dictionary<int, int> counts)
         {
-            heroFeet = feet;
-            heroGround = ground;
-            heroImage = image;
-            heroFrame = Time.frameCount;
-        }
-
-        /// <summary>Không còn nhân vật trong cảnh: mọi vật hiện rõ lại.</summary>
-        public void ForgetHero() => heroFrame = -10;
-
-        private void UpdateFades()
-        {
-            covering.Clear();
-            if (coverIds != null && Time.frameCount - heroFrame <= 1)
-                FindCovering();
-            foreach (int id in covering)
-                if (fadingSet.Add(id))
-                    fading.Add(id);
-            if (fading.Count == 0)
+            if (coverIds == null)
                 return;
-
-            float step = Time.deltaTime / fadeSeconds;
-            bool changed = false;
-            for (int k = fading.Count - 1; k >= 0; k--)
-            {
-                int id = fading[k];
-                bool hides = covering.Contains(id);
-                float value = Mathf.MoveTowards(fades[id], hides ? 1f : 0f, step);
-                fades[id] = value;
-                byte stored = (byte)Mathf.RoundToInt(value * 255f);
-                if (fadeBytes[id] != stored)
-                {
-                    fadeBytes[id] = stored;
-                    changed = true;
-                }
-                if (!hides && value <= 0f)
-                {
-                    fading.RemoveAt(k);
-                    fadingSet.Remove(id);
-                }
-            }
-            if (changed && fadeTable != null)
-            {
-                fadeTable.SetPixelData(fadeBytes, 0);
-                fadeTable.Apply(false);
-            }
-        }
-
-        /// <summary>
-        /// Vật che: số hiệu ở các điểm của hình nhân vật (phần trên bàn chân) mà vật nằm trước hình và cao hơn đầu gối
-        /// nhân vật. Sàn, bệ, bậc thềm của một toà nhà thuộc cùng số hiệu với toà nhà; nếu tính cả chúng thì đứng sát
-        /// bệ (hay trên bệ mà lưới độ cao thấp hơn mặt bệ) cũng làm cả toà nhà mờ, dù nhân vật không hề bị che.
-        /// </summary>
-        private void FindCovering()
-        {
-            counts.Clear();
+            Vector3 heroFeet = WorldLook.HeroFeet;
+            Rect heroImage = WorldLook.HeroImage;
             float step = 1f / coverPpu;
             // dưới bàn chân là mặt đất, sàn nhà, mặt cầu nhân vật đang đứng: không tính
             float bottom = Mathf.Max(heroImage.yMin, heroFeet.y + 0.12f);
             int rows = Mathf.FloorToInt((heroImage.yMax - bottom) * coverPpu);
             int columns = Mathf.FloorToInt(heroImage.width * coverPpu);
             float toDepth = 2f * depthHalf / 65535f;
-            float knee = heroGround + lowCover;
+            float knee = WorldLook.HeroGround + lowCover;
             for (int r = 0; r < rows; r++)
             {
                 float v = bottom + (r + 0.5f) * step;
@@ -278,9 +260,6 @@ namespace PhamNhanVanDao.World
                     counts[id] = counts.TryGetValue(id, out int n) ? n + 1 : 1;
                 }
             }
-            foreach (KeyValuePair<int, int> pair in counts)
-                if (pair.Value >= minCoveredPoints)
-                    covering.Add(pair.Key);
         }
 
         // Lớp B có sẵn mặt sân trống. Lấy số hiệu cọc ở giữa thân để giữ nguyên tường phía trước.
@@ -354,7 +333,9 @@ namespace PhamNhanVanDao.World
             if (wallCells == null || wallCells.Length != count)
             {
                 wallCells = null;
-                Debug.LogError("Thiếu hoặc sai kích thước TongMon_Walls.bytes.", this);
+                // vùng thế giới chưa có lưới tường: nhảy đôi, ngự kiếm không vượt tường ở đó (WallCrossing)
+                if (!IsRegion)
+                    Debug.LogError("Thiếu hoặc sai kích thước TongMon_Walls.bytes.", this);
             }
             height = new float[count];
             light = new byte[count];
@@ -479,10 +460,6 @@ namespace PhamNhanVanDao.World
 
         private void OnDestroy()
         {
-            Shader.SetGlobalVector(LookId, new Vector4(lampStrength, seeThrough, 0f, 0f));
-            Shader.SetGlobalVector(MotionId, Vector4.zero);
-            if (fadeTable != null)
-                Destroy(fadeTable);
             foreach (Material m in materials)
                 if (m != null)
                     Destroy(m);

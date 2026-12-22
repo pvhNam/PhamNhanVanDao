@@ -6,8 +6,9 @@ namespace PhamNhanVanDao.Interaction
 {
     /// <summary>
     /// Gắn lên nhân vật chính: tìm thứ tương tác được (<see cref="Interactable"/>) gần nhất trong tầm, hiện lời nhắc
-    /// "[E] ..." trên nó và bấm E (tay cầm: nút trên) thì tương tác. Không tìm khi nhân vật đang bị khoá
-    /// (mở bản đồ, đang nói chuyện).
+    /// "[E] ..." trên nó và bấm E (tay cầm: nút trên) thì tương tác. Thứ cần giữ phím (<see cref="Interactable.HoldSeconds"/>,
+    /// ví dụ hái thảo) thì giữ đủ lâu mới tương tác; buông phím hay đi ra xa là bỏ dở. Không tìm khi nhân vật đang bị
+    /// khoá (mở bản đồ, đang nói chuyện).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerController))]
@@ -19,6 +20,8 @@ namespace PhamNhanVanDao.Interaction
         private PlayerController player;
         private PlayerSpriteAnimation look;
         private InputAction interact;
+        private Interactable holding;
+        private float held;
 
         public PlayerController Player => player;
 
@@ -56,6 +59,7 @@ namespace PhamNhanVanDao.Interaction
         {
             interact.Disable();
             Target = null;
+            holding = null;
             if (DialogueBox.Instance != null)
                 DialogueBox.Instance.SetPrompt(null);
         }
@@ -72,13 +76,36 @@ namespace PhamNhanVanDao.Interaction
             Target = free ? FindNearest() : null;
             if (DialogueBox.Instance != null)
                 DialogueBox.Instance.SetPrompt(Target);
-            // bấm là được (hành động Interact trong InputSystem_Actions có kiểu giữ, nhưng ở đây không cần giữ)
+            // bấm là được (hành động Interact trong InputSystem_Actions có kiểu giữ, nhưng ở đây tự đếm thời gian giữ)
             if (Target != null && interact.WasPressedThisFrame())
             {
                 Interactable target = Target;
                 Face(target.Position);
-                target.Interact(this);
+                if (target.HoldSeconds > 0f)
+                {
+                    holding = target;
+                    held = 0f;
+                }
+                else
+                {
+                    target.Interact(this);
+                }
             }
+            if (holding != null)
+            {
+                if (holding != Target || !holding.CanInteract || !interact.IsPressed())
+                {
+                    holding = null;
+                }
+                else if ((held += Time.deltaTime) >= holding.HoldSeconds)
+                {
+                    Interactable target = holding;
+                    holding = null;
+                    target.Interact(this);
+                }
+            }
+            if (DialogueBox.Instance != null)
+                DialogueBox.Instance.SetPromptProgress(holding != null ? held / holding.HoldSeconds : 0f);
         }
 
         /// <summary>Quay mặt nhân vật về phía một điểm trên mặt bằng.</summary>

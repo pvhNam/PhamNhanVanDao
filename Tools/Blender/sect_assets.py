@@ -1462,6 +1462,112 @@ def bamboo_grove():
     bamboo_clump("grove c", 0.05, -0.45, 6, 2.2, 3.0, seed=23)
 
 
+# ---------------------------------------------------------------- điểm hái (sprite động trong Unity, không ghép vào nền)
+
+def spirit_blade(name, base, angle, length, width, mat, rise=0.9, droop=0.75, n=8):
+    """Lá linh thảo: phiến lá hình mũi mác gấp chữ V theo gân giữa, vươn lên rồi rủ xuống."""
+    ca, sa = math.cos(angle), math.sin(angle)
+    bx, by, bz = base
+    verts, faces = [], []
+    for k in range(n + 1):
+        t = k / n
+        r = length * t
+        z = bz + length * (rise * t - droop * t * t)
+        w = width * math.sin(math.pi * min(1.0, t * 1.08)) * (1.0 - 0.25 * t)
+        cx, cy = bx + ca * r, by + sa * r
+        px, py = -sa * w / 2, ca * w / 2
+        verts += [(cx + px, cy + py, z - w * 0.22), (cx, cy, z), (cx - px, cy - py, z - w * 0.22)]
+    for k in range(n):
+        a = 3 * k
+        faces += [(a, a + 3, a + 4, a + 1), (a + 1, a + 4, a + 5, a + 2)]
+    return K.add_mesh(name, verts, faces, mat, smooth=True)
+
+
+def crystal(name, base, axis, length, radius, mat, sides=6):
+    """Tinh thể lục giác đầu nhọn mọc từ <base> theo hướng <axis>."""
+    ax = Vector(axis).normalized()
+    side = ax.orthogonal().normalized()
+    up = ax.cross(side).normalized()
+    b = Vector(base)
+    rings = [(radius, 0.0), (radius * 0.92, length * 0.72), (0.0, length)]
+    verts, faces = [], []
+    for r, h in rings[:2]:
+        for i in range(sides):
+            a = TAU * i / sides
+            verts.append(tuple(b + ax * h + (side * math.cos(a) + up * math.sin(a)) * r))
+    verts.append(tuple(b + ax * length))
+    tip = len(verts) - 1
+    for i in range(sides):
+        j = (i + 1) % sides
+        faces.append((i, j, sides + j, sides + i))
+        faces.append((sides + i, sides + j, tip))
+    faces.append(tuple(range(sides - 1, -1, -1)))
+    return K.add_mesh(name, verts, faces, mat)
+
+
+@asset("LinhThao", 0)
+def linh_thao():
+    """Bụi linh thảo: khóm lá ngọc bích mọc giữa cỏ, ba nụ linh quang trên cuống mảnh."""
+    grass("tuft", (0, 0, 0), 0.3, 90, 0.22, GRASS(), seed=31)
+    leaf = K.leaves((0.02, 0.2, 0.15), (0.12, 0.46, 0.33), 0.4, scale=14.0, name="SpiritLeaf")
+    rnd = random.Random(41)
+    # ba vòng lá: vòng ngoài xoè rộng, vòng trong dựng đứng, để khóm lá tròn đầy nhìn từ trên xuống
+    for ring, (count, length, width, rise, droop, z) in enumerate(((13, (0.36, 0.48), (0.12, 0.16), (0.9, 1.2), (0.75, 0.95), 0.02),
+                                                                  (9, (0.3, 0.4), (0.11, 0.14), (1.5, 1.9), (1.0, 1.3), 0.04),
+                                                                  (6, (0.22, 0.3), (0.09, 0.11), (2.4, 2.9), (1.4, 1.8), 0.06))):
+        for i in range(count):
+            a = (i + 0.5 * ring) / count * TAU + rnd.uniform(-0.2, 0.2)
+            spirit_blade(f"leaf {ring}.{i}", (0.0, 0.0, z), a, rnd.uniform(*length), rnd.uniform(*width), leaf,
+                         rise=rnd.uniform(*rise), droop=rnd.uniform(*droop))
+    stem = K.simple((0.12, 0.3, 0.2), 0.6, name="SpiritStem")
+    bud = K.emissive((0.25, 0.85, 0.72), (0.2, 0.9, 0.7), 0.9, rough=0.35, name="SpiritBud")
+    for i, (x, y, h) in enumerate(((-0.12, 0.04, 0.6), (0.13, -0.03, 0.52), (0.02, 0.1, 0.7), (0.06, -0.08, 0.44))):
+        tube(f"stem {i}", [(x * 0.2, y * 0.2, 0.08), (x * 0.6, y * 0.6, h * 0.55), (x, y, h)], 0.011, stem)
+        sphere(f"bud {i}", (x, y, h + 0.05), 0.05, bud, squash=1.4)
+        for k in range(4):
+            a = k / 4 * TAU + i
+            spirit_blade(f"sepal {i}.{k}", (x, y, h), a, 0.075, 0.045, leaf, rise=1.7, droop=0.7, n=4)
+    footprint_circle(0, 0, 0.3)
+
+
+def linh_thach_rock():
+    rk = K.rock((0.19, 0.2, 0.19), moss=(0.05, 0.13, 0.03), moss_amount=0.35, scale=3.0)
+    blob("rock", (0.0, 0.05, 0.2), (0.48, 0.34, 0.28), rk, seed=11, rough=0.22, freq=1.3, subdiv=4, flat_bottom=0.0)
+    blob("rock small", (0.4, -0.14, 0.09), (0.17, 0.14, 0.11), rk, seed=12, rough=0.25, flat_bottom=0.0)
+    blob("pebble", (-0.45, -0.2, 0.04), (0.08, 0.07, 0.05), rk, seed=13, subdiv=3, flat_bottom=0.0)
+    for i, (x, y) in enumerate(((-0.42, 0.05), (0.2, -0.32), (0.55, 0.1))):
+        grass(f"tuft {i}", (x, y, 0), 0.12, 24, 0.18, GRASS(), seed=50 + i)
+    footprint_circle(0, 0, 0.45)
+
+
+# (gốc, hướng, dài, bán kính) của các tinh thể: mọc từ mặt đá, chĩa lên và ra phía trước
+LINH_THACH_CRYSTALS = [
+    ((-0.12, -0.12, 0.3), (-0.35, -0.45, 1.0), 0.52, 0.085),
+    ((0.08, -0.16, 0.28), (0.25, -0.5, 1.0), 0.44, 0.075),
+    ((-0.02, 0.02, 0.42), (0.05, -0.15, 1.0), 0.36, 0.07),
+    ((0.3, -0.2, 0.16), (0.8, -0.6, 0.7), 0.3, 0.06),
+    ((-0.3, -0.18, 0.18), (-0.9, -0.5, 0.6), 0.26, 0.055),
+]
+
+
+@asset("LinhThach", 0)
+def linh_thach():
+    """Mạch linh thạch: tảng đá rêu, chùm tinh thể ngọc lục giác phát sáng nhẹ."""
+    linh_thach_rock()
+    gem = K.emissive((0.08, 0.6, 0.5), (0.15, 0.85, 0.65), 0.35, rough=0.1, name="LinhThachCrystal")
+    for i, (base, axis, length, radius) in enumerate(LINH_THACH_CRYSTALS):
+        crystal(f"crystal {i}", base, axis, length, radius, gem)
+
+
+@asset("LinhThachCan", 0)
+def linh_thach_can():
+    """Mạch linh thạch đã đào: cùng tảng đá, chỉ còn chân tinh thể gãy, không sáng."""
+    linh_thach_rock()
+    stub = K.simple((0.3, 0.42, 0.38), 0.35, name="LinhThachStub")
+    for i, (base, axis, length, radius) in enumerate(LINH_THACH_CRYSTALS):
+        crystal(f"stub {i}", base, axis, min(length * 0.22, 0.07), radius * 0.9, stub)
+
+
 # ---------------------------------------------------------------- CLI
 
 def main():

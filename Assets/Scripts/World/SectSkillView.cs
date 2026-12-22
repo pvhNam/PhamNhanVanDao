@@ -143,7 +143,7 @@ namespace PhamNhanVanDao.World
                     stormLayer.transform.localScale=Vector3.one*BloodStorm.Span;
                 }
                 Vector3 point=TongMonView.GroundPoint(c.Goal);
-                point.z=TongMonView.Active.Backdrop.ForegroundDepth-.88f;
+                point.z=TongMonView.Active.ForegroundDepth-.88f;
                 stormLayer.transform.position=point;
             }
             if(stormLayer) stormLayer.enabled=rupture;
@@ -152,7 +152,7 @@ namespace PhamNhanVanDao.World
             if(cue.Rise<1)
             {
                 float span=cue.Sword?7.1f:8.75f;
-                floor.z=TongMonView.Active.Backdrop.ForegroundDepth;
+                floor.z=TongMonView.Active.ForegroundDepth;
                 Show(Cell(cue.Sword?gale:lotus,cue.Rise),floor,span,span,Color.white,-3);
             }
             if(charging && (!c.PalmStrike || serial!=c.CastSerial))
@@ -237,7 +237,7 @@ namespace PhamNhanVanDao.World
         {
             if(!crimsonSheets.TryGetValue(key,out var sheet))
                 crimsonSheets[key]=sheet=new SectClip {name=key,grid=grid,w=2,h=2,x=1,y=1};
-            var at=new Vector3(point.x,point.y,TongMonView.Active.Backdrop.ForegroundDepth);
+            var at=new Vector3(point.x,point.y,TongMonView.Active.ForegroundDepth);
             int order=front?12:key switch
             {
                 "UltimateShade" => -6,
@@ -268,7 +268,7 @@ namespace PhamNhanVanDao.World
             float dx=c.Goal.x-c.Start.x;
             float offset=c.PalmStrike ? -Sign(dx)*Clamp(3.6f-Abs(dx),0,1.55f) : 0;
             avatarOffset=MoveTowards(avatarOffset,offset,Time.deltaTime*5);
-            hero.z=TongMonView.Active.Backdrop.ForegroundDepth;
+            hero.z=TongMonView.Active.ForegroundDepth;
             float size=7.4f*form.AvatarScale+(c.PalmStrike && form.Ultimate ? .82f*Sin(PI*phase) : 0);
             var body=Cell(avatar,(form.AvatarCell(phase)+.5f)/(MountainArt.Grid*MountainArt.Grid));
             Show(body,hero+new Vector3(avatarOffset,.23f,0),size,size,new Color(1,1,1,Min(1,form.Remaining*3)),-2);
@@ -287,7 +287,7 @@ namespace PhamNhanVanDao.World
             Vector3 sealPoint=TongMonView.GroundPoint(c.Goal);
             // The disc spans several map tiles. Draw in front of their depth texture,
             // but keep actors above the indicator until the downward strike.
-            sealPoint.z=TongMonView.Active.Backdrop.ForegroundDepth;
+            sealPoint.z=TongMonView.Active.ForegroundDepth;
             bool strike=MountainArt.InFront(c.CastPhase);
             var sheet=c.Mountain.Ultimate ? heaven : SectArts.Clips[c.Skill.id];
             Show(Cell(sheet,c.CastPhase),sealPoint,width,width,Color.white,strike?11:-1);
@@ -402,7 +402,7 @@ namespace PhamNhanVanDao.World
                 Blade(at,Vector3.down,3.62f*(1-InverseLerp(.54f,1,t)),2);
                 float r=1+6*t;
                 Show(AmbienceSprites.Ripple,at,r,r*.55f,new Color(1,.83f,.32f,1-t),11);
-                at.z=TongMonView.Active.Backdrop.ForegroundDepth;
+                at.z=TongMonView.Active.ForegroundDepth;
                 Show(Cell(rupture,t),at,8.5f,8.5f,Color.white,14);
             }
         }

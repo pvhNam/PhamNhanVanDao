@@ -11,8 +11,8 @@ namespace PhamNhanVanDao.UI
 {
     /// <summary>
     /// Giao diện thường trực trong Thanh Huyền Tông: thanh trạng thái ở góc dưới trái (chân dung, cảnh giới, thân
-    /// phận, khí huyết, linh lực), dòng báo (đột phá, nhận và xong nhiệm vụ), khung theo dõi nhiệm vụ phụ, dấu trên đầu
-    /// NPC và bảng hướng dẫn phím (phím H hoặc nút quyển sách ở góc trên trái). Tự dựng mỗi khi scene tông môn nạp xong, nên không cần đặt vào scene hay chạy lại menu dựng scene.
+    /// phận, khí huyết, linh lực), dòng báo (đột phá, nhận và xong nhiệm vụ), dòng nhận vật phẩm ở mép phải, khung theo
+    /// dõi nhiệm vụ phụ, dấu trên đầu NPC và bảng hướng dẫn phím (phím H hoặc nút quyển sách ở góc trên trái). Tự dựng mỗi khi scene tông môn nạp xong, nên không cần đặt vào scene hay chạy lại menu dựng scene.
     /// Chạy sau các script khác trong mỗi khung hình, để biết túi đồ, sổ, hội thoại đã mở hay đóng ở khung hình đó.
     /// </summary>
     [DefaultExecutionOrder(1000)]
@@ -57,7 +57,9 @@ namespace PhamNhanVanDao.UI
 
         private static void Ensure(Scene scene)
         {
-            if (scene.name != PeakTraining.Home || Instance != null && Instance.gameObject.scene == scene) return;
+            // tông môn và scene gốc của thế giới mở (các scene vùng nạp thêm vào thì không dựng lại)
+            if (scene.name != PeakTraining.Home && scene.name != WorldStreamer.SceneName ||
+                Instance != null && Instance.gameObject.scene == scene) return;
             var hud = new GameObject("Giao diện");
             SceneManager.MoveGameObjectToScene(hud, scene);
             hud.AddComponent<GameHud>();
@@ -81,6 +83,7 @@ namespace PhamNhanVanDao.UI
             BuildToast();
             BuildGuide();
             BuildQuests();
+            BuildPickups();
             GameEvents.RealmChanged += OnRealmChanged;
             GameEvents.QiShort += OnQiShort;
         }
@@ -90,6 +93,7 @@ namespace PhamNhanVanDao.UI
             GameEvents.RealmChanged -= OnRealmChanged;
             GameEvents.QiShort -= OnQiShort;
             ForgetQuests();
+            ForgetPickups();
             if (bust != null) Destroy(bust);
             if (Instance == this) Instance = null;
         }
@@ -103,6 +107,7 @@ namespace PhamNhanVanDao.UI
             if (free) RefreshStatus();
             TickGuide(player.enabled);
             TickQuests(free);
+            TickPickups();
             TickToast();
         }
 

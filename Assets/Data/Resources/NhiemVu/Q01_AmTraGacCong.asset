@@ -41,6 +41,7 @@ MonoBehaviour:
       text: "Tr\u00E0 c\u1EE7a l\u00E3o b\u00E1n tr\u00E0 d\u01B0\u1EDBi d\u1ED1c \u00E0? L\u00E3o v\u1EABn c\u00F2n nh\u1EDB ta\u2026"
     - speaker: ""
       text: "L\u1EA7n n\u00E0y ng\u01B0\u01A1i l\u00EAn \u0111\u00E2y l\u00E0 c\u00F3 vi\u1EC7c th\u1EADt. V\u1EC1 n\u00F3i v\u1EDBi l\u00E3o: mai \u0111\u1ED5i g\u00E1c, ta xu\u1ED1ng tr\u1EA3 \u1EA5m."
+    consume: 0
   - kind: 0
     target: "lao_ban_tra"
     text: "V\u1EC1 b\u00E1o l\u1EA1i cho L\u00E3o B\u00E1n Tr\u00E0"
@@ -54,6 +55,9 @@ MonoBehaviour:
       text: "N\u00F3 u\u1ED1ng h\u1EBFt r\u1ED3i \u00E0? T\u1ED1t, t\u1ED1t. \u0110\u1EE9a nh\u1ECF \u1EA5y l\u00FAc m\u1EDBi l\u00EAn n\u00FAi c\u0169ng g\u00E1nh n\u01B0\u1EDBc nh\u01B0 c\u1EADu b\u00E2y gi\u1EDD."
     - speaker: ""
       text: "L\u00E3o gi\u00E0 r\u1ED3i, leo d\u1ED1c kh\u00F4ng n\u1ED5i n\u1EEFa. L\u00E3o s\u1EBD nh\u1EDD ch\u1EA5p s\u1EF1 ghi c\u00F4ng cho c\u1EADu."
+    consume: 0
   merit: 30
   cultivation: 10
-  items: []
+  items:
+  - itemId: linh_thach
+    quantity: 5

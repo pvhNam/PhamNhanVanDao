@@ -167,6 +167,12 @@ namespace PhamNhanVanDao.UI
             if (quest != null) Announce("Hoàn thành   ·   " + quest.Title + "\n" + QuestBook.RewardText(quest));
         }
 
+        /// <summary>Dòng báo giữa trên màn hình cho hệ thống khác (tên vùng khi bước sang vùng mới...).</summary>
+        internal static void Notice(string text)
+        {
+            if (Instance != null) Instance.Announce(text);
+        }
+
         /// <summary>Hiện một dòng báo ở giữa trên màn hình. Đang có dòng khác thì xếp hàng chờ.</summary>
         internal void Announce(string text)
         {

@@ -34,6 +34,9 @@ namespace PhamNhanVanDao.Interaction
 
         public virtual bool CanInteract => isActiveAndEnabled;
 
+        /// <summary>Phải giữ E chừng này giây mới tương tác (0: bấm là được). Đang giữ thì lời nhắc có thanh tiến độ.</summary>
+        public virtual float HoldSeconds => 0f;
+
         public abstract void Interact(PlayerInteractor who);
 
         protected virtual void OnEnable() => all.Add(this);
