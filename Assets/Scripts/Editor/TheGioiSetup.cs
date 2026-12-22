@@ -231,10 +231,20 @@ namespace PhamNhanVanDao.EditorTools
 
         private static void BuildWorld(WorldData world, WorldStreamer.Region[] regions)
         {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(WorldScene) != null && !AssetDatabase.DeleteAsset(WorldScene))
-                throw new InvalidOperationException("Không xoá được " + WorldScene + " cũ.");
-            if (!AssetDatabase.CopyAsset(SectScene, WorldScene))
-                throw new InvalidOperationException("Không chép được " + SectScene + " sang " + WorldScene);
+            // Chép tông môn đè lên nội dung scene gốc cũ, giữ tệp .meta: xoá rồi chép thì GUID đổi mỗi lần dựng, git hiện
+            // thay đổi thừa và danh sách scene bản build lệch mã.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(WorldScene) == null)
+            {
+                if (!AssetDatabase.CopyAsset(SectScene, WorldScene))
+                    throw new InvalidOperationException("Không chép được " + SectScene + " sang " + WorldScene);
+            }
+            else
+            {
+                if (SceneManager.GetSceneByPath(WorldScene).isLoaded)
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                File.Copy(SectScene, WorldScene, true);
+                AssetDatabase.ImportAsset(WorldScene, ImportAssetOptions.ForceUpdate);
+            }
             Scene scene = EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
             GameObject[] roots = scene.GetRootGameObjects();
             var player = roots.SelectMany(r => r.GetComponentsInChildren<PlayerController>(true)).Single();
@@ -370,7 +380,7 @@ namespace PhamNhanVanDao.EditorTools
             var scenes = EditorBuildSettings.scenes.ToList();
             foreach (string path in new[] { WorldScene }.Concat(regionScenes))
             {
-                // scene gốc chép lại mỗi lần dựng nên đổi GUID: ghi lại mục cũ cùng đường dẫn
+                // ghi lại mục cùng đường dẫn cho GUID trong danh sách luôn khớp tệp .meta (sửa cả mục cũ đã lệch)
                 scenes.RemoveAll(s => s.path == path);
                 scenes.Add(new EditorBuildSettingsScene(path, true));
             }
