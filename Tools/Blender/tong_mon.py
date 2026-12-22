@@ -528,12 +528,15 @@ def build_scatter():
             if any(abs(px - fx) < 3.2 for _, fx, _, _ in L.MOUNTAIN_FALLS):
                 continue
             v = rnd.randrange(3)
-            if rnd.random() < 0.7:
-                place(f"pine{v}", tree_builder("pine", v), px, py, h - 0.3, rnd.uniform(0, 360), rnd.uniform(2.2, 3.4),
-                      block=False)
-            else:
-                place(f"green{v}", tree_builder("green", v), px, py, h - 0.3, rnd.uniform(0, 360), rnd.uniform(2.0, 2.8),
-                      block=False)
+            pine = rnd.random() < 0.7
+            yaw = rnd.uniform(0, 360)
+            s = rnd.uniform(2.2, 3.4) if pine else rnd.uniform(2.0, 2.8)
+            # lối rừng sau cổng hậu sơn: bỏ cây sau khi đã rút đủ số ngẫu nhiên, để rừng chỗ khác giữ nguyên
+            bx, bw, by0, by1 = L.BACK_PATH
+            if abs(px - bx) < bw and by0 < py < by1:
+                continue
+            kind = "pine" if pine else "green"
+            place(f"{kind}{v}", tree_builder(kind, v), px, py, h - 0.3, yaw, s, block=False)
         y += 2.3
     # cây ngoài tường nam
     for i in range(40):
@@ -543,6 +546,16 @@ def build_scatter():
         kind = rnd.choice(["green", "green", "pine", "maple"])
         v = rnd.randrange(3)
         place(f"{kind}{v}", tree_builder(kind, v), x, y, 0.0, rnd.uniform(0, 360), rnd.uniform(1.6, 2.4), block=False)
+
+
+def build_back_gate():
+    """Cổng hậu sơn và bậc đá sau cổng lên rừng núi. Bậc không ghi vào RAMPS: người chơi bước qua cổng là sang thế giới
+    (cổng chuyển cảnh trong Unity), không đi lên bậc; ghi vào thì đổi chỗ trống của cỏ và vật rải."""
+    name, x, y, rot, s = L.BACK_GATE
+    place("SectGate", kit("SectGate"), x, y, L.ground_z(x, y), rot, s)
+    sname, sx, sy, z0, z1, w = L.BACK_STAIR
+    n = max(1, round((z1 - z0) / L.STEP_RISE))
+    direct(lambda: T.stair_run(sname, (sx, sy), (0, 1), n * L.STEP_RUN, z0, z1, w, base=z0 - 0.6), occlude=False)
 
 
 def build_grass():
@@ -645,6 +658,7 @@ def build():
     build_village()
     build_trees()
     build_scatter()
+    build_back_gate()
     if "--no-grass" not in sys.argv:
         build_grass()
 
@@ -1398,14 +1412,24 @@ def export_maps(out_dir, g):
     # 1. bản đồ màu, 6 px/m
     aim_camera(x0, x1, y0, y1, 6, top_down=True)
     render_still(os.path.join(out_dir, "TongMon_Map.jpg"), 24, "JPEG")
-    # 2. độ rọi: mọi thứ trắng, nhà/cây/cỏ ẩn khỏi camera nhưng vẫn đổ bóng
+    # phong cách anime trộn pixel (phong_cach.py): đổi màu, nét cọ nhẹ ngay trên ảnh vừa render
+    import phong_cach as PC
+    PC.style_map_file(os.path.join(out_dir, "TongMon_Map.jpg"))
+    # 2. độ rọi: mọi thứ trắng, nhà/cây/đồ vật ẩn khỏi camera nhưng vẫn đổ bóng. Thảm cỏ thì không đổ bóng: ngọn cỏ
+    # làm nhân vật đi trên bãi cỏ tối sáng lấm tấm (như the_gioi.sun_map)
     aim_camera(x0, x1, y0, y1, 1.0 / g.cell, top_down=True)
     hidden = occluder_objects(everything_placed=True)
     set_camera_visible(hidden, False)
+    grass = [ob for ob in bpy.data.objects
+             if ob.instance_type == "COLLECTION" and ob.name.startswith("Cỏ ") and not ob.hide_render]
+    for ob in grass:
+        ob.hide_render = True
     scene.view_layers[0].material_override = white_material()
     with linear_exr_settings(16), Settings(cycles__use_denoising=True, cycles__filter_width=1.0):
         lum = render_exr(os.path.join(out_dir, "_shade.exr"))[..., :3].mean(axis=2)[::-1]   # hàng 0 = phía nam
     scene.view_layers[0].material_override = None
+    for ob in grass:
+        ob.hide_render = False
     set_camera_visible(hidden, True)
     lo, hi = np.percentile(lum, 3), np.percentile(lum, 97)
     shade = np.clip((lum - lo) / max(hi - lo, 1e-6), 0.0, 1.0)

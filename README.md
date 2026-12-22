@@ -24,6 +24,8 @@ Cả tông môn là một cảnh Blender dựng bằng script: `Tools/Blender/to
 
 Cảnh được render thành 20 ô nền trong `Assets/Art/TongMon/Tiles`. Mỗi ô có sáu ảnh: màu (`A_`), độ sâu 16 bit (`D_`), số hiệu vật che 16 bit (`O_`), cảnh khi bỏ hẳn nhà, cây, tường (`B_`), ánh đèn ban đêm (`L_`) và mặt nạ chuyển động (`M_`, nửa độ phân giải: đỏ là mặt nước, xanh lá là thác và bọt chân thác, xanh dương là lá cây, cỏ, lúa). Shader `TongMonBackdrop.shader` ghi độ sâu thật của từng điểm ảnh, nên nhà, tường và cây đứng trước nhân vật sẽ che nhân vật đúng chỗ. Khi một vật nằm trước và đè lên hình nhân vật, cả vật đó mờ đi (đứng cạnh thì không). Mỗi ngôi nhà, cây, đèn là một vật; tường, rào và lan can dài thì chia thành từng đoạn 8 m. `TongMonBackdrop.cs` tìm vật che bằng bản đồ che `TongMon_Cover.bytes`. Ban đêm, nền tối theo ánh sáng chung và hiện lớp đèn. Mỗi ngọn đèn có thêm đèn 2D để soi nhân vật, và đèn có bloom.
 
+Ảnh nền render chân thật, rồi chỉnh màu cho tươi sáng: vùng tối được nâng lên, cỏ lá xanh tươi, nước trong hơn, rõ nét thêm chút (`Tools/Blender/phong_cach.py`, chạy sau khi render, không làm mờ hay đổi nét vẽ).
+
 Cảnh tĩnh được làm cho sống động theo lớp `M_`: lá cây, cỏ, lúa đung đưa theo từng đợt gió; mặt hồ, suối gợn sóng và lấp lánh; nước thác chảy thành vệt xuống, bọt chân thác sôi. Độ mạnh chỉnh trong `TongMonBackdrop` (mục "Chuyển động"). `SectAmbience` thêm vòng sóng loang ra từ chỗ cá chép bơi và chỗ thác đổ, cùng hơi nước bốc lên ở chân thác.
 
 Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng bắc). `TongMonView.cs` đặt hình nhân vật lên màn hình ở độ cao mặt đất dưới chân, lấy từ `TongMon_Height.bytes`, nên lên bậc thang hay qua cầu thì nhân vật cao lên theo. Bậc trước các nhà cũng đi lên được: tới chiếu nghỉ trước cửa, vào trong võ đường và ba gian giữa Vạn Khí Các, lên hai tầng thềm Chính Điện; mép bệ, má bậc, cột và lan can vẫn chặn. Nhân vật cũng tối đi khi đứng trong bóng nhà, bóng cây (`TongMon_Shade.bytes`). Mọi khối đá (đá rải, đá cuội bờ hồ, bờ suối) đều chặn đường đúng theo hình khối đá, nên phải đi vòng; riêng đá dưới gầm hay sát chân cầu, bậc thang thì không chặn để lối lên cầu luôn thông. Đá rải lớn che nhân vật thì mờ đi như nhà, cây. Va chạm là các viền đi được do Blender tính sẵn, nằm dưới **Thanh Huyền Tông • va chạm** trong Hierarchy. Bản đồ phím M là ảnh nhìn thẳng từ trên xuống (`TongMon_Map.jpg`).
@@ -45,7 +47,11 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
    Thêm hoặc bớt vật che (nhà, cây, cầu, đồ vật) thì render lại lớp `O` cho mọi ô (`tiles <thư mục> 1 O`, khoảng 2 phút) trước khi chạy `cover`, vì số hiệu vật đánh theo thứ tự dựng.
 
    Lệnh `data` báo đường đi từ chỗ xuất hiện tới từng truyền tống trận. Nó cũng ghi `_walk.png` (đỏ là chỗ bị chặn) để kiểm tra.
-3. Chép `TongMon.json`, `TongMon_Height.bytes`, `TongMon_Shade.bytes`, `TongMon_Cover.bytes` và `TongMon_Map.jpg` vào `Assets/Art/TongMon/`, rồi chép các ảnh `A_`, `B_`, `D_`, `O_`, `L_`, `M_` vào `Assets/Art/TongMon/Tiles/`. Không chép `_walk.png`.
+
+   Chỉnh màu tươi sáng: chép ô vừa render vào `Logs/TongMon_Goc/Tiles` (chỗ giữ ô gốc), rồi chạy (khoảng 10 phút cả tông môn; `--only=0_1,1_3` chỉ chỉnh các ô đổi):
+
+   `blender -b --factory-startup -P Tools/Blender/phong_cach.py -- ve Logs/TongMon_Goc/Tiles <thư mục hậu kỳ>`
+3. Chép `TongMon.json`, `TongMon_Height.bytes`, `TongMon_Shade.bytes`, `TongMon_Cover.bytes` và `TongMon_Map.jpg` vào `Assets/Art/TongMon/`, rồi chép ảnh `A_`, `B_` từ thư mục hậu kỳ và `D_`, `O_`, `L_`, `M_` từ ô gốc vào `Assets/Art/TongMon/Tiles/`. Không chép `_walk.png`.
 4. Trong Unity, chọn **Tools → Phàm Nhân Vấn Đạo → Dựng Thanh Huyền Tông 3D**.
 
 ### NPC và hội thoại
@@ -64,15 +70,16 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   - Người có dấu **!** vàng trên đầu đang có việc nhờ: nói chuyện (**E**) là nhận.
   - Dấu **?** xanh là người bạn cần gặp cho nhiệm vụ đang làm.
   - Khung **Nhiệm vụ phụ** dưới các thẻ góc trên trái hiện mục tiêu đang làm của tối đa ba nhiệm vụ.
-  - Sổ **J** có nút **Nhiệm vụ phụ** ở đầu trang: danh sách việc đang làm, có thể nhận, đã xong, kèm mục tiêu, phần thưởng và nút **Tới chỗ…** (dịch chuyển tới như nhiệm vụ chính).
+  - Sổ **J** có nút **Nhiệm vụ phụ** ở đầu trang: danh sách việc đang làm, có thể nhận, đã xong, kèm mục tiêu, phần thưởng và nút **Tới chỗ…** (dịch chuyển tới như nhiệm vụ chính). Mục tiêu thu thập thì nút đưa tới điểm hái gần nhất còn hái được.
   - Nhận, sang bước mới hay xong việc đều có dòng báo giữa trên màn hình.
-- **Ba nhiệm vụ mẫu:**
+- **Bốn nhiệm vụ mẫu:**
 
   | Asset | Người giao | Điều kiện | Mục tiêu | Thưởng |
   |---|---|---|---|---|
-  | `Q01_AmTraGacCong` | Lão Bán Trà | Không có | Gặp Đệ Tử Gác Cổng, rồi về báo lão | 30 cống hiến, 10 tu vi |
-  | `Q02_TiengDongRungTruc` | Quản Sự Phòng Xá | Đệ tử tạp dịch | Tới rừng trúc Hậu Sơn, rồi về báo | 60 cống hiến, 20 tu vi |
+  | `Q01_AmTraGacCong` | Lão Bán Trà | Không có | Gặp Đệ Tử Gác Cổng, rồi về báo lão | 30 cống hiến, 10 tu vi, 5 Linh Thạch Hạ Phẩm |
+  | `Q02_TiengDongRungTruc` | Quản Sự Phòng Xá | Đệ tử tạp dịch | Tới rừng trúc Hậu Sơn, rồi về báo | 60 cống hiến, 20 tu vi, 2 Hồi Khí Đan |
   | `Q03_HenOSanLuyenVo` | Sư Huynh Ngoại Môn | Xong Q01, Luyện Khí 1 | Đạt Luyện Khí 5, thắng Giáo tập ở khảo hạch Ngoại Môn, quay lại gặp | 100 cống hiến, 40 tu vi, 1 Khinh Thân Đan |
+  | `Q04_LinhThaoChoLoDan` | Đan Sư Luyện Đan | Đệ tử tạp dịch | Hái 5 Linh Thảo (nộp khi xong), mang về Nhà Luyện Đan | 40 cống hiến, 15 tu vi, 2 Hồi Khí Đan |
 
 - **Thêm nhiệm vụ:**
   - Chuột phải trong `Assets/Data/Resources/NhiemVu` → **Create → Phàm Nhân Vấn Đạo → Nhiệm vụ**, rồi điền trong Inspector.
@@ -88,9 +95,10 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
     | `Reach` | Đi vào vùng tròn quanh một điểm (toạ độ mặt bằng như chỗ đứng NPC). | `target` = tên chỗ, `point`, `radius` |
     | `Defeat` | Thắng đối thủ (sự kiện `EnemyDefeated`). Với `count` 1, trận đã thắng từ trước cũng tính. | `target` = mã đối thủ, `count` |
     | `Realm` | Đạt cảnh giới và tầng. Đã đạt sẵn thì qua luôn. | `realm`, `stage` |
+    | `Collect` | Trong túi có đủ `count` món. Đã có sẵn từ trước cũng tính. Bật `consume` thì số đồ này bị lấy đi khi xong nhiệm vụ (nộp đồ). | `target` = mã vật phẩm, `count`, `consume` |
 
   - Mã đối thủ hiện có (trận cốt truyện): `giao_tap_ngoai_mon`, `trieu_vu`, `giao_dau_noi_mon`, `linh_ho_di_bien`.
-  - **Phần thưởng:** cống hiến, tu vi (`PlayerState.cultivationXP`) và vật phẩm. Hiện chỉ trao được `khinh_than_dan`; mã khác chờ hệ thống vật phẩm (game ghi cảnh báo trong Console).
+  - **Phần thưởng:** cống hiến, tu vi (`PlayerState.cultivationXP`) và vật phẩm (mã trong `Assets/Data/Resources/VatPham`, xem mục Vật phẩm). Mã không có trong danh mục thì bỏ qua và ghi cảnh báo trong Console.
 - **Code** nằm trong `Assets/Scripts/Quests`:
   - `QuestDefinition`: dữ liệu một nhiệm vụ.
   - `QuestBook`: đọc mọi nhiệm vụ trong `Resources/NhiemVu`, cho NPC giao việc, đẩy mục tiêu theo `GameEvents` và trao thưởng. Chạy ở mọi scene, nên thắng ở Sân thử chiêu cũng được tính.
@@ -98,27 +106,80 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   - Tiến độ lưu trong `SaveGame.Current.quests` (`QuestLog`). Giao diện ở `GameHud.Quests.cs` và `SectPeaks.Quests.cs`.
 - **Cốt truyện chính** vẫn là chuỗi `ChapterStep` trong `SectStory.cs`, chưa chuyển sang dữ liệu.
 
+### Vật phẩm
+
+- **Trong game:** túi **Tab**, ngăn **Vật phẩm** có ngọc bội, Phù Quy Sơn và mọi vật phẩm đang có (đan dược, nguyên liệu, linh phù). Vật nhiệm vụ nằm ở ngăn **Kỷ vật**. Chọn một món để xem mô tả và số lượng; đan dược có nút **Dùng một viên**. Túi có hơn 9 món thì ô cuối là nút sang trang.
+- **Vật phẩm mẫu** (`Assets/Data/Resources/VatPham`):
+
+  | Asset | Mã | Loại | Công dụng | Có từ |
+  |---|---|---|---|---|
+  | `VP01_KhinhThanDan` | `khinh_than_dan` | Đan dược | Tăng tốc 25% trong 60 giây | 3 viên lúc bắt đầu, thưởng Q03 |
+  | `VP02_HoiKhiDan` | `hoi_khi_dan` | Đan dược | Hồi 40 linh lực | Thưởng Q02 |
+  | `VP03_LinhThao` | `linh_thao` | Nguyên liệu | Không | Hái ở bụi linh thảo, nộp cho Q04 |
+  | `VP04_LinhThach` | `linh_thach` | Nguyên liệu | Không | Đào ở mạch linh thạch, thưởng Q01 |
+
+- **Thêm vật phẩm:**
+  - Chuột phải trong `Assets/Data/Resources/VatPham` → **Create → Phàm Nhân Vấn Đạo → Vật phẩm**, rồi điền trong Inspector. Tên asset quyết định thứ tự trong túi (`VP05_…`).
+  - **Mã (`id`)** ghi vào tệp lưu và dùng trong nhiệm vụ: đã phát hành thì không đổi.
+  - **Loại (`kind`):** `Material` (nguyên liệu), `Pill` (đan dược), `Talisman` (linh phù), `Quest` (vật nhiệm vụ, nằm ở ngăn Kỷ vật).
+  - **`maxStack`:** mang tối đa bao nhiêu món cùng loại. Nhận quá thì phần dư bị bỏ.
+  - **Hình:** kéo ảnh vào `icon`. Chưa có ảnh thì đặt `iconKey` để dùng hình vẽ sẵn: `pill`, `herb`, `stone`, `jade`, `paper`.
+  - **Công dụng (`use`):** `None`, `Swift` (tăng tốc trong `seconds` giây), `Heal` (hồi `power` khí huyết), `Qi` (hồi `power` linh lực).
+- **Code** nằm trong `Assets/Scripts/Items`:
+  - `ItemDefinition`: dữ liệu một vật phẩm.
+  - `ItemBook`: đọc danh mục trong `Resources/VatPham` và là cửa vào túi đồ. Hệ thống khác (điểm hái, quái rơi đồ…) gọi `ItemBook.Give("linh_thao", 3)`: thêm vào túi, ghi bản lưu, rồi phát `GameEvents.ItemCollected`.
+  - Số lượng đang có nằm trong `SaveGame.Player.inventory` (`Inventory` trong `Assets/Scripts/Core`).
+- **Nhận đồ:** mỗi lần túi có thêm đồ (hái, đào, phần thưởng nhiệm vụ), mép phải màn hình hiện một dòng "hình, tên ×số" trong vài giây (`GameHud.Items.cs`). Nhận tiếp cùng món thì cộng dồn vào dòng đó.
+
+### Điểm hái
+
+- **Cách chơi:**
+  - Bụi linh thảo (lá xanh ngọc, nụ sáng) mọc trên các bãi cỏ; mạch linh thạch (tảng đá có chùm tinh thể) nằm ở chân vách đá giữa các tầng. Chỗ nào còn hái được thì có quầng sáng và đốm sáng bay lên, ban đêm rõ hơn.
+  - Đứng cạnh rồi **giữ E**: lời nhắc có thanh tiến độ, đầy thì nhận đồ. Buông phím hay đi ra xa là bỏ dở.
+  - Hái xong, bụi linh thảo biến mất, mạch linh thạch chỉ còn tảng đá. Điểm hái mọc lại sau một khoảng giờ thật (tắt game vẫn tính).
+  - Túi đã mang tối đa món đó thì lời nhắc ghi **Túi đã đầy**, không hái được.
+- **Điểm hái mẫu** (`Assets/Data/Resources/DiemHai`):
+
+  | Asset | Nhận | Giữ E | Mọc lại | Số chỗ |
+  |---|---|---|---|---|
+  | `DH01_BuiLinhThao` | 1–2 Linh Thảo | 0,8 giây | 5 phút | 7 (bãi cỏ Khu Chân Truyền, bờ suối, gốc cây Nội Môn, cạnh ruộng thuốc, Tháp Truyền Thừa, đông nam) |
+  | `DH02_MachLinhThach` | 2–4 Linh Thạch Hạ Phẩm | 1,5 giây | 10 phút | 6 (chân vách các tầng, hai bên đông tây) |
+
+- **Thêm hoặc dời chỗ hái:**
+  - Mở asset trong Inspector, thêm dòng vào `spots`. Dòng mới để trống `id` thì tự được đặt mã kế tiếp (`bui_linh_thao_08`…).
+  - **Mã chỗ** ghi vào tệp lưu (giờ mọc lại): đã phát hành thì không đổi mã. Dời chỗ thì chỉ sửa `point`.
+  - `point` là toạ độ mặt bằng như chỗ đứng NPC. Chỗ đặt phải nằm trên vùng xám của `_walk.png`, còn trống ít nhất 1,75 m quanh gốc (nút **Tới chỗ** đưa người chơi tới 1 m phía nam), và không bị nhà, cây, tường phía trước che (soát bằng lớp `O_`, `D_` như chỗ đứng NPC).
+  - Loại điểm hái mới: chuột phải → **Create → Phàm Nhân Vấn Đạo → Điểm hái**. Hình render bằng `Tools/Blender/sect_assets.py` (mẫu `LinhThao`, `LinhThach`, `LinhThachCan`) rồi chép `<tên>.json`, `<tên>_Color.png`, `<tên>_Normal.png` vào `Assets/Art/Sect3D/<tên>`; ảnh `_Color` nhập là Sprite, 128 điểm ảnh mỗi đơn vị, tâm xoay lấy từ `pivot` của `Color` trong tệp json.
+  - `block` > 0 thì điểm hái chặn đường trong bán kính đó (mạch linh thạch 0,35).
+- **Code** nằm trong `Assets/Scripts/Items`:
+  - `GatherDefinition`: dữ liệu một loại điểm hái và các chỗ đặt.
+  - `GatherSpawner`: khi scene nạp xong, dựng điểm hái cho mọi chỗ thuộc scene đó. Không cần chạy lại menu dựng scene.
+  - `GatherNode`: một điểm hái trong cảnh, giữ E thì gọi `ItemBook.Give`. Giờ mọc lại lưu trong `SaveGame.Current.world` (`WorldState`).
+  - Giữ E là tính năng chung của `Interactable` (`HoldSeconds`), dùng được cho thứ khác cần giữ phím.
+
 ### Lưu game
 
 - **Tệp lưu:** toàn bộ tiến độ nằm trong một tệp `save0.json`:
   - Trên Windows, tệp ở `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Phàm Nhân Vấn Đạo\`.
-  - Gồm người chơi (`PlayerState`: máu, linh lực, cảnh giới, tầng, tu vi, thân phận, túi đồ), cốt truyện, sư môn và nhiệm vụ phụ.
+  - Gồm người chơi (`PlayerState`: máu, linh lực, cảnh giới, tầng, tu vi, thân phận, trang bị, túi vật phẩm), cốt truyện, sư môn, nhiệm vụ phụ và trạng thái thế giới (`WorldState`: giờ mọc lại của điểm hái).
   - Game tự lưu mỗi khi tiến độ đổi.
 - **Bản sao lưu:** mỗi lần ghi, bản trước được giữ ở `save0.json.bak`. Nếu tệp chính hỏng, game dùng bản sao lưu và đổi tên tệp hỏng thành `save0.json.hong`.
-- **Tiến độ cũ:** lần đầu chạy bản này, tiến độ cũ lưu trong PlayerPrefs được chuyển sang tệp.
+- **Tiến độ cũ:**
+  - Lần đầu chạy bản này, tiến độ cũ lưu trong PlayerPrefs được chuyển sang tệp.
+  - Tệp lưu phiên bản 1 (Khinh Thân Đan chỉ là một con số trong túi đồ) tự chuyển sang túi vật phẩm khi đọc.
 - **Menu Tools → Phàm Nhân Vấn Đạo → Lưu game:**
   - **Mở thư mục lưu.**
   - **Xoá bản lưu (chơi lại từ đầu).**
-  - **Tự kiểm tra lưu game:** chạy thử ghi, đọc (cả tiến độ nhiệm vụ), tệp hỏng và chuyển tiến độ cũ trong một thư mục tạm.
+  - **Tự kiểm tra lưu game:** chạy thử ghi, đọc (cả tiến độ nhiệm vụ, túi vật phẩm và giờ mọc lại điểm hái), tệp hỏng, chuyển tiến độ cũ và chuyển tệp phiên bản 1 trong một thư mục tạm.
 - **Code:** nằm trong `Assets/Scripts/Core`.
   - `SaveGame.Current` là bản đang chơi. Sửa dữ liệu xong thì gọi `SaveGame.Save()`.
-  - Dữ liệu mới cần lưu thì thêm trường vào `SaveData` hoặc `PlayerState`. Không dùng PlayerPrefs riêng.
-  - Sự kiện chung nằm trong `GameEvents`: `RealmChanged` khi cảnh giới tăng, `EnemyDefeated` khi thắng một trận, `QuestStarted`, `QuestAdvanced` và `QuestCompleted` cho nhiệm vụ phụ.
+  - Dữ liệu mới cần lưu thì thêm trường vào `SaveData`, `PlayerState` (riêng của người chơi) hoặc `WorldState` (của thế giới, sau này máy chủ giữ). Không dùng PlayerPrefs riêng.
+  - Sự kiện chung nằm trong `GameEvents`: `RealmChanged` khi cảnh giới tăng, `EnemyDefeated` khi thắng một trận, `ItemCollected` khi nhận vật phẩm, `QuestStarted`, `QuestAdvanced` và `QuestCompleted` cho nhiệm vụ phụ.
 
 ### Giao diện trong game
 
 - **Góc trên trái:** thẻ **Nhiệm vụ** (J) đang làm, thẻ **Sổ bái sư** (P), thẻ **Túi trữ vật** (Tab) và nút quyển sách **Hướng dẫn** (H). Bấm thẻ hoặc phím ghi ở góc thẻ để mở.
-- **Bảng hướng dẫn:** liệt kê mọi phím (đi lại, khinh công, nhảy, ngự kiếm, đâm kiếm, tương tác, bản đồ, ngày đêm, phóng to). Mở bằng **H** hoặc nút quyển sách, đóng bằng **H**, **Esc** hay nút ×. Bảng không khoá nhân vật và tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
+- **Bảng hướng dẫn:** liệt kê mọi phím (đi lại, khinh công, nhảy, ngự kiếm, đâm kiếm, tương tác, giữ E để hái, bản đồ, ngày đêm, phóng to). Mở bằng **H** hoặc nút quyển sách, đóng bằng **H**, **Esc** hay nút ×. Bảng không khoá nhân vật và tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
   - Icon quyển sách được vẽ bằng code. Muốn dùng ảnh riêng thì đặt `HuongDan.png` (nét trắng hoặc sáng, nền trong suốt) vào một thư mục `Resources`, ví dụ `Assets/Art/UI/Resources/HuongDan.png`. Chỉ dùng ảnh có quyền sử dụng (tự vẽ, CC0 hoặc đã mua giấy phép).
 - **Thanh trạng thái** ở góc dưới trái: chân dung, cảnh giới, thân phận, khí huyết và linh lực. Thanh ẩn khi mở túi đồ, bản đồ, hội thoại. Khi đột phá, giữa trên màn hình hiện dòng **Đột phá**. Nhiều dòng báo cùng lúc thì lần lượt hiện.
 - **Linh lực** (`PlayerState.qi`, tối đa 100):
@@ -140,6 +201,64 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 Kiến trúc thành trì cũ (mô hình FBX, `FortressProjection`, `SectFortressSetup`, `fortress.py`) được chuyển sang `Logs/LuuTru_ThanhTriCu_20261209`.
 
 Thư mục `Tools/Blender/References` còn giữ ảnh **Leafy Grass** của Charlotte Baglioni (CC0, [Poly Haven](https://polyhaven.com/a/leafy_grass)) và hai model **Chinese Teahouse**, **Stilt House** của Vinish.dev ([nguồn](https://vinish.dev/free-3d-models/chinese-buildings), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Map hiện tại không dùng các tệp này.
+
+Texture ảnh chụp của thế giới mở (đất, cỏ, đá, tuyết, cát, gỗ, vỏ cây, rơm, vải) lấy từ [Poly Haven](https://polyhaven.com), giấy phép CC0. Danh sách mã texture nằm trong `Tools/Blender/tai_texture.py`.
+
+## Thế giới mở (đang thử)
+
+Kế hoạch đầy đủ ở [KE_HOACH_THE_GIOI.md](KE_HOACH_THE_GIOI.md). Quy hoạch tám vùng quanh tông môn đã duyệt ngày 16/12/2026. Cảnh của cả tám vùng đã dựng:
+
+| Vùng | Hướng | Cảnh |
+|---|---|---|
+| **Tiên Phong Doanh** | tây nam | Doanh trại gỗ, chỗ xuất phát. |
+| **Vạn Yêu Lâm** | tây | Rừng cổ thụ, đền cổ, phế tích, Rừng Sương Mù. |
+| **Thần Thảo Cốc** | nam | Đồng hoa, ruộng linh mễ, vườn anh đào, nhà tranh, tổ ong. |
+| **Bách Dược Sơn** | đông nam | Dược Các trên đồi, ruộng thuốc bậc thang, hồ sen, thác, rừng nấm khổng lồ. |
+| **Linh Thạch Khoáng Động** | tây bắc | Mỏ lộ thiên, đường ray, xe goòng, cửa hầm, tinh thạch xanh. |
+| **Huyền Tinh Sơn Mạch** | bắc | Núi tuyết, đình ngắm tuyết, cờ phướn, tinh thể tím. Tới giai đoạn 5 chỉ đi được dải núi tuyết phía bắc: lối đá từ trận môn Bắc lên sân lát quanh truyền tống trận, bãi Băng Linh có tinh thể băng, Băng Tinh Các phía tây, trạm nghỉ của tu sĩ phía đông. |
+| **Huyết Thú Nguyên** | đông | Cao nguyên đất đỏ, Sa Nguyên, hẻm núi, xương thú khổng lồ, trạm thợ săn. |
+| **Yêu Vương Điện** | đông bắc | Thành quỷ đá đen, điện ba tầng, núi lửa, vực dung nham, cầu có kết giới Trúc Cơ. |
+
+Chưa có quái, NPC, điểm hái, nhiệm vụ ở vùng mới. Tông môn nối với thế giới qua Hộ Sơn Đại Trận (bên dưới).
+
+- **Chơi thử:**
+  1. Bấm Play ở `Assets/Scenes/ThanhHuyenTong.unity` hay `TheGioi.unity` đều bắt đầu ở tông môn, cạnh Cổng Tạp Dịch (đang mở scene thế giới thì tự chuyển về tông môn). Đi ra một cổng của tông môn: màn hình đen trong khi các vùng quanh chỗ tới được nạp, rồi hiện ngay, nhân vật đã đứng trên đường ngoài trận môn (lên núi cao như Huyền Tinh cũng không trượt, không bị nền che). Bản build thử có `TheGioi` đứng đầu (bước 8) thì bắt đầu trên truyền tống trận giữa doanh trại Tiên Phong Doanh.
+  2. Ở Tiên Phong Doanh, đi ra cổng bắc doanh trại lên Vạn Yêu Lâm, hoặc ra cổng nam rồi rẽ đông qua cầu gỗ sang Thần Thảo Cốc. Bước sang vùng khác thì giữa trên màn hình hiện tên vùng.
+  3. Phím **F3** bật bảng đo: vùng nào đã nạp, cách lõi và cách ô nền bao xa, thời gian nạp, khung hình dài nhất lúc nạp và bộ nhớ ảnh. Console cũng ghi một dòng `[Thế giới]` mỗi lần nạp, dỡ.
+  4. Hàng cột đá nối dây bùa là **kết giới** của tông môn (Hộ Sơn Đại Trận): đứng ở bên kia thì camera thấy chỗ của tông môn (scene thế giới không có nền tông môn), nên không đi qua được.
+  5. Mỗi đường đi vào kết giới có một **trận môn** (quầng sáng và màn sáng trên đường). Đi thẳng vào trận môn thì màn hình đen ngay, nạp xong thì hiện ngay với nhân vật đã đứng ở cổng của Thanh Huyền Tông (không mờ dần); đi dọc mép thì không sao. Trận môn Tây (đường Vạn Yêu Lâm) vào cổng tây, Nam (trạm Thần Thảo Cốc) vào Cổng Tạp Dịch, Đông (cầu đá Huyết Thú) vào cổng đông, Bắc (dải tuyết Huyền Tinh) vào cổng hậu sơn sau Sân Triệu Tập; cầu gỗ Bách Dược vào cổng đông. Trong tông môn, đi ra một cổng rồi đi tiếp ra ngoài thì về trận môn của cổng đó; tới sát cổng thì giữa trên màn hình báo cổng dẫn đi đâu. Bản đồ M có vòng vàng ở mỗi cổng, trận môn, ghi nơi nó dẫn tới.
+  6. **Bản đồ:** bản đồ góc trên phải hiện một khung quanh nhân vật và tên vùng đang đứng. Bấm **M** mở bản đồ cả thế giới (tông môn ở giữa). Chỗ chưa đi qua bị sương mờ phủ; đi tới đâu sương tan tới đó, lưu vào tệp lưu. Tên vùng luôn hiện, địa danh hiện khi đã tới gần.
+  7. **Truyền tống trận:** mỗi vùng có một trận (Huyết Thú Nguyên có hai). Trận chưa kích hoạt có vòng mờ; đứng lên trận một lần thì trận sáng lên, giữa trên màn hình báo **Kích hoạt truyền tống trận**. Trên bản đồ M, trận đã kích hoạt có số: bấm vào vòng sáng hoặc phím số để dịch chuyển (màn đen ngay, hiện ngay ở trận). Trận đã thấy mà chưa kích hoạt hiện vòng xám.
+  8. Số đo trong Play mode chỉ để tham khảo: hãy đo lại trong bản build (**File → Build Profiles**, thêm `TheGioi` lên đầu danh sách scene khi build thử).
+- **Dựng lại các vùng** (lệnh `all` render mọi ô; 100 ô ở 128 mẫu mất khoảng 16 giờ trên RTX 3050, chừng 9–10 phút mỗi ô đủ sáu lớp):
+
+  `blender -b --factory-startup -P Tools/Blender/the_gioi.py -- all <thư mục> 128`
+
+  - Trước lần render đầu, tải texture ảnh chụp (16 bộ, khoảng 35 MB, CC0 của [Poly Haven](https://polyhaven.com), không commit): `"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" Tools/Blender/tai_texture.py`. Thiếu texture thì `the_gioi.py` dừng và nhắc chạy lệnh này.
+
+  - Lệnh in kết quả kiểm tra đường đi (`tới …: được`) và ghi `_walk.png`: xám tới được, đỏ chặn, xanh đi được mà không tới được, cam là dải kết giới.
+  - Chỉnh màu tươi sáng (khoảng 9 phút cả thế giới; `--only=<ô>` chỉ chỉnh các ô đổi): `blender -b --factory-startup -P Tools/Blender/phong_cach.py -- ve <thư mục> <thư mục hậu kỳ>`. Luôn chạy trên ô vừa render, không chạy lại trên ảnh đã chỉnh.
+  - Chép mọi thứ trong thư mục ra, trừ `_walk.png` và `_shade.exr`, vào `Assets/Art/TheGioi/`, với `A_`, `B_` lấy từ thư mục hậu kỳ. Rồi chọn **Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng)**.
+  - Menu dựng `TheGioi.unity` (chép nhân vật, camera, ngày đêm từ tông môn), một scene cho mỗi vùng trong `Assets/Scenes/TheGioi/`, xoá scene vùng cũ không còn dùng, và thêm các scene vào Build Settings (tông môn vẫn đứng đầu).
+  - Trước khi render ô, chạy `data <thư mục>` (khoảng 1 phút, soát đường đi) và `preview <thư mục>` (khoảng 2 phút, ảnh góc nhìn trong game của mỗi vùng ở 1/8 độ phân giải).
+  - Dừng giữa chừng được: ô đã render giữ nguyên, chạy lại cùng lệnh thêm `--tiep` thì chỉ render ô, lớp còn thiếu (cảnh không được sửa gì trong lúc đó).
+  - `tiles <vùng> <thư mục> 32 A,D,O,B,L,M --only=-1_-3` render lại vài ô (nhiều vùng một lần: `tien_phong_doanh,van_yeu`, cảnh chỉ dựng một lần), `cover <vùng> <thư mục vùng>` ghép lại bản đồ che.
+  - `map <thư mục>` (vài phút) render `TheGioi_Map.jpg`, ảnh bản đồ M nhìn thẳng từ trên xuống của cả thế giới, dán ảnh bản đồ tông môn (`Assets/Art/TongMon/TongMon_Map.jpg`) vào giữa. Chạy lại khi đổi cảnh, rồi chép vào `Assets/Art/TheGioi/`.
+- **Cách chia vùng:**
+  - Cả thế giới dùng chung một lưới ô nền 32×32, cùng gốc với ô của tông môn. Bảng vùng ở `Tools/Blender/the_gioi_layout.py`: mã vùng, số vùng (1–15), tệp bố cục. Ranh giới vùng (đa giác mặt bằng) lấy trong `quy_hoach.py`.
+  - Ô nền không khai báo tay: ô nào camera thấy được từ chỗ đi tới được thì phải có, và thuộc vùng có nhiều mặt đất trong ô nhất. Thêm, bớt công trình có thể làm đổi danh sách ô (xem dòng `ô nền` trong log).
+  - Mọi vùng dựng chung một cảnh Blender, nên mép vùng khớp nhau từng điểm ảnh.
+  - Số hiệu vật che của mỗi vùng nằm trong dải riêng: số vùng × 4096 + số thứ tự. Thêm, bớt vật ở vùng này không làm lệch số hiệu vùng khác.
+  - Camera không bao giờ được thấy ô của tông môn (scene thế giới không có nền tông môn): chỗ nào đứng đó mà thấy thì không cho đi, mép chỗ đi được ở đó dựng kết giới.
+- **Quy hoạch tám vùng:**
+  - `Tools/Blender/quy_hoach.py`: tông môn ở giữa, tám vùng bao quanh, bốn cửa ra (nam, tây, đông, hậu sơn). Tệp gồm ranh giới vùng, địa hình, sông, đường, cầu, công trình, bãi quái, điểm hái, truyền tống trận. Cảnh thật của từng vùng dùng lại địa hình và các danh sách này.
+  - Ảnh nhìn từ trên xuống (toàn cảnh và từng vùng, khoảng 2 phút): `blender -b --factory-startup -P Tools/Blender/ban_do.py -- all <thư mục>`.
+- **Code:**
+  - `WorldStreamer` (`Assets/Scripts/World`): nạp scene vùng khi nhân vật cách lõi vùng dưới 50 m hoặc khi trên màn hình cách một ô nền của vùng dưới 40, dỡ khi xa quá cả 80 m và 56; hiện tên vùng, bảng đo F3.
+  - `WorldGround`: độ cao, nắng hỏi đúng vùng chứa điểm đó. `TongMonView` và mọi thứ đứng vào cảnh (NPC, điểm hái, truyền tống trận) đều đi qua đây, nên chạy được cả ở tông môn lẫn thế giới.
+  - `WorldLook`: phần dùng chung của mọi nền đang nạp (biến shader toàn cục, bảng mờ vật che chung).
+  - `TongMonBackdrop` dùng cho cả tông môn lẫn từng vùng; mỗi vùng thêm lõi mặt bằng (`core`, đa giác, xem `PlanPolygon`).
+  - Menu dựng ở `Assets/Scripts/Editor/TheGioiSetup.cs`.
 
 ## Phạm vi
 

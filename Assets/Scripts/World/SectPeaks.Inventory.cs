@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using PhamNhanVanDao.Items;
 using PhamNhanVanDao.UI;
 using UnityEngine.UI;
 
@@ -20,11 +21,21 @@ namespace PhamNhanVanDao.World
         {
             public readonly string icon, title, group, description;
             public readonly int count;
+            // vật phẩm trong túi (ItemDefinition); null với kiếm, áo, ngọc bội, phù và kỷ vật theo cốt truyện
+            public readonly ItemDefinition item;
             public Entry(string art,string name,string category,string detail,int quantity=1)
             {
-                icon=art; title=name; group=category; description=detail; count=quantity;
+                icon=art; title=name; group=category; description=detail; count=quantity; item=null;
+            }
+            public Entry(ItemDefinition owned,int quantity)
+            {
+                icon=owned.iconKey; title=owned.title; group=ItemBook.KindText(owned.kind);
+                description=owned.description; count=quantity; item=owned;
             }
         }
+
+        // ô cuối của mỗi trang thành nút sang trang khi túi có hơn 9 món
+        private const int BagSlots=9;
 
         private void AddBagShortcut()
         {
@@ -81,11 +92,11 @@ namespace PhamNhanVanDao.World
                 items.Add(new("leap","Bội Vân Bộ","Ngọc bội","Tăng độ cao khi nhảy bằng Space. Bạn chỉ có thể đeo một ngọc bội cùng lúc."));
                 items.Add(new("flight","Bội Phi Phong","Ngọc bội","Tăng 20% tốc độ ngự kiếm. Có thể dùng cùng Khinh Thân Đan."));
                 items.Add(new("swift","Bội Xích Ảnh","Ngọc bội","Tăng 15% tốc độ đi và chạy trên mặt đất. Không ảnh hưởng đến tốc độ bay."));
-                if(bag.pills>0) items.Add(new("pill","Khinh Thân Đan","Đan dược",
-                    "Tăng 25% tốc độ đi, chạy và bay trong 60 giây điều khiển tự do ở tông môn. Hiệu lực kết thúc khi rời cảnh.",bag.pills));
                 items.Add(new("paper","Phù Quy Sơn","Linh phù","Trở về cổng Tạp Dịch. Linh phù này có thể dùng nhiều lần."));
+                foreach(var (owned,count) in ItemBook.Owned(x=>x.kind!=ItemKind.Quest)) items.Add(new(owned,count));
                 return items;
             }
+            foreach(var (owned,count) in ItemBook.Owned(x=>x.kind==ItemKind.Quest)) items.Add(new(owned,count));
             if(story.step>=ChapterStep.Secret)
             {
                 bool copy=story.step>ChapterStep.Secret && story.jadeChoice==0;
@@ -107,6 +118,14 @@ namespace PhamNhanVanDao.World
 
         private void Icon(Transform parent,Entry item,int index,float x,float y,float w)
         {
+            if(item.item!=null && item.item.icon)
+            {
+                var picture=Rect(parent,x,y,w,w).gameObject.AddComponent<Image>();
+                picture.sprite=item.item.icon;
+                picture.preserveAspect=true;
+                picture.raycastTarget=false;
+                return;
+            }
             if(item.icon!="robe")
             {
                 Rect(parent,x,y,w,w).gameObject.AddComponent<BagIcon>().Show(item.icon);
@@ -158,22 +177,32 @@ namespace PhamNhanVanDao.World
                 BagPage.Supplies=>bag.charm-1,
                 _=>-1
             };
-            for(int i=0;i<9;i++)
+            bool paged=items.Count>BagSlots;
+            int perPage=paged ? BagSlots-1 : BagSlots;
+            int first=index/perPage*perPage;
+            for(int i=0;i<BagSlots;i++)
             {
-                int slot=i, x=34+171*(i%3), y=173+134*(i/3);
-                if(i>=items.Count)
+                int slot=first+i, x=34+171*(i%3), y=173+134*(i/3);
+                if(paged && i==BagSlots-1)
+                {
+                    int next=first+perPage<items.Count ? first+perPage : 0;
+                    int pages=(items.Count+perPage-1)/perPage;
+                    Button(panel,x,y,161,124,$"Trang {first/perPage+1}/{pages}   ›",Row,()=>DrawBag(page,next));
+                    continue;
+                }
+                if(slot>=items.Count)
                 {
                     var empty=Box(panel,x,y,161,124,Panel);
                     Label(empty,0,0,161,124,"·",32,Row,true).alignment=TextAnchor.MiddleCenter;
                     continue;
                 }
-                Entry it=items[i];
-                var cell=Button(panel,x,y,161,124,"",i==index ? Jade : Row,()=>DrawBag(page,slot)).transform.parent;
-                if(i==index) Box(cell,0,0,161,3,Gold);
-                Icon(cell,it,i,41,8,79);
+                Entry it=items[slot];
+                var cell=Button(panel,x,y,161,124,"",slot==index ? Jade : Row,()=>DrawBag(page,slot)).transform.parent;
+                if(slot==index) Box(cell,0,0,161,3,Gold);
+                Icon(cell,it,slot,41,8,79);
                 Label(cell,0,84,161,32,it.title,16,Paper,true).alignment=TextAnchor.MiddleCenter;
-                if(i==equipped) Label(cell,8,6,57,22,"Đã chọn",14,Gold,true);
-                if(it.count>1) Label(cell,119,6,40,22,"×"+it.count,15,Gold,true);
+                if(slot==equipped) Label(cell,8,6,57,22,"Đã chọn",14,Gold,true);
+                if(it.count>1) Label(cell,100,6,59,22,"×"+it.count,15,Gold,true).alignment=TextAnchor.UpperRight;
             }
             Label(panel,34,580,920,35,"Space   Nhảy       F   Ngự kiếm / Hạ xuống       K   Đâm theo hướng nhìn       Chuột trái   Đâm về con trỏ",16,Muted);
             var detailBox=Box(panel,561,173,395,392,Panel);
@@ -194,19 +223,24 @@ namespace PhamNhanVanDao.World
             {
                 Button(detailBox,24,323,347,46,caption,Jade,()=>{apply(); DrawBag(page,index);});
             }
+            string reason="Đã lưu trong túi";
+            bool usable=item.item!=null && ItemBook.CanUse(item.item,out reason);
             if(page==BagPage.Swords && index!=equipped)
                 Action("Trang bị",()=>bag.EquipSword(index));
             else if(page==BagPage.Robes && index!=equipped)
                 Action("Mặc trang phục",()=>bag.Wear(index));
             else if(page==BagPage.Supplies && index<3)
                 Action(index==equipped ? "Tháo ngọc bội" : "Đeo ngọc bội",()=>bag.ChangeCharm(index+1));
-            else if(page==BagPage.Supplies && item.icon=="paper")
+            else if(page==BagPage.Supplies && item.item==null && item.icon=="paper")
                 Button(detailBox,24,323,347,46,"Về cổng Tạp Dịch",Jade,()=>{ Close(); player.TeleportTo(new Vector2(0,-57)); });
-            else if(item.icon=="pill" && bag.Boost<=0)
-                Action("Dùng một viên",bag.Drink);
+            else if(usable)
+            {
+                var owned=item.item;
+                Action(owned.kind==ItemKind.Pill ? "Dùng một viên" : "Dùng",()=>ItemBook.Use(owned));
+            }
             else
             {
-                string state=index==equipped ? "Đang trang bị" : item.icon=="pill" ? "Đang tăng tốc" : "Đã lưu trong túi";
+                string state=index==equipped ? "Đang trang bị" : reason;
                 Label(detailBox,24,323,347,46,state,18,Gold,true).alignment=TextAnchor.MiddleCenter;
             }
         }

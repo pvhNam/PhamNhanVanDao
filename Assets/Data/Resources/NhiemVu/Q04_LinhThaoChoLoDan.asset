@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b1b58c3e1f446cb89324a82ebb129a1, type: 3}
+  m_Name: Q04_LinhThaoChoLoDan
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Quests.QuestDefinition
+  id: linh_thao_cho_lo_dan
+  title: "Linh th\u1EA3o cho l\u00F2 \u0111an"
+  summary: "Kho thu\u1ED1c c\u1EE7a Nh\u00E0 Luy\u1EC7n \u0110an \u0111\u00E3 c\u1EA1n linh th\u1EA3o. \u0110an S\u01B0 nh\u1EDD h\u00E1i n\u0103m c\u00E2y quanh t\u00F4ng m\u00F4n \u0111\u1EC3 k\u1ECBp nh\u00F3m l\u00F2 H\u1ED3i Kh\u00ED \u0110an."
+  giver: dan_su_luyen_dan
+  offer:
+  - speaker: ""
+    text: "Ng\u01B0\u01A1i t\u1EDBi \u0111\u00FAng l\u00FAc. L\u00F2 \u0111an s\u1EAFp nh\u00F3m m\u00E0 kho \u0111\u00E3 h\u1EBFt s\u1EA1ch linh th\u1EA3o."
+  - speaker: ""
+    text: "Linh th\u1EA3o m\u1ECDc r\u1EA3i r\u00E1c tr\u00EAn c\u00E1c b\u00E3i c\u1ECF quanh t\u00F4ng m\u00F4n: l\u00E1 xanh ng\u1ECDc, n\u1EE5 s\u00E1ng nh\u1EB9, \u0111\u00EAm xu\u1ED1ng c\u00E0ng d\u1EC5 th\u1EA5y."
+  - speaker: ""
+    text: "H\u00E1i gi\u00FAp ta n\u0103m c\u00E2y. \u0110\u1EE9ng s\u00E1t b\u1EE5i m\u00E0 h\u00E1i cho c\u1EA9n th\u1EADn, v\u1ED9i l\u00E0 d\u1EADp n\u1EE5."
+  after: []
+  minRealm: 0
+  minStage: 0
+  minRank: 1
+  objectives:
+  - kind: 4
+    target: "linh_thao"
+    text: "H\u00E1i 5 Linh Th\u1EA3o quanh t\u00F4ng m\u00F4n"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 5
+    realm: 0
+    stage: 0
+    lines: []
+    consume: 1
+  - kind: 0
+    target: "dan_su_luyen_dan"
+    text: "Mang linh th\u1EA3o v\u1EC1 cho \u0110an S\u01B0 Luy\u1EC7n \u0110an"
+    point: {x: 0, y: 0}
+    radius: 0
+    count: 1
+    realm: 0
+    stage: 0
+    lines:
+    - speaker: ""
+      text: "N\u0103m c\u00E2y, l\u00E1 c\u00F2n t\u01B0\u01A1i, n\u1EE5 ch\u01B0a t\u1EAFt s\u00E1ng. Tay ng\u01B0\u01A1i kh\u00E9o \u0111\u1EA5y."
+    - speaker: ""
+      text: "L\u00F2 n\u00E0y luy\u1EC7n H\u1ED3i Kh\u00ED \u0110an. C\u1EA7m l\u1EA5y hai vi\u00EAn, coi nh\u01B0 c\u00F4ng h\u00E1i thu\u1ED1c. H\u1EBFt linh l\u1EF1c gi\u1EEFa \u0111\u01B0\u1EDDng th\u00EC u\u1ED1ng m\u1ED9t vi\u00EAn."
+    consume: 0
+  merit: 40
+  cultivation: 15
+  items:
+  - itemId: hoi_khi_dan
+    quantity: 2

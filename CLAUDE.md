@@ -19,6 +19,7 @@ Phàm Nhân Vấn Đạo là game nhập vai tu tiên 2D góc nhìn từ trên x
   - Không dùng package bên thứ ba.
 - **Scene:**
   - `Assets/Scenes/ThanhHuyenTong.unity` là tông môn, scene chính.
+  - `TheGioi.unity` là scene gốc của thế giới mở (đã dựng cảnh cả tám vùng, chưa có quái, NPC, nhiệm vụ ở vùng mới). Mỗi vùng là một scene trong `Assets/Scenes/TheGioi/`, nạp thêm khi tới gần.
   - `Prototype.unity` là sân thử ban đầu.
 - **Bản đồ tông môn:**
   - Render sẵn bằng Blender 5.3 (`C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`).
@@ -49,17 +50,21 @@ Phàm Nhân Vấn Đạo là game nhập vai tu tiên 2D góc nhìn từ trên x
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `Assets/Scripts/Core` | Lưu game chung (`SaveGame`, `SaveData`), trạng thái người chơi (`PlayerState`), tiến độ nhiệm vụ (`QuestLog`) và sự kiện chung (`GameEvents`). Namespace `PhamNhanVanDao.Core`. |
+| `Assets/Scripts/Core` | Lưu game chung (`SaveGame`, `SaveData`), trạng thái người chơi (`PlayerState`), túi vật phẩm (`Inventory`), tiến độ nhiệm vụ (`QuestLog`), trạng thái thế giới (`WorldState`, giờ mọc lại điểm hái) và sự kiện chung (`GameEvents`). Namespace `PhamNhanVanDao.Core`. |
 | `Assets/Scripts/Player` | Điều khiển nhân vật (`PlayerController`), hoạt ảnh sprite, vệt khinh công. Namespace `PhamNhanVanDao.Player`. |
-| `Assets/Scripts/World` | Nền tông môn (`TongMonBackdrop` cùng shader `Assets/Art/TongMon/TongMonBackdrop.shader`, `TongMonView`, `TongMonNight`). Ngoài ra: làm mờ vật che, ngày đêm, minimap và bản đồ lớn, truyền tống trận, cảnh động (`SectAmbience`). Namespace `PhamNhanVanDao.World`. |
+| `Assets/Scripts/World` | Nền tông môn (`TongMonBackdrop` cùng shader `Assets/Art/TongMon/TongMonBackdrop.shader`, `TongMonView`, `TongMonNight`). Thế giới mở: `WorldStreamer` (nạp, dỡ vùng), `WorldGround` (độ cao hỏi đúng vùng), `WorldLook` (phần chung của các nền đang nạp, bảng mờ vật che), `WorldMap` (bản đồ M của thế giới: sương mờ chỗ chưa đi, trận đã kích hoạt). Ngoài ra: làm mờ vật che, ngày đêm, minimap và bản đồ lớn, truyền tống trận, cổng chuyển cảnh (`CongChuyenCanh`), cảnh động (`SectAmbience`). Namespace `PhamNhanVanDao.World`. |
 | `Assets/Scripts/UI` | Giao diện trong game: `GameHud` (thanh trạng thái, bảng hướng dẫn phím H, khung nhiệm vụ phụ, dấu ! ? trên đầu NPC; tự dựng khi scene tông môn nạp xong), `HudCard` (thẻ nút góc trên trái), `UiKit` (màu, hình bo góc vẽ bằng code). Namespace `PhamNhanVanDao.UI`. |
 | `Assets/Scripts/Interaction` | Phím E: `Interactable`, `PlayerInteractor`, `Npc`, `DialogueBox`, `DialogueData`. Namespace `PhamNhanVanDao.Interaction`. |
+| `Assets/Scripts/Items` | Vật phẩm: `ItemDefinition` (dữ liệu), `ItemBook` (danh mục, nhận, dùng, nộp vật phẩm). Điểm hái: `GatherDefinition` (dữ liệu), `GatherSpawner` (dựng khi scene nạp), `GatherNode` (giữ E để hái). Namespace `PhamNhanVanDao.Items`. |
 | `Assets/Scripts/Quests` | Nhiệm vụ phụ: `QuestDefinition` (dữ liệu), `QuestBook` (giao việc, đẩy mục tiêu, trao thưởng), `QuestTracker` (mục tiêu tới nơi). Namespace `PhamNhanVanDao.Quests`. |
-| `Assets/Scripts/Editor` | Menu dựng scene: `TongMonSetup` (Dựng Thanh Huyền Tông 3D), `NpcSetup` (Đặt lại NPC), `TongMonImport` (kiểu nhập ảnh ô). Ngoài ra `SaveGameMenu` (Lưu game) và `BuildOrderMenu` (đưa Thanh Huyền Tông lên đầu bản build). Namespace `PhamNhanVanDao.EditorTools`. |
-| `Assets/Art/TongMon` | **Tệp sinh ra** từ `tong_mon.py`, không sửa tay: `TongMon.json`, các tệp `*.bytes`, `TongMon_Map.jpg` và `Tiles/<lớp>_<hàng>_<cột>`. |
+| `Assets/Scripts/Editor` | Menu dựng scene: `TongMonSetup` (Dựng Thanh Huyền Tông 3D), `NpcSetup` (Đặt lại NPC), `TongMonImport` (kiểu nhập ảnh ô). Ngoài ra `SaveGameMenu` (Lưu game), `BuildOrderMenu` (đưa Thanh Huyền Tông lên đầu bản build) và `TheGioiSetup` (Dựng thế giới mở). Namespace `PhamNhanVanDao.EditorTools`. |
+| `Assets/Art/TongMon` | **Tệp sinh ra** từ `tong_mon.py`, không sửa tay: `TongMon.json`, các tệp `*.bytes`, `TongMon_Map.jpg` và `Tiles/<lớp>_<hàng>_<cột>`. Ảnh màu `A_`, `B_` đã qua `phong_cach.py`; ô gốc vừa render giữ ở `Logs/TongMon_Goc/Tiles`. |
+| `Assets/Art/TheGioi` | **Tệp sinh ra** từ `the_gioi.py`, không sửa tay: `TheGioi.json` và mỗi vùng một thư mục `<mã vùng>/` (json, `*.bytes`, `Tiles/`). Ảnh màu `A_`, `B_` đã qua `phong_cach.py`; ô gốc là thư mục render `Logs/TheGioi_Render`. |
 | `Assets/Art/Sect3D` | Sprite render từ Blender. `NPC/` render từ `nhan_vat_ninji.py`. `Ninji3D/` là nhân vật chính. Các vật lẻ render từ `sect_assets.py`. |
 | `Assets/Data/HoiThoai` | Lời thoại NPC (asset `DialogueData`), sửa trong Inspector. |
 | `Assets/Data/Resources/NhiemVu` | Nhiệm vụ phụ (asset `QuestDefinition`), sửa trong Inspector. Tên asset quyết định thứ tự. |
+| `Assets/Data/Resources/VatPham` | Vật phẩm (asset `ItemDefinition`), sửa trong Inspector. Tên asset quyết định thứ tự trong túi. |
+| `Assets/Data/Resources/DiemHai` | Điểm hái (asset `GatherDefinition`): mỗi asset một loại, kèm danh sách chỗ đặt. Sửa trong Inspector. |
 | `Tools/Blender` | Xem bảng script Blender ngay dưới. |
 | `Logs/` (bị ignore) | Log Unity và các bản lưu trữ cũ `LuuTru_*` (thành trì cũ, bản đồ sprite cũ). |
 
@@ -73,6 +78,18 @@ Script trong `Tools/Blender`:
 | `sect_kit.py`, `sect_assets.py` | Bộ kit chung, nhà cửa và đồ vật. |
 | `nhan_vat_ninji.py` | Nhân vật chính và NPC. |
 | `cuu_tang_thap.py` | Cửu Tầng Tháp. |
+| `the_gioi.py` | Thế giới mở: dựng cảnh các vùng và xuất cho Unity theo từng vùng (`data`, `preview`, `tiles`, `cover`, `all`), ảnh bản đồ M (`map`). Dùng lại hàm render của `tong_mon.py`. |
+| `the_gioi_layout.py` | Bảng vùng: mã, số vùng, tệp bố cục; lưới ô chung, khung nhìn xa nhất của camera. |
+| `the_gioi_soat.py` | Soát đi lại trên ảnh đã render (`the_gioi.py -- soat <thư mục>`): chỗ nhân vật bị che, cột va chạm ẩn, đường bị chặn, khe hẹp hơn chân, chỗ bị tách. Ghi `_soat/bao_cao.md` và ảnh soi từng cụm. |
+| `the_gioi_dat.py` | Đất của thế giới: địa hình, sông, cây cỏ đá theo `quy_hoach.py`, đi lại, chia ô nền theo tầm nhìn, kết giới. |
+| `kit_the_gioi.py` | Kit vật của thế giới: lều, tháp canh, tường cọc, cổng trại, lửa trại, linh thạch trụ, bia, cột kết giới, phế tích, nền đá có bậc, cầu gỗ, tường đá kè bờ nước. Đồ trong trại (giá binh khí, bia tập bắn, xe kéo, giếng, đuốc, bàn ăn, rơm, giá phơi, bảng cáo thị), đường và sân lát đá, sân cát. Dương xỉ, nấm (có loại phát sáng), rêu, đá vỡ, cổng đá đổ, dây leo. |
+| `kit_vung.py` | Kit riêng của sáu vùng sau: nấm khổng lồ, cây khô, khóm hoa, bù nhìn, luống thuốc, lò đan; đường ray, xe goòng, cửa hầm mỏ, tinh thể; đình nghỉ, cờ phướn; xương thú, đá đỏ; tường thành, tháp, điện, tượng của thành quỷ, kết giới Trúc Cơ, dung nham. |
+| `vung_*.py` | Bố cục từng vùng (hàm `build(D)`, danh sách `PLACES` chỗ phải tới được): `vung_tien_phong`, `vung_van_yeu`, `vung_than_thao`, `vung_bach_duoc`, `vung_linh_thach`, `vung_huyen_tinh`, `vung_huyet_thu`, `vung_yeu_vuong`. |
+| `the_gioi_anh.py` | Texture ảnh chụp CC0 cho chất liệu của thế giới: mặt đất (cỏ, đất, đá, tuyết, cát, tro, đất đỏ) và vật (gỗ, đá, vỏ cây, rơm, vải) chọn theo tên chất liệu. Chỉ áp vào cảnh thế giới, không đụng chất liệu dùng chung với tông môn. |
+| `tai_texture.py` | Tải texture CC0 từ Poly Haven vào `Tools/Blender/texture/` (bị ignore, khoảng 35 MB). Chạy một lần trước khi render thế giới. |
+| `quy_hoach.py` | Quy hoạch tám vùng (duyệt 16/12/2026): ranh giới, địa hình, sông, đường, công trình, bãi quái, điểm hái. Chỉ có dữ liệu và numpy. |
+| `phong_cach.py` | Hậu kỳ màu "tươi sáng mà vẫn thật" (chọn 22/12/2026): chỉnh màu `A_`, `B_` từ ô gốc vừa render (nâng vùng tối, cỏ lá xanh tươi, nước trong, rõ nét thêm chút), không làm mờ hay đổi nét vẽ. `D_`, `O_`, `L_`, `M_` không đổi. Ảnh bản đồ M đổi màu ngay lúc `tong_mon.py data`, `the_gioi.py map` xuất (`map_style`). |
+| `ban_do.py` | Render ảnh quy hoạch nhìn từ trên xuống (toàn cảnh và từng vùng) từ `quy_hoach.py`, in ước tính số ô nền. |
 
 ## Thanh Huyền Tông: luồng dựng lại
 
@@ -89,7 +106,7 @@ Các bước:
    - Xuất json, độ cao, độ rọi, bản đồ và `_walk.png`.
    - Sau mỗi lần đổi bố cục, xem hai dòng log:
      - `tới <tên trận>: được`: cả 6 trận phải đi tới được.
-     - `vùng đi tới được N%`: hiện là 98.6%.
+     - `vùng đi tới được N%`: hiện là 98.4%.
 3. **`tiles <dir> 32 A,D,O,B,L,M --only=0_1,1_3`:**
    - Cả map mất khoảng 1 giờ trên RTX 3050, nên chỉ render lại các ô bị đổi bằng `--only`.
    - **Luôn ghi đủ danh sách lớp.** Nếu bỏ trống, mặc định chỉ có `A,D,B,L` (thiếu O và M).
@@ -97,8 +114,13 @@ Các bước:
 4. **`cover <thư mục ô> <out>`:**
    - Cần `O_` và `D_` của **tất cả** các ô.
    - Khi chỉ render vài ô: gom `O_`/`D_` cũ trong `Assets/Art/TongMon/Tiles` cùng các ô mới vào một thư mục, rồi chạy lệnh trên thư mục đó.
-5. **Chép vào project** theo danh sách trong README. Không chép `_walk.png`.
-6. **Dựng scene:** nhờ người dùng chạy **Tools → Phàm Nhân Vấn Đạo → Dựng Thanh Huyền Tông 3D**.
+5. **Hậu kỳ màu** (`phong_cach.py`, khoảng 5 giây mỗi ô):
+   - Chép ô vừa render (đủ sáu lớp) vào `Logs/TongMon_Goc/Tiles`, chỗ giữ ô gốc.
+   - `phong_cach.py -- ve Logs/TongMon_Goc/Tiles <thư mục ra> --only=0_1,1_3`: chỉ cần ô đổi (phần làm rõ nét lấy 8 px mép từ ô bên cạnh, nên chỗ nối không lộ).
+   - **Luôn chạy trên ô gốc.** Ô trong `Assets` đã hậu kỳ, chạy lại trên chúng thì màu bị đẩy hai lần.
+   - Độ mạnh `--muc` (mặc định 1) phải giống nhau cho mọi ô của tông môn và thế giới; đổi độ mạnh là phải hậu kỳ lại cả bộ.
+6. **Chép vào project** theo danh sách trong README: `A_`, `B_` từ thư mục ra của bước 5, các lớp khác từ ô gốc. Không chép `_walk.png`.
+7. **Dựng scene:** nhờ người dùng chạy **Tools → Phàm Nhân Vấn Đạo → Dựng Thanh Huyền Tông 3D**.
 
 Các mode khác:
 
@@ -130,6 +152,7 @@ Các mode khác:
   - Xám: tới được.
   - Đỏ: bị chặn.
   - Xanh: đi được nhưng không tới được.
+  - Tím (chỉ ở thế giới): tới được nhưng ảnh nền che thân nhân vật (hiện bóng xuyên).
   - Một khe hẹp hơn thân nhân vật vẫn tính là "tới được". Kiểm tra cổng và lối đi bằng ảnh, không chỉ dựa vào phần trăm.
 - **Số hiệu vật che (lớp O):**
   - Đánh theo thứ tự dựng (`next_id`). Thêm hoặc bớt một vật che thì số hiệu của mọi vật dựng sau nó đều lệch.
@@ -146,6 +169,8 @@ Các mode khác:
 - **Cỏ:**
   - Cỏ rải bằng RNG riêng cho từng ô lưới (`cell_rnd`), nên sửa chỗ nào thì cỏ chỉ đổi quanh chỗ đó.
   - Riêng `build_scatter` (vật rải ở mép vách) dùng chung `random.Random(77)`. Thêm hoặc bớt vật gần mép tầng có thể xê dịch vật rải khắp map, nên so bằng `list` trước khi render.
+  - Vật mới sát mép tầng thì dựng sau `build_scatter` (như cổng hậu sơn, `build_back_gate`). Bỏ cây rừng ở một chỗ thì bỏ sau khi đã rút đủ số ngẫu nhiên của cây đó (như lối rừng `BACK_PATH`), để rừng chỗ khác giữ nguyên.
+- **Cổng ra thế giới:** cổng tây, cổng đông (tường ngoài, y −45), Cổng Tạp Dịch và cổng hậu sơn (chân núi sau Sân Triệu Tập, x 20). Vùng dữ liệu đi lại phủ tới y 74 để tới được cổng hậu sơn. Bậc đá sau cổng hậu sơn chỉ để nhìn, không ghi vào `RAMPS`.
 - **Suối:** suối chạy ngang sân lát cùng tầng được nâng 0.04, có lòng đá `PondKerb`.
 
 ## Code Unity
@@ -154,11 +179,46 @@ Các mode khác:
   - `ThanhHuyenTong.unity` được menu dựng lại toàn bộ.
   - Muốn đổi thứ do menu tạo (nền, va chạm, trận, thác, NPC…), sửa `TongMonSetup.cs` hoặc `NpcSetup.cs`, không sửa tay trong scene.
   - Lời thoại đã sửa trong Inspector không bị ghi đè.
+  - `TheGioi.unity` và các scene vùng do menu **Dựng thế giới mở (các vùng)** (`TheGioiSetup.cs`) dựng lại toàn bộ. Scene gốc được chép lại từ tông môn mỗi lần dựng.
+- **Thế giới mở:**
+  - Một lưới ô nền chung cho cả thế giới, cùng gốc với ô của tông môn (tên ô `hàng_cột`, hàng và cột có thể âm). Mỗi ô thuộc đúng một vùng. Danh sách ô do `the_gioi.py` tính theo tầm nhìn, không khai báo tay.
+  - Mã vùng là tên thư mục và tên scene (`Vung_<mã>`): đã phát hành thì không đổi. Số vùng (1–15) quyết định dải số hiệu vật che (số vùng × 4096 + thứ tự): không đổi số của vùng đã render.
+  - Cả thế giới dùng chung một bảng mờ vật che, nên số hiệu của hai vùng không được trùng.
+  - Lõi mặt bằng của vùng là đa giác ranh giới vùng trong `quy_hoach.py`. Lưới độ cao xuất rộng hơn lõi 2 m mỗi bên để hai vùng trả lời giống nhau ở ranh giới.
+  - Scene thế giới không có nền tông môn, nên camera không được thấy ô nào của tông môn: `the_gioi_dat.py` chặn đi lại ở chỗ thấy được và dựng kết giới ở mép. Mép nam thế giới không được có núi cao (camera nhìn từ phía nam, vách cao che mất đất phía sau).
+  - Dốc đổ về phía bắc (xa camera) gắt hơn tia nhìn 30° (độ dốc 0,58) thì bị sườn phía nam che: đường, bậc đi xuống phía bắc phải thoải hơn thế, hoặc chạy chéo sườn (đèo Bách Dược → Huyết Thú là ví dụ).
+  - Chỗ phải tới được (`PLACES`), trận, bia: soát bằng dòng `tới …: được` của `data` rồi xem `_walk.png` (cam là dải camera thấy ô nền tông môn). Huyền Tinh, phần phía bắc Thần Thảo Cốc và phía đông Linh Thạch nằm trong dải đó, chỉ dựng để nhìn.
+  - Cầu đi được: `walk_bridge` trong `the_gioi_dat.py` (gỗ phẳng hoặc vòm đá, ghi vào `RAMPS`; `pier=True` là cầu ván chìa ra nước). Mặt cầu gỗ ngang đầu cao hơn, nên đặt đầu cầu trên bờ khô cao hơn mặt nước, không thì cầu chìm. Bậc trên đường dốc do `road_stairs` tự đặt, trừ đoạn đã có bậc hay cầu.
+  - Đường cắt qua bờ ruộng bậc thang mà đổ về bắc thì không để `road_stairs` đặt bậc (bậc nhô lên che nhân vật): vòng đường theo đất bằng, rồi san mặt đường bằng `quy_hoach.GRADES` (`grade_bed`: mặt đường theo đất làm mịn, bờ xén, đắp hẹp). Đường hồ lên Dược Các qua nhà dược nông là ví dụ.
+  - Hộ Sơn Đại Trận (`CongChuyenCanh.cs`): dải camera thấy ô nền tông môn là kết giới của tông môn (cột trấn giới ở mép). Mỗi đường, cầu đi vào kết giới có một trận môn (quầng sáng, màn sáng dựng lúc chạy): bước vào khung, đang bấm hướng đi về phía kết giới (lệch dưới 60°), thì màn đen ngay, sang một cổng của tông môn, nạp xong thì hiện ngay với nhân vật đứng sẵn ở chỗ tới (không mờ dần; vật che và độ tối của nhân vật cũng đặt ngay theo chỗ mới, `WorldLook.SnapFades`). Đi dọc mép khung thì không sao. Ra cổng tây, Cổng Tạp Dịch (nam), cổng đông, cổng hậu sơn của tông môn thì tới trận môn Tây (đường Vạn Yêu Lâm), Nam (trạm Thần Thảo Cốc), Đông (cầu đá Huyết Thú), Bắc (dải tuyết Huyền Tinh). Cầu gỗ Bách Dược và đường Thần Thảo lên cầu gỗ cũng là trận môn, vào cổng đông và cổng nam.
+  - Trận môn của thế giới khai báo ở `quy_hoach.PORTALS` (khung phủ mép chỗ đi được; chỗ tới nằm ngoài khung, về phía người chơi đi tới: hướng từ chỗ tới về giữa khung là hướng bước vào; `data` in dòng `cổng …`). Chỗ tới của bốn trận môn chính đặt trên đường, cách màn sáng 7–21 m về phía vùng: đặt sát màn sáng thì ra khỏi cổng tông môn nhìn như vẫn đứng ở cửa tông môn. Độ cao chỗ tới chỉ biết khi nền vùng đó đã nạp: `WorldStreamer.Begin` nạp thêm theo chỗ trên màn hình tới khi đủ, `TongMonView` đặt ngay (không trượt) khi độ cao dưới chân đổi quá 1,5 m trong một khung. Bấm Play trong editor ở `TheGioi.unity` thì tự chuyển về tông môn (game luôn bắt đầu cạnh Cổng Tạp Dịch); bản build có `TheGioi` đứng đầu thì không. `clear=True` thì không đặt cột trấn giới trong khung, đổi cờ này phải render lại ô ở đó. Menu Dựng thế giới mở đặt chúng vào TheGioi.unity. Cổng của tông môn khai báo trong `CongChuyenCanh.SectGates` (khung phủ mép bản đồ ngoài cổng, hướng bước vào khai báo kèm), dựng lúc chạy.
+  - Ảnh màu `A_`, `B_` của thế giới qua `phong_cach.py -- ve Logs/TheGioi_Render <thư mục ra> [--only=<ô đổi>]` rồi mới chép vào project (cả thế giới khoảng 9 phút). Cả thế giới là một bộ ô: mép ô lấy dải từ ô của vùng bên cạnh. `A_` và `B_` chỉnh cùng một cách, nên vật che mờ đi không lộ chỗ khác màu.
+  - Bản đồ M của thế giới (`WorldMap.cs` cạnh `SectMapDisplay`, menu Dựng thế giới mở giữ giao diện bản đồ của tông môn): ảnh `TheGioi_Map.jpg` do `the_gioi.py -- map <thư mục>` render (nhìn thẳng từ trên xuống, khung là mục `map` của TheGioi.json, phần thế giới đổi màu bằng `phong_cach.map_style`, phần tông môn dán từ `TongMon_Map.jpg` đã đổi màu). Sương mờ phủ chỗ chưa đi, lưới khoảng 4 m theo khung đó, lưu ở `PlayerState.worldSeen` (đổi khung thì sương đã tan bị bỏ, người chơi đi lại từ đầu). Bản đồ góc ngoài thế giới chỉ hiện khung 110 m quanh nhân vật.
+  - Truyền tống trận của thế giới: mục `teleports` của TheGioi.json (theo `D.TELEPORTS`, mã là mã vùng, trận thứ hai trong vùng thêm `_2`). Mã ghi vào `PlayerState.worldArrays` khi người chơi đứng lên trận lần đầu (kích hoạt): không đổi thứ tự dựng trận trong một vùng. Menu đặt `TruyenTongTran` (có mã) vào scene vùng; bản đồ M dịch chuyển bằng `CongChuyenCanh.Jump` (màn đen, nạp vùng quanh chỗ tới, hiện ngay).
+  - Mặt nước là mặt phẳng ở mức nước (đĩa hồ rộng tới r + 7 m, dải sông). Chỗ đất bờ thấp hơn mức nước thì nước nổi lơ lửng, thấy rõ mép và một dải bóng đen bên dưới, nhất là bờ quay về phía nam (camera). Cách sửa: thêm `wall` cho hồ (`quy_hoach.LAKES`, mép nước tự lùi về tường đá, xem `lake_rim`) hoặc cho suối (`quy_hoach.RIVERS`, kè đá một bờ trên một đoạn).
+  - Suối trên sườn dốc làm thành suối đá (`brook` trong `quy_hoach.RIVERS`, hiện có Suối thác Bách Dược), không làm dải nước trải lên dốc (nhìn như dải nhựa trắng). `brook_course` chia suối thành các vũng mặt nước phẳng nối nhau bằng thác ngắn theo địa hình; `brook_bed` xén đầu vũng, đắp bờ cuối vũng cho mặt nước luôn thấp hơn gờ bờ 0,2 m; `brook_water` trong `the_gioi_dat.py` dựng nước, thác, bọt, đá. Suối cắt qua đường thì thêm cầu vào `quy_hoach.BRIDGES` và dựng bằng `walk_bridge`. Đổi điểm uốn hay `seed` của suối thì vũng, đá, bọt dọc suối đổi hết.
+  - Bớt hay thêm một vật che trong một vùng (kể cả cây tự mọc bị dọn vì có công trình mới) thì số hiệu vật che của vùng đó lệch từ chỗ đó trở đi, cả ở ô của vùng bên cạnh. Khi đó render lại lớp O của mọi ô có số hiệu của vùng đó (số hiệu chia 4096 ra số vùng; đọc ảnh `O_` cũ để biết, thường chỉ mươi ô) và dựng lại bản đồ che của các vùng giữ những ô ấy: chuyển các ô `O_` và `<vùng>_Cover.bytes` đó đi rồi chạy `all <thư mục> 128 --tiep`. So danh sách vật trước và sau khi sửa (số hiệu, toạ độ) để biết ô nào phải render lại đủ sáu lớp.
+  - Ảnh D_ của thế giới ghi độ sâu trong −256..256 (`depthHalf` trong json vùng), tông môn −128..128.
+  - Bản đồ nắng (`*_Shade.bytes`, nhân vật tối đi trong bóng nhà, cây): cây cỏ thấp không đổ bóng (thảm cỏ "Cỏ …" ở tông môn, vật `soft` ở thế giới). Ngọn cỏ từng làm nhân vật đi trên bãi cỏ tối lấm tấm, và `data` (không dựng thảm cỏ) với `all` ra hai bản khác nhau.
+  - Nhân vật bị ảnh nền che:
+    - Cây cỏ thấp (tên mẫu mở đầu bằng một mục của `SOFT` trong `the_gioi_dat.py`: cỏ, búi cỏ, dương xỉ, nấm, bụi khô, khóm hoa, rêu) không vẽ vào lớp D_ và O_, nên nhân vật luôn vẽ đè lên cỏ. Thêm loại cây cỏ thấp mới thì thêm tên vào `SOFT`, rồi render lại D_ và O_.
+    - Chỗ còn bị ảnh nền che (đứng sau bờ dốc, tảng đá, bậc đá): phần thân bị che hiện thành bóng xuyên mờ (`HinhXuyen.cs`, shader `Assets/Art/Resources/HinhXuyen.shader`, vẽ ở chỗ nền gần camera hơn). Không chặn những chỗ này: chặn thì người chơi bị cản mà không thấy vật gì.
+    - `data` soát bằng ảnh D_, O_ đã render trong thư mục ra (`covered_cells` trong `the_gioi.py`) và tô tím những ô đó trong `_walk.png`, chỉ để xem. Chạy `data` sau khi đã có ảnh ô; `all` tự xuất lại dữ liệu đi lại ở cuối.
+    - Vật thấp nhân vật đứng lên hoặc đi sát (bậc đá trên đường, đài truyền tống trận, luống thuốc, rào): dựng với `occlude=D.GHOST`. Chúng có số hiệu như vật che nên trong Unity thôi ghi độ sâu khi đè lên nhân vật, nhưng vẫn có trong lớp B nên nhìn không thấy mờ. Đổi vật sang hay khỏi `GHOST` làm lệch số hiệu: render lại lớp O của mọi ô.
+- **Va chạm của thế giới** (`body_walk` trong `the_gioi.py`, `clean_walk` trong `the_gioi_dat.py`), chỉ tính lúc xuất, không đổi cảnh:
+  - Ô chỉ bị chặn vì luật "bị đất che" được mở lại nếu ảnh đã render cho thấy nhân vật vẫn hiện, hoặc nếu ô nằm trên đường, sân, bậc. Trừ chỗ camera thấy ô nền chưa render.
+  - Cụm chặn nhỏ không thấy được (dốc, bị đất che; tới 1 m²) nằm lọt giữa chỗ đi được thì lấp: mỗi cụm từng thành một cột va chạm vô hình.
+  - Chỉ giữ chỗ chân nhân vật (hộp 0,42 x 0,3 m, cần 2 x 2 ô lưới) lọt tới. Đổi cỡ hộp chân trong `TongMonSetup.cs` thì sửa theo.
+  - Sau mỗi lần đổi cảnh hay luật đi lại, chạy `soat` rồi xem `_soat/bao_cao.md`: "cột ẩn" và "khe hẹp" phải bằng 0, "đường chặn" chỉ còn mép bệ, má bậc thấy được.
+  - Va chạm của một vùng chỉ gồm phần biên nằm trong lõi của nó, nên ranh giới hai vùng không có tường giả. Vùng chưa nạp thì không có va chạm: ngưỡng nạp phải đủ xa để nhân vật không bao giờ tới vùng chưa nạp.
+  - Code muốn biết độ cao, nắng thì gọi `TongMonView.HeightAt`/`SunAt` hoặc `WorldGround`, không giữ tham chiếu tới một `TongMonBackdrop` cụ thể.
+  - Ảnh ô nền nhập sai kiểu (D_, O_ không phải R16) thì mặt đất che mất nhân vật và vật che không mờ. Lỗi này từng xảy ra khi ảnh được chép vào cùng lúc với lúc sửa `TongMonImport.cs`. Menu dựng thế giới tự phát hiện và nhập lại; ở tông môn thì chuột phải thư mục ảnh → Reimport.
 - **Lưu game:**
   - Mọi tiến độ đi qua `SaveGame.Current`, ghi bằng `SaveGame.Save()`. Không dùng PlayerPrefs riêng.
-  - Thêm dữ liệu thì thêm trường có giá trị mặc định vào `SaveData` hoặc `PlayerState`, và sửa giá trị hỏng trong `Validate()`.
+  - Thêm dữ liệu thì thêm trường có giá trị mặc định vào `SaveData`, `PlayerState` (riêng người chơi) hoặc `WorldState` (của thế giới, sau này máy chủ giữ), và sửa giá trị hỏng trong `Validate()`.
   - Đổi cấu trúc dữ liệu cũ thì tăng `SaveGame.Version` và viết bước chuyển đổi.
-  - Enum được lưu thành số (`Realm`, `SectRank`, `ChapterStep`): chỉ thêm vào cuối.
+  - Enum được lưu thành số (`Realm`, `SectRank`, `ChapterStep`; trong asset: `ObjectiveKind`, `ItemKind`, `ItemUse`): chỉ thêm vào cuối.
+  - Tệp lưu hiện là phiên bản 2 (Khinh Thân Đan chuyển từ `bag.pills` sang `PlayerState.inventory`, xem `SaveGame.FromVersion1`).
 - **Không nạp lại domain khi Play:** project bật Enter Play Mode Options. Biến `static` giữ giá trị qua các lần Play, nên phải xoá trong hàm có `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` (xem `SaveGame.Unload`, `GameEvents`).
 - **Code editor dùng lớp internal của game:** nhờ `InternalsVisibleTo("Assembly-CSharp-Editor")` trong `Assets/Scripts/Core/AssemblyInfo.cs`.
 - **Nhiệm vụ phụ:**
@@ -166,6 +226,16 @@ Các mode khác:
   - Mã NPC (`giver`, mục tiêu `Talk`) lấy trong `NpcSetup.cs`. Mã đối thủ lấy từ `SectStory.OpponentId`.
   - Toạ độ mục tiêu `Reach` phải nằm trên vùng xám của `_walk.png`, vì nút "Tới chỗ" trong sổ J dịch chuyển thẳng tới đó.
   - Cốt truyện chính (`SectStory.cs`, code của Hoài Nam) chưa chuyển sang dữ liệu. Bàn với Hoài Nam trước khi chuyển.
+- **Vật phẩm:**
+  - `ItemDefinition.id` ghi vào tệp lưu và nhiệm vụ: không đổi mã đã phát hành.
+  - Cho người chơi đồ thì gọi `ItemBook.Give(mã, số)`, không sửa thẳng `inventory`: `Give` ghi bản lưu rồi phát `ItemCollected`, nhiệm vụ `Collect` nghe sự kiện này.
+  - Kiếm, đạo bào, ngọc bội (`HeroBag`) và kỷ vật theo cốt truyện vẫn viết trong `SectPeaks.Inventory.cs`, chưa chuyển sang `ItemDefinition`.
+  - Chiêu thức chiến đấu do bạn khác trong nhóm (TV2) làm. Phía thế giới chỉ chừa chỗ gắn (xem `KE_HOACH_THE_GIOI.md`, mục 5.5).
+- **Điểm hái:**
+  - Không do menu dựng scene tạo: `GatherSpawner` dựng lúc chạy, theo asset trong `Resources/DiemHai`. Thêm, dời chỗ hái chỉ cần sửa asset.
+  - Mã chỗ (`spots[].id`) ghi vào tệp lưu: không đổi mã đã phát hành.
+  - Chỗ đặt phải nằm trên vùng xám của `_walk.png`, còn trống ít nhất 1,75 m (nút "Tới chỗ" đưa người chơi tới 1 m phía nam), và không bị vật phía trước che (soát bằng `TongMon_Cover.bytes` hoặc lớp `O_`/`D_`, như chỗ đứng NPC).
+  - Hình render bằng `sect_assets.py` (`LinhThao`, `LinhThach`, `LinhThachCan`), không ghép vào ảnh nền: đổi hình không phải render lại ô.
 - **Chỗ đứng NPC:** khai báo trong `NpcSetup.cs`. Trước khi chọn chỗ, kiểm tra NPC có bị vật che không bằng lớp `O_` và `D_`.
 - **Chú thích:** lớp có `/// <summary>`. Chú thích mới viết tiếng Việt (một số tệp cũ viết tiếng Anh).
 - **Kiểm tra biên dịch khi chưa muốn chuyển sang Unity:**

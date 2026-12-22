@@ -8,15 +8,18 @@ namespace PhamNhanVanDao.EditorTools
     /// Kiểu nhập cho ảnh nền Thanh Huyền Tông (Tools/Blender/tong_mon.py, chép vào Assets/Art/TongMon): ảnh độ sâu (D_) và
     /// số hiệu vật che (O_) 16 bit giữ nguyên R16 tuyến tính, không mipmap, lấy mẫu từng điểm (không được trộn giá trị);
     /// ảnh màu, ảnh sau vật che và đèn đêm nén, có mipmap để đẩy camera xa vẫn mịn; mặt nạ chuyển động (M_: nước, thác,
-    /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M.
+    /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M. Ô nền các vùng của thế giới mở
+    /// (Tools/Blender/the_gioi.py, chép vào Assets/Art/TheGioi/&lt;vùng&gt;/Tiles) nhập y như vậy.
     /// </summary>
     internal sealed class TongMonImport : AssetPostprocessor
     {
         internal const string Folder = "Assets/Art/TongMon/";
+        internal const string WorldFolder = "Assets/Art/TheGioi/";
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Folder, System.StringComparison.Ordinal))
+            if (!assetPath.StartsWith(Folder, System.StringComparison.Ordinal) &&
+                !assetPath.StartsWith(WorldFolder, System.StringComparison.Ordinal))
                 return;
             var importer = (TextureImporter)assetImporter;
             string name = Path.GetFileNameWithoutExtension(assetPath);
@@ -62,6 +65,14 @@ namespace PhamNhanVanDao.EditorTools
                 importer.filterMode = FilterMode.Bilinear;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.maxTextureSize = 1024;
+            }
+            else if (name == "TheGioi_Map")
+            {
+                // bản đồ M của thế giới: thu nhỏ trên bản đồ lớn, phóng to ở bản đồ góc, nên giữ mipmap
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
             }
         }
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PhamNhanVanDao.Player;
 using PhamNhanVanDao.World;
 using UnityEngine;
@@ -31,8 +32,9 @@ namespace PhamNhanVanDao.Core
 
     /// <summary>
     /// Trạng thái của người chơi theo hợp đồng dữ liệu trong PLANNING.md: mã, tên, máu, linh lực, cảnh giới, tầng,
-    /// tu vi, thân phận trong tông và túi đồ. Sư phụ nằm ở <see cref="PeakProgress.school"/>. Chỉ có một bản, nằm
-    /// trong <see cref="SaveGame.Current"/>; sửa xong thì gọi <see cref="SaveGame.Save"/>.
+    /// tu vi, thân phận trong tông, trang bị (<see cref="bag"/>) và túi vật phẩm (<see cref="inventory"/>). Sư phụ nằm
+    /// ở <see cref="PeakProgress.school"/>. Chỉ có một bản, nằm trong <see cref="SaveGame.Current"/>; sửa xong thì gọi
+    /// <see cref="SaveGame.Save"/>.
     /// </summary>
     [Serializable]
     internal sealed class PlayerState
@@ -55,7 +57,17 @@ namespace PhamNhanVanDao.Core
         public int stage;
         public int cultivationXP;
         public SectRank sectRank;
+        /// <summary>Kiếm, đạo bào, ngọc bội đang dùng.</summary>
         public HeroBag bag = new();
+        /// <summary>Vật phẩm đang có (đan dược, nguyên liệu, vật nhiệm vụ). Thêm bớt qua <c>ItemBook</c>.</summary>
+        public Inventory inventory = new();
+        /// <summary>
+        /// Chỗ đã đi qua ngoài thế giới (bản đồ M phủ sương chỗ chưa tới): dãy bit base64, mỗi bit một ô vuông của lưới
+        /// bản đồ thế giới (<c>WorldMap</c>). Lưới đổi cỡ thì chuỗi cũ bị bỏ, đi lại từ đầu.
+        /// </summary>
+        public string worldSeen = "";
+        /// <summary>Mã các truyền tống trận ngoài thế giới đã kích hoạt (đứng lên trận một lần), dịch chuyển tới được.</summary>
+        public List<string> worldArrays = new();
 
         // lúc (Time.time) bắt đầu được hồi linh lực; chỉ dùng lúc chơi, không ghi vào tệp lưu
         [NonSerialized] private float qiRestUntil;
@@ -73,6 +85,12 @@ namespace PhamNhanVanDao.Core
             cultivationXP = Mathf.Max(0, cultivationXP);
             bag ??= new HeroBag();
             bag.Validate();
+            inventory ??= new Inventory();
+            inventory.Validate();
+            worldSeen ??= "";
+            worldArrays ??= new List<string>();
+            var seen = new HashSet<string>();
+            worldArrays.RemoveAll(id => string.IsNullOrEmpty(id) || !seen.Add(id));
         }
 
         /// <summary>

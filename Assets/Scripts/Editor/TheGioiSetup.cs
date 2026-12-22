@@ -1,0 +1,386 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using PhamNhanVanDao.Player;
+using PhamNhanVanDao.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace PhamNhanVanDao.EditorTools
+{
+    /// <summary>
+    /// Menu Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng): dựng scene gốc TheGioi.unity và một scene cho mỗi
+    /// vùng (Assets/Scenes/TheGioi/Vung_&lt;mã&gt;.unity) từ dữ liệu Tools/Blender/the_gioi.py xuất ra, đã chép vào
+    /// Assets/Art/TheGioi. Scene vùng chỉ có nền render sẵn (<see cref="TongMonBackdrop"/> kèm lõi mặt bằng dạng đa
+    /// giác) và va chạm. Scene vùng cũ không còn trong TheGioi.json (vùng thử, vùng đổi mã) bị xoá khỏi thư mục và
+    /// Build Settings.
+    /// Scene gốc chép từ Thanh Huyền Tông rồi bỏ hết phần của tông môn, giữ nhân vật, camera, ánh sáng, ngày đêm và giao
+    /// diện bản đồ (đổi sang ảnh TheGioi_Map.jpg, thêm <see cref="WorldMap"/>: sương mờ, tên vùng, truyền tống trận), thêm
+    /// <see cref="WorldStreamer"/> và các cổng chuyển cảnh (<see cref="CongChuyenCanh"/>, mục portals của TheGioi.json).
+    /// Truyền tống trận của thế giới (mục teleports) đặt vào scene vùng chứa trận, nên chỉ chạy khi vùng đó đã nạp.
+    /// Mọi scene đều thêm vào Build Settings (tông môn vẫn đứng đầu), vì nạp scene lúc chạy cần có trong danh sách đó.
+    /// </summary>
+    internal static class TheGioiSetup
+    {
+        private const string ArtFolder = TongMonImport.WorldFolder;
+        private const string SectScene = "Assets/Scenes/ThanhHuyenTong.unity";
+        private const string WorldScene = "Assets/Scenes/" + WorldStreamer.SceneName + ".unity";
+        private const string RegionFolder = "Assets/Scenes/TheGioi";
+        private const string ShaderPath = TongMonImport.Folder + "TongMonBackdrop.shader";
+
+#pragma warning disable 0649 // JsonUtility điền
+        [Serializable] private sealed class WorldData
+        {
+            public RegionEntry[] regions;
+            public Point spawn;
+            public PortalEntry[] portals;
+            public Box map;
+            public TeleportEntry[] teleports;
+            public LabelEntry[] labels;
+        }
+        [Serializable] private sealed class Box { public float x0, y0, x1, y1; }
+        [Serializable] private sealed class SectData { public Box map; }
+        [Serializable] private sealed class TeleportEntry { public string id, region, name; public float x, y; }
+        [Serializable] private sealed class LabelEntry { public string text; public float x, y; public int kind; }
+        [Serializable] private sealed class PortalEntry { public string id, title, toScene, toGate; public float[] rect, arrive; }
+        [Serializable] private sealed class RegionEntry { public string id, title; public float[] core; }
+        [Serializable] private sealed class RegionData
+        {
+            public string id, title;
+            public int code;
+            public float depthHalf = 128f;
+            public TileInfo[] tiles;
+            public GridInfo grid;
+            public float[] core;
+            public Back back;
+            public CoverInfo cover;
+            public WallInfo[] walls;
+        }
+        [Serializable] private sealed class TileInfo { public string name; public float u, v, w, h; }
+        [Serializable] private sealed class GridInfo { public float x0, y0, cell; public int nx, ny; }
+        [Serializable] private sealed class Back { public float u0, v0, u1, v1; }
+        [Serializable] private sealed class CoverInfo { public float u0, v0, ppu; public int nx, ny; }
+        [Serializable] private sealed class WallInfo { public float[] points; public bool closed; }
+        [Serializable] private sealed class Point { public float x, y; }
+#pragma warning restore 0649
+
+        [MenuItem("Tools/Phàm Nhân Vấn Đạo/Dựng thế giới mở (các vùng)")]
+        private static void Build()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Hãy dừng Play trước khi dựng thế giới.");
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            AssetDatabase.Refresh();
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(ArtFolder + "TheGioi.json");
+            if (json == null)
+                throw new FileNotFoundException("Thiếu " + ArtFolder + "TheGioi.json: chạy Tools/Blender/the_gioi.py all " +
+                                                "rồi chép thư mục ra vào " + ArtFolder);
+            WorldData world = JsonUtility.FromJson<WorldData>(json.text);
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            if (shader == null)
+                throw new FileNotFoundException("Thiếu shader nền " + ShaderPath);
+            if (!AssetDatabase.IsValidFolder(RegionFolder))
+                AssetDatabase.CreateFolder("Assets/Scenes", "TheGioi");
+
+            var regions = new List<WorldStreamer.Region>();
+            foreach (RegionEntry entry in world.regions)
+                regions.Add(BuildRegion(entry, shader, world.teleports ?? Array.Empty<TeleportEntry>()));
+            BuildWorld(world, regions.ToArray());
+            RemoveStale(regions.Select(r => r.scene));
+            AddToBuild(regions.Select(r => r.scene));
+            EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
+            Debug.Log($"[Thế giới] Dựng {regions.Count} vùng: " + string.Join(", ", regions.Select(r => r.title)) +
+                      ". Mở " + WorldScene + " rồi bấm Play; F3 xem bảng đo nạp vùng.");
+        }
+
+        // ------------------------------------------------------------------ một vùng
+
+        private static WorldStreamer.Region BuildRegion(RegionEntry entry, Shader shader, TeleportEntry[] teleports)
+        {
+            string folder = ArtFolder + entry.id + "/";
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + ".json");
+            if (json == null)
+                throw new FileNotFoundException("Thiếu " + folder + entry.id + ".json");
+            RegionData data = JsonUtility.FromJson<RegionData>(json.text);
+            var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Height.bytes");
+            var shade = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Shade.bytes");
+            var cover = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Cover.bytes");
+            int cells = data.grid.nx * data.grid.ny;
+            if (heights == null || heights.bytes.Length != cells * 2)
+                throw new InvalidOperationException($"Lưới độ cao vùng {entry.id} thiếu hoặc không khớp {entry.id}.json.");
+            if (shade != null && shade.bytes.Length != cells)
+                throw new InvalidOperationException($"Lưới độ rọi vùng {entry.id} không khớp {entry.id}.json.");
+
+            EnsureTileImport(folder + "Tiles/", data);
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var backdrop = new GameObject("Vùng • " + data.title).AddComponent<TongMonBackdrop>();
+            backdrop.Configure(shader, LoadTiles(folder + "Tiles/", data), data.depthHalf,
+                Rect.MinMaxRect(data.back.u0, data.back.v0, data.back.u1, data.back.v1), heights, shade,
+                new Vector2(data.grid.x0, data.grid.y0), data.grid.cell, new Vector2Int(data.grid.nx, data.grid.ny),
+                null, null);
+            if (data.core == null || data.core.Length < 6)
+                throw new InvalidOperationException($"Vùng {entry.id} thiếu lõi mặt bằng (core) trong {entry.id}.json.");
+            Vector2[] core = PlanPolygon.FromFlat(data.core);
+            backdrop.ConfigureCore(core);
+            if (cover != null && data.cover != null && data.cover.nx > 0)
+                backdrop.ConfigureCover(cover, new Vector2(data.cover.u0, data.cover.v0), data.cover.ppu,
+                    new Vector2Int(data.cover.nx, data.cover.ny));
+            else
+                Debug.LogWarning($"Vùng {entry.id} thiếu bản đồ che ({entry.id}_Cover.bytes): vật che sẽ không mờ đi.");
+
+            // va chạm: mép vùng đi được; đoạn hở là phần vòng biên vắt qua ranh giới, vùng bên kia giữ phần còn lại
+            var walls = new GameObject("Va chạm");
+            walls.transform.SetParent(backdrop.transform, false);
+            foreach (WallInfo wall in data.walls)
+            {
+                int n = wall.points.Length / 2;
+                var points = new Vector2[wall.closed ? n + 1 : n];
+                for (int i = 0; i < n; i++)
+                    points[i] = new Vector2(wall.points[2 * i], wall.points[2 * i + 1]);
+                if (wall.closed)
+                    points[n] = points[0];
+                walls.AddComponent<EdgeCollider2D>().points = points;
+            }
+
+            // truyền tống trận của vùng: đài đã vẽ trong ảnh nền, vòng phù văn nằm trên mặt đài (lưới độ cao đã nâng tới
+            // mặt đài), nhích 6 cm như ở tông môn
+            var unlit = AssetDatabase.LoadAssetAtPath<Material>(TongMonSetup.UnlitPath);
+            foreach (TeleportEntry t in teleports.Where(t => t.region == entry.id))
+            {
+                var array = new GameObject("Truyền tống trận • " + t.name);
+                array.transform.SetParent(backdrop.transform, false);
+                array.transform.position = new Vector2(t.x, t.y);
+                var gate = array.AddComponent<TruyenTongTran>();
+                gate.Configure(t.name, unlit, t.id);
+                var serialized = new SerializedObject(gate);
+                serialized.FindProperty("radius").floatValue = TongMonSetup.DaisRing;
+                serialized.FindProperty("topHeight").floatValue = 0.06f * Mathf.Cos(30f * Mathf.Deg2Rad);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            string path = $"{RegionFolder}/Vung_{entry.id}.unity";
+            if (!EditorSceneManager.SaveScene(scene, path))
+                throw new InvalidOperationException("Không lưu được scene " + path);
+            Debug.Log($"[Thế giới] Vùng {data.title}: {data.tiles.Length} ô nền, {data.walls.Length} đường va chạm → {path}");
+            return new WorldStreamer.Region
+            {
+                id = entry.id, title = data.title, scene = path, core = core,
+                tiles = data.tiles.Select(t => new Rect(t.u, t.v, t.w, t.h)).ToArray(),
+            };
+        }
+
+        /// <summary>
+        /// Ảnh ô nền chép vào cùng lúc với thay đổi code có thể được nhập trước khi luật nhập (<see cref="TongMonImport"/>)
+        /// kịp biên dịch, nên giữ kiểu mặc định: ảnh độ sâu bị nén 8 bit sRGB, mặt đất "gần" camera hơn và che mất nhân
+        /// vật; số hiệu vật che hỏng nên vật che không mờ. Thấy ảnh D_ hoặc O_ nào chưa đúng kiểu thì nhập lại cả thư mục.
+        /// </summary>
+        private static void EnsureTileImport(string folder, RegionData data)
+        {
+            string[] values = data.tiles.SelectMany(t => new[] { folder + "D_" + t.name + ".png", folder + "O_" + t.name + ".png" })
+                .ToArray();
+            if (!values.Any(WrongImport))
+                return;
+            Debug.Log($"[Thế giới] Ảnh ô nền trong {folder} chưa nhập đúng kiểu (độ sâu, số hiệu 16 bit): nhập lại cả thư mục, " +
+                      "lần đầu mất vài phút vì phải nén ảnh màu.");
+            AssetDatabase.ImportAsset(folder.TrimEnd('/'), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive);
+            string still = values.FirstOrDefault(WrongImport);
+            if (still != null)
+                throw new InvalidOperationException($"{still} vẫn chưa ở dạng R16 sau khi nhập lại: kiểm tra TongMonImport.cs.");
+        }
+
+        private static bool WrongImport(string path)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
+                return false;
+            return importer.sRGBTexture || importer.GetPlatformTextureSettings("Standalone").format != TextureImporterFormat.R16;
+        }
+
+        private static TongMonBackdrop.Tile[] LoadTiles(string folder, RegionData data)
+        {
+            var tiles = new List<TongMonBackdrop.Tile>();
+            foreach (TileInfo t in data.tiles)
+            {
+                var tile = new TongMonBackdrop.Tile
+                {
+                    name = t.name,
+                    area = new Rect(t.u, t.v, t.w, t.h),
+                    color = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "A_" + t.name + ".jpg"),
+                    behind = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "B_" + t.name + ".jpg"),
+                    depth = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "D_" + t.name + ".png"),
+                    ids = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "O_" + t.name + ".png"),
+                    lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".jpg"),
+                    motion = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "M_" + t.name + ".png"),
+                };
+                if (tile.color == null || tile.depth == null)
+                    throw new FileNotFoundException($"Thiếu ảnh màu hoặc độ sâu của ô {t.name} trong {folder}.");
+                if (tile.depth.format != TextureFormat.R16 || (tile.ids != null && tile.ids.format != TextureFormat.R16))
+                    Debug.LogWarning($"Ảnh độ sâu / số hiệu ô {t.name} không ở dạng R16: Reimport thư mục {folder}.");
+                tiles.Add(tile);
+            }
+            return tiles.ToArray();
+        }
+
+        // ------------------------------------------------------------------ scene gốc
+
+        private static void BuildWorld(WorldData world, WorldStreamer.Region[] regions)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(WorldScene) != null && !AssetDatabase.DeleteAsset(WorldScene))
+                throw new InvalidOperationException("Không xoá được " + WorldScene + " cũ.");
+            if (!AssetDatabase.CopyAsset(SectScene, WorldScene))
+                throw new InvalidOperationException("Không chép được " + SectScene + " sang " + WorldScene);
+            Scene scene = EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
+            GameObject[] roots = scene.GetRootGameObjects();
+            var player = roots.SelectMany(r => r.GetComponentsInChildren<PlayerController>(true)).Single();
+            Camera camera = roots.SelectMany(r => r.GetComponentsInChildren<Camera>(true)).First();
+            var daylight = roots.SelectMany(r => r.GetComponentsInChildren<DayNightCycle>(true)).Single();
+            var global = roots.SelectMany(r => r.GetComponentsInChildren<Light2D>(true))
+                .Single(light => light.lightType == Light2D.LightType.Global);
+            SectMapDisplay map = roots.SelectMany(r => r.GetComponentsInChildren<SectMapDisplay>(true)).Single();
+            var keep = new HashSet<GameObject> { player.transform.root.gameObject, camera.transform.root.gameObject,
+                daylight.transform.root.gameObject, global.transform.root.gameObject, map.transform.root.gameObject };
+            // bỏ nền, va chạm, NPC, đèn của tông môn; giữ giao diện bản đồ, đổi sang bản đồ thế giới
+            foreach (GameObject root in roots)
+                if (!keep.Contains(root))
+                    Object.DestroyImmediate(root);
+
+            var spawn = new Vector2(world.spawn.x, world.spawn.y);
+            player.transform.position = spawn;
+            if (player.TryGetComponent(out TongMonView view))
+                view.Configure(null, camera);
+            camera.transform.position = new Vector3(spawn.x, spawn.y * 0.5f + 0.9f, -500f);
+
+            daylight.Configure(global, Array.Empty<Light2D>(), Array.Empty<SpriteRenderer>(), Array.Empty<SpriteRenderer>());
+            daylight.SetNight(false);
+
+            SetUpMap(map, world, player);
+
+            var streamer = new GameObject("Thế giới • nạp vùng").AddComponent<WorldStreamer>();
+            streamer.Configure(regions, player);
+
+            // cổng chuyển cảnh: đường, cầu đi vào dải sát tông môn (quy_hoach.PORTALS)
+            var gates = new GameObject("Cổng chuyển cảnh");
+            foreach (PortalEntry p in world.portals ?? Array.Empty<PortalEntry>())
+            {
+                if (p.rect == null || p.rect.Length != 4 || p.arrive == null || p.arrive.Length != 2)
+                    throw new InvalidOperationException($"Cổng {p.id} trong TheGioi.json thiếu rect hoặc arrive.");
+                var gate = new GameObject(p.title);
+                gate.transform.SetParent(gates.transform, false);
+                gate.AddComponent<CongChuyenCanh>().Configure(p.id, p.title,
+                    Rect.MinMaxRect(p.rect[0], p.rect[1], p.rect[2], p.rect[3]), new Vector2(p.arrive[0], p.arrive[1]),
+                    p.toScene, p.toGate);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("Không lưu được " + WorldScene);
+        }
+
+        /// <summary>
+        /// Bản đồ M và bản đồ góc của thế giới: ảnh TheGioi_Map.jpg phủ cả lưới dữ liệu (mục map của TheGioi.json), bản
+        /// đồ góc phóng to quanh nhân vật, tên trên bản đồ góc là tên vùng; <see cref="WorldMap"/> giữ danh sách trận và
+        /// địa danh. Phần tông môn trên ảnh (khung bản đồ của TongMon.json) luôn sáng.
+        /// </summary>
+        private static void SetUpMap(SectMapDisplay map, WorldData world, PlayerController player)
+        {
+            if (world.map == null || world.map.x1 <= world.map.x0 || world.map.y1 <= world.map.y0)
+                throw new InvalidOperationException("TheGioi.json thiếu mục map: chạy lại Tools/Blender/the_gioi.py data " +
+                                                    "rồi chép TheGioi.json vào " + ArtFolder);
+            Rect bounds = Rect.MinMaxRect(world.map.x0, world.map.y0, world.map.x1, world.map.y1);
+            var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + "TheGioi_Map.jpg");
+            if (picture == null)
+                Debug.LogWarning("[Thế giới] Thiếu " + ArtFolder + "TheGioi_Map.jpg (Tools/Blender/the_gioi.py map): " +
+                                 "bản đồ M chỉ có sương mờ.");
+
+            var serialized = new SerializedObject(map);
+            serialized.FindProperty("mapBounds").rectValue = bounds;
+            serialized.FindProperty("minimapSpan").floatValue = 110f;
+            serialized.FindProperty("pickDistance").floatValue = 14f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform root = map.transform.root;
+            RawImage[] views = root.GetComponentsInChildren<RawImage>(true);
+            Image[] borders = root.GetComponentsInChildren<Image>(true);
+            foreach (RawImage image in views.Where(v => v.name == "Minimap image" || v.name == "Full map image"))
+            {
+                image.texture = picture;
+                image.uvRect = new Rect(0f, 0f, 1f, 1f);
+                if (image.name != "Full map image")
+                    continue;
+                // bản đồ lớn giữ đúng tỉ lệ của thế giới; bản đồ góc giữ khung cũ (chỉ hiện một khung quanh nhân vật)
+                Vector2 size = image.rectTransform.sizeDelta;
+                float height = size.x * bounds.height / bounds.width;
+                image.rectTransform.sizeDelta = new Vector2(size.x, height);
+                Image border = borders.SingleOrDefault(b => b.name == image.name + " border");
+                if (border != null)
+                    border.rectTransform.sizeDelta += new Vector2(0f, height - size.y);
+            }
+
+            SectDistrictDisplay districts = root.GetComponentInChildren<SectDistrictDisplay>(true);
+            if (districts != null)
+            {
+                var names = new SerializedObject(districts);
+                names.FindProperty("districts").arraySize = 0;
+                names.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Rect sect = Rect.zero;
+            var sectJson = AssetDatabase.LoadAssetAtPath<TextAsset>(TongMonImport.Folder + "TongMon.json");
+            Box box = sectJson != null ? JsonUtility.FromJson<SectData>(sectJson.text).map : null;
+            if (box != null)
+                sect = Rect.MinMaxRect(box.x0, box.y0, box.x1, box.y1);
+            WorldMap.ArrayEntry[] arrays = (world.teleports ?? Array.Empty<TeleportEntry>())
+                .Select(t => new WorldMap.ArrayEntry { id = t.id, name = t.name, position = new Vector2(t.x, t.y) })
+                .ToArray();
+            WorldMap.Label[] labels = (world.labels ?? Array.Empty<LabelEntry>())
+                .Select(l => new WorldMap.Label { text = l.text, position = new Vector2(l.x, l.y), kind = l.kind })
+                .ToArray();
+            if (!map.TryGetComponent(out WorldMap worldMap))
+                worldMap = map.gameObject.AddComponent<WorldMap>();
+            worldMap.Configure(player, bounds, sect, arrays, labels);
+            Debug.Log($"[Thế giới] Bản đồ: {bounds.width:0} x {bounds.height:0} m, {arrays.Length} truyền tống trận, " +
+                      $"{labels.Length} tên trên bản đồ.");
+        }
+
+        /// <summary>Xoá scene vùng không còn trong danh sách (cùng mục của nó trong Build Settings).</summary>
+        private static void RemoveStale(IEnumerable<string> regionScenes)
+        {
+            var keep = new HashSet<string>(regionScenes);
+            string[] stale = AssetDatabase.FindAssets("t:Scene", new[] { RegionFolder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => Path.GetFileName(p).StartsWith("Vung_") && !keep.Contains(p)).ToArray();
+            foreach (string path in stale)
+            {
+                AssetDatabase.DeleteAsset(path);
+                Debug.Log("[Thế giới] Xoá scene vùng cũ " + path);
+            }
+            EditorBuildSettings.scenes = EditorBuildSettings.scenes
+                .Where(s => !(s.path.StartsWith(RegionFolder + "/") && !keep.Contains(s.path))).ToArray();
+        }
+
+        /// <summary>Thêm scene gốc và scene vùng vào Build Settings (bật), giữ nguyên thứ tự các scene đã có.</summary>
+        private static void AddToBuild(IEnumerable<string> regionScenes)
+        {
+            var scenes = EditorBuildSettings.scenes.ToList();
+            foreach (string path in new[] { WorldScene }.Concat(regionScenes))
+            {
+                // scene gốc chép lại mỗi lần dựng nên đổi GUID: ghi lại mục cũ cùng đường dẫn
+                scenes.RemoveAll(s => s.path == path);
+                scenes.Add(new EditorBuildSettingsScene(path, true));
+            }
+            if (scenes.Count > 0 && scenes[0].path != SectScene && scenes.Any(s => s.path == SectScene))
+            {
+                EditorBuildSettingsScene sect = scenes.First(s => s.path == SectScene);
+                scenes.Remove(sect);
+                scenes.Insert(0, sect);
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+    }
+}

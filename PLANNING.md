@@ -17,15 +17,22 @@ Tình trạng đến 15/12/2026:
   - Sự kiện `EnemyDefeated` và `RealmChanged` nằm trong `GameEvents`.
   - `QuestDefinition` (`Assets/Scripts/Quests`) cho nhiệm vụ phụ:
     - `prerequisites` tách thành `after`, `minRealm`, `minStage`, `minRank`.
-    - `objectives` gồm `Talk`, `Reach`, `Defeat`, `Realm`.
+    - `objectives` gồm `Talk`, `Reach`, `Defeat`, `Realm`, `Collect`.
     - `rewards` tách thành `merit`, `cultivation`, `items`.
-    - Tiến độ lưu trong `SaveGame` (`QuestLog`). Có ba nhiệm vụ mẫu trong `Assets/Data/Resources/NhiemVu`.
+    - Tiến độ lưu trong `SaveGame` (`QuestLog`). Có bốn nhiệm vụ mẫu trong `Assets/Data/Resources/NhiemVu`.
+  - `ItemDefinition` (`Assets/Scripts/Items`, ngày 16/12/2026):
+    - Có `id`, `title` (tên), `kind` (loại), `maxStack`, `icon`, thêm `description`. `modifiers` thành công dụng `use` (`Swift`, `Heal`, `Qi`) kèm `power`, `seconds`.
+    - Túi không chia ô nên `maxStack` là số mang tối đa của mỗi loại.
+    - Số lượng lưu trong `PlayerState.inventory`. Có bốn vật phẩm mẫu trong `Assets/Data/Resources/VatPham`.
+    - Sự kiện `ItemCollected(itemId, quantity)` và mục tiêu nhiệm vụ `Collect`.
+    - Phần thưởng vật phẩm của nhiệm vụ trao được mọi mã trong danh mục.
+  - Điểm hái (`GatherDefinition`, `GatherNode`, ngày 16/12/2026): bụi linh thảo và mạch linh thạch trong tông môn, giữ E để hái, mọc lại theo giờ thật.
+  - `WorldState` (`SaveGame.Current.world`), mới có phần giờ mọc lại của điểm hái. Chưa có `sceneId`, `spawnId`: chờ làm khung tải vùng.
 - **Chưa làm:**
-  - `ItemDefinition`: vật phẩm còn viết thẳng trong `SectPeaks.Inventory.cs`. Phần thưởng vật phẩm của nhiệm vụ mới trao được Khinh Thân Đan.
+  - Kiếm, đạo bào, ngọc bội và kỷ vật theo cốt truyện vẫn viết thẳng trong `SectPeaks.Inventory.cs`, chưa chuyển sang `ItemDefinition`.
   - Cốt truyện chính vẫn là chuỗi `ChapterStep` trong `SectStory.cs`, chưa chuyển sang `QuestDefinition`.
-  - Mục tiêu nhặt vật phẩm (`Collect`), chờ `ItemCollected`.
-  - `WorldState`.
-  - Sự kiện `ItemCollected`.
+  - `WorldState`: vùng và chỗ đứng (`sceneId`, `spawnId`), truyền tống trận đã mở, rương.
+  - Quái rơi đồ (xem `KE_HOACH_THE_GIOI.md`).
 
 Dùng ID ổn định, tách định nghĩa cố định khỏi trạng thái lúc chơi. Các sự kiện tích hợp ban đầu gồm `ItemCollected(itemId, quantity)`, `EnemyDefeated(enemyId)` và `RealmChanged(realm, stage)`. Quest nhận sự kiện để cập nhật mục tiêu. Các dịch vụ kiểm tra điều kiện trước khi sửa trạng thái, sau đó mới phát sự kiện để cập nhật giao diện. Đây là hợp đồng đề xuất để ba vai trò duyệt trước khi triển khai module.
 

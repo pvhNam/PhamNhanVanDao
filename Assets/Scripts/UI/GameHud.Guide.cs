@@ -9,7 +9,7 @@ namespace PhamNhanVanDao.UI
     // xem vừa đi được; tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
     internal sealed partial class GameHud
     {
-        private const float GuideWidth = 720f, GuideHeight = 474f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
+        private const float GuideWidth = 720f, GuideHeight = 504f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
 
         private RectTransform guide;
         private int guideFrame = -1;
@@ -76,6 +76,7 @@ namespace PhamNhanVanDao.UI
             float right = 28f + Column + 26f;
             y = Section(right, 88f, "TÔNG MÔN");
             y = Entry(right, y, "Trò chuyện, tương tác", "E");
+            y = Entry(right, y, "Hái thảo, đào linh thạch", "Giữ E");
             y = Entry(right, y, "Nhật ký nhiệm vụ", "J");
             y = Entry(right, y, "Sổ bái sư", "P");
             y = Entry(right, y, "Túi trữ vật", "Tab");

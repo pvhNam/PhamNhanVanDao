@@ -84,7 +84,8 @@ namespace PhamNhanVanDao.EditorTools
             // 1. Chưa có gì: bắt đầu mới.
             string dir = Folder(root, "moi");
             var data = SaveGame.LoadFrom(dir, null, out bool migrated);
-            check(!migrated && data.story.step == ChapterStep.Home && data.player.bag.pills == 3 &&
+            check(!migrated && data.story.step == ChapterStep.Home && Pills(data) == 3 &&
+                  data.player.inventory.stacks.Count == 1 &&
                   data.player.realm == Realm.PhamNhan && data.version == SaveGame.Version,
                 "Chưa có tệp lưu thì bắt đầu mới (3 viên đan, chưa nhập môn)");
 
@@ -99,8 +100,25 @@ namespace PhamNhanVanDao.EditorTools
             data.quests.records.Add(new QuestRecord { id = "thu_nghiem", status = QuestStatus.Active, objective = 1, count = 2 });
             data.quests.records.Add(new QuestRecord { id = "thu_nghiem", status = QuestStatus.Done });
             data.quests.beaten.Add("trieu_vu");
+            data.player.inventory.Add("linh_thao", 7, 999);
+            data.player.inventory.stacks.Add(new ItemStack { id = "linh_thao", count = 2 });
+            data.player.inventory.stacks.Add(new ItemStack { id = "", count = 5 });
+            data.player.inventory.stacks.Add(new ItemStack { id = "linh_thach", count = -4 });
+            const long now = 1_800_000_000;
+            data.world.Wait("bui_linh_thao_01", 300, now);
+            data.world.timers.Add(new WorldTimer { id = "bui_linh_thao_01", readyAt = now + 50 });
+            data.world.timers.Add(new WorldTimer { id = "", readyAt = now + 99 });
             SaveGame.Write(dir, data);
             var back = SaveGame.LoadFrom(dir, null, out _);
+            check(back.version == SaveGame.Version && Pills(back) == 3 && back.player.inventory.Count("linh_thao") == 9 &&
+                  back.player.inventory.stacks.Count == 2,
+                "Túi vật phẩm ghi rồi đọc lại: gộp dòng trùng mã, bỏ dòng rỗng và số âm");
+            bool timerKept = back.world.timers.Count == 1 && back.world.SecondsLeft("bui_linh_thao_01", now) == 300 &&
+                             back.world.SecondsLeft("chua_hai", now) == 0;
+            back.world.Wait("mach_linh_thach_01", 600, now + 400);
+            check(timerKept && back.world.timers.Count == 1 && back.world.SecondsLeft("bui_linh_thao_01", now + 400) == 0 &&
+                  back.world.SecondsLeft("mach_linh_thach_01", now + 400) == 600 && data.world != null,
+                "Giờ mọc lại điểm hái ghi rồi đọc lại: trùng mã giữ mốc muộn, mốc đã qua được dọn đi");
             var record = back.quests.Find("thu_nghiem");
             check(back.quests.records.Count == 1 && record != null && record.status == QuestStatus.Active &&
                   record.objective == 1 && record.count == 2 && back.quests.beaten.Contains("trieu_vu"),
@@ -133,7 +151,7 @@ namespace PhamNhanVanDao.EditorTools
             var moved = SaveGame.LoadFrom(dir, Legacy(), out migrated);
             check(migrated && moved.story.step == ChapterStep.Jade && moved.story.merit == 400 &&
                   moved.story.friendship == 1 && moved.peaks.school == "rune" && moved.peaks.rune == 3 &&
-                  moved.peaks.practised.Contains("CP10-1") && moved.player.bag.pills == 1 &&
+                  moved.peaks.practised.Contains("CP10-1") && Pills(moved) == 1 &&
                   moved.player.bag.sword == 3 && moved.player.bag.robe == 2 && moved.player.bag.charm == 1,
                 "Chuyển đủ ba khoá PlayerPrefs cũ (cốt truyện, sư môn, túi đồ)");
             check(moved.player.realm == Realm.LuyenKhi && moved.player.stage == 5,
@@ -150,12 +168,27 @@ namespace PhamNhanVanDao.EditorTools
                 "{\"version\":1,\"player\":{\"hp\":-20,\"realm\":99,\"bag\":{\"pills\":-5,\"sword\":99,\"charm\":7}}," +
                 "\"story\":{\"step\":999},\"peaks\":{\"practised\":[\"\",\"CP01-1\"]}}");
             var odd = SaveGame.LoadFrom(dir, null, out _);
-            check(odd.player.bag.pills == 0 && odd.player.bag.sword == HeroBagLast && odd.player.bag.charm == 3 &&
+            check(Pills(odd) == 0 && odd.player.bag.sword == HeroBagLast && odd.player.bag.charm == 3 &&
                   odd.player.hp == 0 && odd.player.realm == Realm.PhamNhan && odd.story.step == ChapterStep.Home &&
                   odd.peaks.practised.Count == 1,
                 "Số vô lý trong tệp (kiếm 99, đan âm, bước truyện 999...) được đưa về giới hạn");
 
-            // 7. Cảnh giới chỉ tăng và phát sự kiện RealmChanged.
+            // 7. Tệp phiên bản 1: Khinh Thân Đan là con số bag.pills, chuyển sang túi vật phẩm.
+            dir = Folder(root, "phienban1");
+            File.WriteAllText(Path.Combine(dir, SaveGame.FileName),
+                "{\"version\":1,\"player\":{\"bag\":{\"pills\":2,\"sword\":1}},\"story\":{\"step\":0}}");
+            var v1 = SaveGame.LoadFrom(dir, null, out _);
+            SaveGame.Write(dir, v1);
+            var v1Back = SaveGame.LoadFrom(dir, null, out _);
+            check(Pills(v1) == 2 && v1.player.inventory.stacks.Count == 1 && v1.player.bag.sword == 1 &&
+                  v1Back.version == SaveGame.Version && Pills(v1Back) == 2 && v1.world.timers.Count == 0,
+                "Tệp phiên bản 1 (2 viên đan) chuyển sang túi vật phẩm, ghi lại thành phiên bản mới vẫn còn 2 viên");
+            dir = Folder(root, "phienban1_thieu");
+            File.WriteAllText(Path.Combine(dir, SaveGame.FileName), "{\"version\":1,\"story\":{\"step\":0}}");
+            check(Pills(SaveGame.LoadFrom(dir, null, out _)) == Inventory.StartingPills,
+                "Tệp phiên bản 1 không ghi số đan thì giữ 3 viên như người chơi mới");
+
+            // 8. Cảnh giới chỉ tăng và phát sự kiện RealmChanged.
             var player = new PlayerState();
             var heard = new List<(Realm, int)>();
             void Listen(Realm realm, int stage) => heard.Add((realm, stage));
@@ -174,6 +207,8 @@ namespace PhamNhanVanDao.EditorTools
         }
 
         private static int HeroBagLast => Player.HeroBag.Models.Length - 1;
+
+        private static int Pills(SaveData data) => data.player.inventory.Count(Inventory.KhinhThanDan);
 
         private static string Folder(string root, string name)
         {

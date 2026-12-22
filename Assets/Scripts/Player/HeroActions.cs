@@ -130,14 +130,13 @@ namespace PhamNhanVanDao.Player
     [System.Serializable]
     internal sealed class HeroBag
     {
-        public int pills = 3;
+        // Khinh Thân Đan từng là con số "pills" ở đây; từ tệp lưu phiên bản 2 nó nằm trong PlayerState.inventory.
         public int sword, robe, charm;
         public static readonly string[] Models = { "KimVan", "BangTam", "TuTinh", "HacLong" };
         public float Boost { get; private set; }
 
         internal void Validate()
         {
-            pills = Mathf.Max(0, pills);
             sword = Mathf.Clamp(sword, 0, Models.Length - 1);
             robe = Mathf.Clamp(robe, 0, 4);
             charm = Mathf.Clamp(charm, 0, 3);
@@ -150,13 +149,8 @@ namespace PhamNhanVanDao.Player
         public void ChangeCharm(int index) { charm = charm == index ? 0 : index; Save(); }
 
         public void Tick(float dt) => Boost = Mathf.Max(0, Boost - dt);
-        public void Drink()
-        {
-            if (pills <= 0 || Boost > 0) return;
-            --pills;
-            Boost = 60;
-            Save();
-        }
+        /// <summary>Bắt đầu tăng tốc (Khinh Thân Đan và các vật phẩm có công dụng Swift).</summary>
+        internal void StartBoost(float seconds) => Boost = Mathf.Max(Boost, seconds);
 
         private static void Save() => SaveGame.Save();
     }
