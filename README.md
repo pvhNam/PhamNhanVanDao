@@ -14,7 +14,9 @@ Nhân vật mẫu dùng bộ sprite 16×16 **Ninji** của **Yura Zyuzyukin (One
 
 Mở `Assets/Scenes/ThanhHuyenTong.unity` và bấm **Play**. Tông môn dựng theo tầng núi: dưới cùng là cổng và khu Tạp Dịch lao động (nhà tranh, ruộng, cối nước, chuồng trại), rồi tới vòng tường Ngoại Môn (hai khu ở, sân luyện võ, khu học tập với tháp nước giữa hồ), tầng Nội Môn (khu ở, sân luyện võ, Đình Khí Cụ có guồng nước, Tàng Thư Các, khu Trưởng Lão) và trên cùng là Sân Triệu Tập, Nhà Luyện Đan, Sảnh Chính Thánh Điện. Hai đồi bên là Khu Chân Truyền (tây) và Tháp Truyền Thừa (đông), nối với Sân Triệu Tập bằng cầu bậc. Thác, suối, cầu vòm và núi rừng bao quanh.
 
-Dùng **WASD** hoặc phím mũi tên để đi, giữ **Shift** để chạy khinh công. Lăn chuột hoặc bấm **+ / −** để kéo camera gần hay xa. Minimap ở góc trên bên phải hiện tên khu và vị trí của bạn. Bấm **M** để mở bản đồ lớn, rồi bấm vào một truyền tống trận hoặc phím số 1–6 để dịch chuyển. Bấm **N** để chuyển nhanh giữa ngày và đêm.
+Dùng **WASD** hoặc phím mũi tên để đi, giữ **Shift** để chạy khinh công. Nhấn **Space** hai lần để nhảy qua tường. Bấm **F** để ngự kiếm, dùng phím di chuyển để bay qua nhà, cây, hồ và tường trong phạm vi bản đồ. Bấm **F** lần nữa để hạ xuống. Nếu đang ở trên vật cản khi hạ xuống hoặc hết linh lực, nhân vật sẽ tự lướt tới chỗ trống gần nhất.
+
+Lăn chuột hoặc bấm **+ / −** để kéo camera gần hay xa. Minimap ở góc trên bên phải hiện tên khu và vị trí của bạn. Bấm **M** để mở bản đồ lớn, rồi bấm vào một truyền tống trận hoặc phím số 1–6 để dịch chuyển. Bấm **N** để chuyển nhanh giữa ngày và đêm.
 
 Trong tông môn có 15 NPC. Mỗi khu có một người trông coi: Chấp Sự Tạp Dịch cạnh truyền tống trận ở cổng, Lão Bán Trà, Đệ Tử Gác Cổng Ngoại Môn, Quản Sự Phòng Xá, Sư Huynh ở Sân Luyện Võ Ngoại Môn, Giáo Tập Khu Học Tập, Giáo Đầu Nội Môn, Chấp Sự Đình Khí Cụ, Thủ Các Tàng Thư, Đồng Tử Khu Trưởng Lão, Đệ Tử Chấp Pháp ở Sân Triệu Tập, Đan Sư Luyện Đan, Trưởng Lão Truyền Công trước Sảnh Chính Thánh Điện, Chân Truyền Đệ Tử và Trưởng Lão Thủ Tháp trên hai đồi. Lại gần thì NPC quay mặt về phía bạn và hiện lời nhắc **[E] Trò chuyện**. Bấm **E** để nói chuyện, **E / Space / Enter** hoặc chuột trái để sang câu sau, **Esc** để thôi.
 
@@ -51,7 +53,7 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
    Chỉnh màu tươi sáng: chép ô vừa render vào `Logs/TongMon_Goc/Tiles` (chỗ giữ ô gốc), rồi chạy (khoảng 10 phút cả tông môn; `--only=0_1,1_3` chỉ chỉnh các ô đổi):
 
    `blender -b --factory-startup -P Tools/Blender/phong_cach.py -- ve Logs/TongMon_Goc/Tiles <thư mục hậu kỳ>`
-3. Chép `TongMon.json`, `TongMon_Height.bytes`, `TongMon_Shade.bytes`, `TongMon_Cover.bytes` và `TongMon_Map.jpg` vào `Assets/Art/TongMon/`, rồi chép ảnh `A_`, `B_` từ thư mục hậu kỳ và `D_`, `O_`, `L_`, `M_` từ ô gốc vào `Assets/Art/TongMon/Tiles/`. Không chép `_walk.png`.
+3. Chép `TongMon.json`, `TongMon_Height.bytes`, `TongMon_Shade.bytes`, `TongMon_Walls.bytes`, `TongMon_Cover.bytes` và `TongMon_Map.jpg` vào `Assets/Art/TongMon/`, rồi chép ảnh `A_`, `B_` từ thư mục hậu kỳ và `D_`, `O_`, `L_`, `M_` từ ô gốc vào `Assets/Art/TongMon/Tiles/`. Không chép `_walk.png`.
 4. Trong Unity, chọn **Tools → Phàm Nhân Vấn Đạo → Dựng Thanh Huyền Tông 3D**.
 
 ### NPC và hội thoại
@@ -157,6 +159,12 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   - `GatherNode`: một điểm hái trong cảnh, giữ E thì gọi `ItemBook.Give`. Giờ mọc lại lưu trong `SaveGame.Current.world` (`WorldState`).
   - Giữ E là tính năng chung của `Interactable` (`HoldSeconds`), dùng được cho thứ khác cần giữ phím.
 
+### Tu luyện và đột phá
+
+- Mở `ThanhHuyenTong`, bấm **C** để nhập định. Khi đủ tu vi, bấm **Space** để vận khí. Gặp thiên kiếp thì đợi vạch trắng vào vùng xanh và nhấn **Space** một lần cho mỗi đạo sét. Xem [hướng dẫn tu luyện](HUONG_DAN_COT_TRUYEN.md#tu-luyện-và-thiên-kiếp).
+- `PlayerState.cultivationXP` là tổng tu vi thu được từ tu luyện và nhiệm vụ. `cultivationSpent` chỉ tăng khi đột phá thành công. `FreeXP` là phần còn dùng được. Tệp lưu cũ có toàn bộ tu vi khả dụng.
+- `Assets/Scripts/Core/Cultivation.cs` quy định các mốc và nhịp lôi kiếp. Menu **Tools → Phàm Nhân Vấn Đạo → Tự kiểm tra tu luyện** mô phỏng toàn bộ 31 lần đột phá trên nhân vật riêng.
+
 ### Lưu game
 
 - **Tệp lưu:** toàn bộ tiến độ nằm trong một tệp `save0.json`:
@@ -182,7 +190,7 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 - **Bảng hướng dẫn:** liệt kê mọi phím (đi lại, khinh công, nhảy, ngự kiếm, đâm kiếm, tương tác, giữ E để hái, bản đồ, ngày đêm, phóng to). Mở bằng **H** hoặc nút quyển sách, đóng bằng **H**, **Esc** hay nút ×. Bảng không khoá nhân vật và tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
   - Icon quyển sách được vẽ bằng code. Muốn dùng ảnh riêng thì đặt `HuongDan.png` (nét trắng hoặc sáng, nền trong suốt) vào một thư mục `Resources`, ví dụ `Assets/Art/UI/Resources/HuongDan.png`. Chỉ dùng ảnh có quyền sử dụng (tự vẽ, CC0 hoặc đã mua giấy phép).
 - **Thanh trạng thái** ở góc dưới trái: chân dung, cảnh giới, thân phận, khí huyết và linh lực. Thanh ẩn khi mở túi đồ, bản đồ, hội thoại. Khi đột phá, giữa trên màn hình hiện dòng **Đột phá**. Nhiều dòng báo cùng lúc thì lần lượt hiện.
-- **Linh lực** (`PlayerState.qi`, tối đa 100):
+- **Linh lực** bắt đầu với giới hạn 100 và tăng theo cảnh giới trong `PlayerState.QiLimit`.
   - Ngự kiếm (**F**): cất cánh tốn 1, rồi cứ 2 giây trên không tốn thêm 1. Hết linh lực thì kiếm tự hạ xuống.
   - Khinh công (**Shift**): tốn 1 mỗi lần giữ Shift mà chạy.
   - Trong Sân thử chiêu, mỗi lần né (**Shift**) tốn 1 linh lực. Chiêu thức trừ theo bảng chiêu như cũ.
@@ -193,7 +201,7 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   - **R** đánh lại từ số lúc vào sân. Rời sân thì kết quả ghi về nhân vật; thua thì còn 1 khí huyết.
   - Ở tông môn khí huyết tự hồi 1 điểm mỗi giây.
   - Luyện chiêu tự do vẫn như sân tập: đầy 100, R làm mới.
-- **Menu Tools → Phàm Nhân Vấn Đạo → Đưa Thanh Huyền Tông lên đầu bản build:** bản build mở vào tông môn thay vì `Prototype`.
+- **Menu Tools → Phàm Nhân Vấn Đạo → Sắp thứ tự scene bản build:** bản build mở vào màn chọn chế độ `ChonCheDo` (Offline / LAN), tông môn ngay sau, thay vì `Prototype`.
 - **Code:** nằm trong `Assets/Scripts/UI`.
   - `GameHud` (thanh trạng thái, bảng hướng dẫn, khung nhiệm vụ phụ, dấu trên đầu NPC) tự dựng mỗi khi scene tông môn nạp xong, không cần đặt vào scene hay chạy lại menu dựng scene.
   - `HudCard` là thẻ bấm được dùng cho các nút góc trên trái (do `SectPeaks` tạo). `UiKit` chứa màu và các hình bo góc, vòng tròn vẽ bằng code.
@@ -239,7 +247,7 @@ Chưa có quái, NPC, điểm hái, nhiệm vụ ở vùng mới. Tông môn n�
   - Lệnh in kết quả kiểm tra đường đi (`tới …: được`) và ghi `_walk.png`: xám tới được, đỏ chặn, xanh đi được mà không tới được, cam là dải kết giới.
   - Chỉnh màu tươi sáng (khoảng 9 phút cả thế giới; `--only=<ô>` chỉ chỉnh các ô đổi): `blender -b --factory-startup -P Tools/Blender/phong_cach.py -- ve <thư mục> <thư mục hậu kỳ>`. Luôn chạy trên ô vừa render, không chạy lại trên ảnh đã chỉnh.
   - Chép mọi thứ trong thư mục ra, trừ `_walk.png` và `_shade.exr`, vào `Assets/Art/TheGioi/`, với `A_`, `B_` lấy từ thư mục hậu kỳ. Rồi chọn **Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng)**.
-  - Menu dựng `TheGioi.unity` (chép nhân vật, camera, ngày đêm từ tông môn), một scene cho mỗi vùng trong `Assets/Scenes/TheGioi/`, xoá scene vùng cũ không còn dùng, và thêm các scene vào Build Settings (tông môn vẫn đứng đầu).
+  - Menu dựng `TheGioi.unity` (chép nhân vật, camera, ngày đêm từ tông môn), một scene cho mỗi vùng trong `Assets/Scenes/TheGioi/`, xoá scene vùng cũ không còn dùng, và thêm các scene vào Build Settings (`ChonCheDo` vẫn đứng đầu, tông môn ngay sau).
   - Trước khi render ô, chạy `data <thư mục>` (khoảng 1 phút, soát đường đi) và `preview <thư mục>` (khoảng 2 phút, ảnh góc nhìn trong game của mỗi vùng ở 1/8 độ phân giải).
   - Dừng giữa chừng được: ô đã render giữ nguyên, chạy lại cùng lệnh thêm `--tiep` thì chỉ render ô, lớp còn thiếu (cảnh không được sửa gì trong lúc đó).
   - `tiles <vùng> <thư mục> 32 A,D,O,B,L,M --only=-1_-3` render lại vài ô (nhiều vùng một lần: `tien_phong_doanh,van_yeu`, cảnh chỉ dựng một lần), `cover <vùng> <thư mục vùng>` ghép lại bản đồ che.

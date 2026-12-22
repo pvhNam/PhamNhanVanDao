@@ -122,7 +122,7 @@ namespace PhamNhanVanDao.EditorTools
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var backdrop = new GameObject("Vùng • " + data.title).AddComponent<TongMonBackdrop>();
             backdrop.Configure(shader, LoadTiles(folder + "Tiles/", data), data.depthHalf,
-                Rect.MinMaxRect(data.back.u0, data.back.v0, data.back.u1, data.back.v1), heights, shade,
+                Rect.MinMaxRect(data.back.u0, data.back.v0, data.back.u1, data.back.v1), heights, null, shade,
                 new Vector2(data.grid.x0, data.grid.y0), data.grid.cell, new Vector2Int(data.grid.nx, data.grid.ny),
                 null, null);
             if (data.core == null || data.core.Length < 6)
@@ -374,12 +374,7 @@ namespace PhamNhanVanDao.EditorTools
                 scenes.RemoveAll(s => s.path == path);
                 scenes.Add(new EditorBuildSettingsScene(path, true));
             }
-            if (scenes.Count > 0 && scenes[0].path != SectScene && scenes.Any(s => s.path == SectScene))
-            {
-                EditorBuildSettingsScene sect = scenes.First(s => s.path == SectScene);
-                scenes.Remove(sect);
-                scenes.Insert(0, sect);
-            }
+            BuildOrderMenu.Arrange(scenes);
             EditorBuildSettings.scenes = scenes.ToArray();
         }
     }

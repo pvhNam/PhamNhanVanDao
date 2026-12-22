@@ -43,10 +43,9 @@ namespace PhamNhanVanDao.SkillTrial
         private Text healthText, qiText, targetText;
         private readonly Image[] schoolButtons = new Image[9];
         private RawImage aimView;
-        private TrialStage stage;
-        private TrialSwordFx swordFx;
+        private PixelStage stage;
         private Vector2 look = Vector2.right;
-        private readonly Text[] flankLabels = new Text[formation.Length-1];
+        private readonly Text[] flankLabels = new Text[Stances.Length-1];
         private Text dummyLabel, allyLabel, artCaption, artName, chainText;
         private TrialVisuals visuals;
         private bool freeCast;
@@ -141,19 +140,22 @@ namespace PhamNhanVanDao.SkillTrial
             arena = Rect("Võ đài", stageFrame);
             arena.sizeDelta = stageFrame.sizeDelta;
             visuals = new TrialVisuals(arena, font);
-            stage = new TrialStage(transform, visuals.Texture("Arena"));
             var backdrop = At("Võ đài trực tiếp", arena, 0, 0, 1008, 568).gameObject.AddComponent<RawImage>();
-            backdrop.texture = stage.Surface;
+            bool inner = PeakTraining.Mission == ChapterStep.Inner ||
+                         (!PeakTraining.Battle && PeakTraining.School == "sword");
+            backdrop.texture = visuals.Texture(inner ? "PixelFX/InnerCourt" : "PixelFX/Court");
             CreateLens(backdrop, cameraObject);
             backdrop.color = Color.white;
             backdrop.raycastTarget = false;
 
-            aimView = Actor("Tâm ngắm", "sigil", 52, 32);
+            aimView = Actor("Tâm ngắm", "PixelFX/Reticle", 52, 32);
             aimView.color = new Color(1f, .86f, .51f, .74f);
-            var dynamics = Rect("Kiếm khí", arena);
-            dynamics.sizeDelta = arena.sizeDelta;
-            swordFx = dynamics.gameObject.AddComponent<TrialSwordFx>();
-            swordFx.raycastTarget = false;
+            BuildPixelCues();
+            stage = new PixelStage(arena, visuals);
+            palmCue=Actor("Trấn Sơn Chưởng","PixelFX/"+MountainArt.Palm,1,1);
+            palmCue.rectTransform.pivot=new Vector2(.5f,1-MountainArt.Seal/(float)MountainArt.CellSize);
+            palmCue.enabled=false;
+            visuals.FirstActor=stage.FirstActor;
             dummyLabel = ArenaLabel("Máu mục tiêu");
             allyLabel = ArenaLabel("Máu đồng môn");
             for(int i=0;i<flankLabels.Length;i++)
@@ -161,7 +163,7 @@ namespace PhamNhanVanDao.SkillTrial
 
             artCaption = Label("Phong thi triển", stageFrame, 557, 23, 423, 23, "", 16, Gold, align: TextAnchor.MiddleRight);
             artName = Label("Chiêu vừa dùng", stageFrame, 535, 47, 445, 36, "", 25, TextMain, FontStyle.Bold, TextAnchor.MiddleRight);
-            chainText = Label("Liên kích",stageFrame,645,93,335,63,"",19,TextMain,FontStyle.Bold,TextAnchor.MiddleRight);
+            chainText = Label("Liên kích",stageFrame,24,431,366,63,"",19,TextMain,FontStyle.Bold,TextAnchor.MiddleLeft);
             foreach(var caption in new[]{ artCaption,artName,chainText })
             {
                 var shadow = caption.gameObject.AddComponent<Outline>();
@@ -188,7 +190,7 @@ namespace PhamNhanVanDao.SkillTrial
             Button("Mục tiêu phản công", root, 980, 746, 172, 36, "F · Phản công", Row, EnemyAttack);
             Button("Làm mới", root, 1161, 746, 226, 36, "R · Làm mới", Row, ResetTrial);
             Label("Điều khiển", root, 740, 69, 663, 22,
-                "WASD di chuyển   ·   Chuột ngắm   ·   Shift né   ·   G bật hộ thể địch", 15, Muted, align: TextAnchor.MiddleRight);
+                "WASD di chuyển   ·   Chuột ngắm   ·   K đánh thường   ·   Shift né   ·   G bật hộ thể địch", 15, Muted, align: TextAnchor.MiddleRight);
         }
 
         private static RectTransform Rect(string name, Transform parent)
@@ -268,25 +270,43 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void UpdateFormation(bool showActors)
         {
-            TrialSkill skill=activeMyriad ?? Current;
-            bool show=showActors && skill.id==TrialRelics.Myriad && !PeakTraining.Battle;
+            TrialSkill skill=activeMyriad ?? crimsonSkill ?? scrollSkill ?? Current;
+            bool scroll=skill.id is HeavenScroll.Id or HeavenScroll.Opener;
+            bool show=showActors && (skill.id==TrialRelics.Myriad || skill.Crimson || scroll) && !PeakTraining.Battle;
             for(int i=0;i<flankLabels.Length;i++)
             {
                 flankLabels[i].enabled=show;
                 stage.Flank(i,show,formation[i+1],player,flankFlash[i]-Now,flankHealth[i]<=0);
             }
             if(!show) return;
-            int priority=activeMyriad!=null && nextLaunch>TrialRelics.Last ? bladeTargets[TrialRelics.Last] : PriorityEnemy(skill);
+            if(scroll)
+            {
+                var point=scrollSkill!=null ? scrollCenter : zone?.Skill.id==HeavenScroll.Opener ? zone.Point :
+                    Clamp(player+Vector2.ClampMagnitude(SealAim(skill)-player,Metres(skill.range)));
+                aimView.rectTransform.anchoredPosition=point;
+                for(int i=0;i<formation.Length;i++)
+                {
+                    Text label=i==0 ? dummyLabel : flankLabels[i-1];
+                    label.rectTransform.anchoredPosition=ScrollFoot(i)+Vector2.down*32;
+                    label.color=Vector2.Distance(point,formation[i])<=Metres(skill.radius)?Gold:TextMain;
+                    label.text=EnemyHealth(i)<=0 ? "Đã hạ" : stage.Seals[i].Held ?
+                        $"Khóa không · {EnemyHealth(i):0.#}" : $"Địch {i+1} · {EnemyHealth(i):0.#}";
+                }
+                return;
+            }
+            int priority=skill.Crimson ? (crimsonSkill!=null ? crimsonSlot : CrimsonTarget(skill)) :
+                activeMyriad!=null && nextLaunch>TrialRelics.Last ? bladeTargets[TrialRelics.Last] : PriorityEnemy(skill);
             aimView.enabled=priority>=0;
             if(priority>=0) aimView.rectTransform.anchoredPosition=formation[priority];
             for(int i=0;i<formation.Length;i++)
             {
                 Text label=i==0 ? dummyLabel : flankLabels[i-1];
-                label.rectTransform.anchoredPosition=formation[i]-Vector2.up*32;
+                label.rectTransform.anchoredPosition=formation[i]+Vector2.up*(stage.Relics.SideCast ? 171 : -32);
                 bool inRange=InReach(i,skill);
                 label.color=i==priority ? Gold : inRange ? TextMain : new Color(.68f,.72f,.75f);
                 label.text=EnemyHealth(i)<=0 ? "Đã hạ" : !inRange ? "Ngoài tầm" :
                     i==0 && targetGuard>0 ? $"Hộ thể · {targetGuard:0.#}" : $"Địch {i+1} · {EnemyHealth(i):0.#}";
+                if(skill.Crimson && EnemyHealth(i)>0 && brokenUntil[i]>Now) label.text+=" · Phá giáp";
             }
         }
 

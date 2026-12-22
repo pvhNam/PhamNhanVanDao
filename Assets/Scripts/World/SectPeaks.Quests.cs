@@ -26,8 +26,8 @@ namespace PhamNhanVanDao.World
         private void DrawSideQuests(RectTransform panel)
         {
             var list = QuestBook.Listed();
-            Label(panel,35,550,922,33,"Nhận việc: nói chuyện với người có dấu ! trên đầu.     Dấu ? là người đang chờ bạn tới.     "+
-                $"Tu vi tích lũy  {SaveGame.Player.cultivationXP}",16,Muted);
+            Label(panel,35,550,922,33,"Gặp người có dấu ! để nhận việc, dấu ? để trả nhiệm vụ.     "+
+                $"Tu vi còn lại  {SaveGame.Player.FreeXP}     ·     Tổng tích lũy  {SaveGame.Player.cultivationXP}",16,Muted);
             if(list.Count==0)
             {
                 Label(panel,35,90,925,60,"Chưa có nhiệm vụ phụ nào. Đi dạo quanh tông môn, ai cần giúp sẽ có dấu ! trên đầu.",20,Paper);

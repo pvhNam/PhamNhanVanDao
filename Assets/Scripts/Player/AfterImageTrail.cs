@@ -59,7 +59,9 @@ namespace PhamNhanVanDao.Player
         {
             float now = Time.time;
             wait -= Time.deltaTime;
-            if (player != null && player.IsSprinting && wait <= 0f)
+            // Xích Kiếm records its own sword poses even if sprint is still held.
+            if (player != null && player.IsSprinting && wait <= 0f &&
+                player.Actions?.Combat.Skill?.id != SkillTrial.CrimsonArts.Ward)
             {
                 wait = Every;
                 SpriteRenderer g = ghosts[next];

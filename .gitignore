@@ -5,12 +5,16 @@
 /[Uu]ser[Ss]ettings/
 /[Bb]uild/
 /[Bb]uilds/
+/Server/bin/
+/Server/obj/
+/Server/Data/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 .vs/
 .vscode/
 .idea/
 *.csproj
+!/Server/PhamNhanServer.csproj
 *.sln
 *.slnx
 *.user

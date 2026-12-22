@@ -57,7 +57,7 @@ Phàm Nhân Vấn Đạo là game nhập vai tu tiên 2D góc nhìn từ trên x
 | `Assets/Scripts/Interaction` | Phím E: `Interactable`, `PlayerInteractor`, `Npc`, `DialogueBox`, `DialogueData`. Namespace `PhamNhanVanDao.Interaction`. |
 | `Assets/Scripts/Items` | Vật phẩm: `ItemDefinition` (dữ liệu), `ItemBook` (danh mục, nhận, dùng, nộp vật phẩm). Điểm hái: `GatherDefinition` (dữ liệu), `GatherSpawner` (dựng khi scene nạp), `GatherNode` (giữ E để hái). Namespace `PhamNhanVanDao.Items`. |
 | `Assets/Scripts/Quests` | Nhiệm vụ phụ: `QuestDefinition` (dữ liệu), `QuestBook` (giao việc, đẩy mục tiêu, trao thưởng), `QuestTracker` (mục tiêu tới nơi). Namespace `PhamNhanVanDao.Quests`. |
-| `Assets/Scripts/Editor` | Menu dựng scene: `TongMonSetup` (Dựng Thanh Huyền Tông 3D), `NpcSetup` (Đặt lại NPC), `TongMonImport` (kiểu nhập ảnh ô). Ngoài ra `SaveGameMenu` (Lưu game), `BuildOrderMenu` (đưa Thanh Huyền Tông lên đầu bản build) và `TheGioiSetup` (Dựng thế giới mở). Namespace `PhamNhanVanDao.EditorTools`. |
+| `Assets/Scripts/Editor` | Menu dựng scene: `TongMonSetup` (Dựng Thanh Huyền Tông 3D), `NpcSetup` (Đặt lại NPC), `TongMonImport` (kiểu nhập ảnh ô). Ngoài ra `SaveGameMenu` (Lưu game), `BuildOrderMenu` (Sắp thứ tự scene bản build: `ChonCheDo` đứng đầu, Thanh Huyền Tông ngay sau) và `TheGioiSetup` (Dựng thế giới mở). Namespace `PhamNhanVanDao.EditorTools`. |
 | `Assets/Art/TongMon` | **Tệp sinh ra** từ `tong_mon.py`, không sửa tay: `TongMon.json`, các tệp `*.bytes`, `TongMon_Map.jpg` và `Tiles/<lớp>_<hàng>_<cột>`. Ảnh màu `A_`, `B_` đã qua `phong_cach.py`; ô gốc vừa render giữ ở `Logs/TongMon_Goc/Tiles`. |
 | `Assets/Art/TheGioi` | **Tệp sinh ra** từ `the_gioi.py`, không sửa tay: `TheGioi.json` và mỗi vùng một thư mục `<mã vùng>/` (json, `*.bytes`, `Tiles/`). Ảnh màu `A_`, `B_` đã qua `phong_cach.py`; ô gốc là thư mục render `Logs/TheGioi_Render`. |
 | `Assets/Art/Sect3D` | Sprite render từ Blender. `NPC/` render từ `nhan_vat_ninji.py`. `Ninji3D/` là nhân vật chính. Các vật lẻ render từ `sect_assets.py`. |
@@ -75,6 +75,8 @@ Script trong `Tools/Blender`:
 | `tong_mon.py` | Ráp cảnh tông môn và xuất cho Unity. |
 | `tong_mon_layout.py` | Bố cục tông môn. |
 | `tong_mon_parts.py` | Các bộ phận của cảnh. |
+| `tam_quan.py` | Cổng Tam Quan ở Cổng Tạp Dịch (Hoài Nam). |
+| `tong_mon_walls.py` | Lưới tường cho nhảy đôi và ngự kiếm vượt tường (`WallCrossing`): `data` xuất kèm `TongMon_Walls.bytes`, phải khớp lưới dữ liệu đi lại (menu dựng tông môn báo lỗi nếu lệch). Thế giới mở chưa có lưới tường: ở đó nhảy, bay như thường. |
 | `sect_kit.py`, `sect_assets.py` | Bộ kit chung, nhà cửa và đồ vật. |
 | `nhan_vat_ninji.py` | Nhân vật chính và NPC. |
 | `cuu_tang_thap.py` | Cửu Tầng Tháp. |
@@ -219,6 +221,7 @@ Các mode khác:
   - Đổi cấu trúc dữ liệu cũ thì tăng `SaveGame.Version` và viết bước chuyển đổi.
   - Enum được lưu thành số (`Realm`, `SectRank`, `ChapterStep`; trong asset: `ObjectiveKind`, `ItemKind`, `ItemUse`): chỉ thêm vào cuối.
   - Tệp lưu hiện là phiên bản 2 (Khinh Thân Đan chuyển từ `bag.pills` sang `PlayerState.inventory`, xem `SaveGame.FromVersion1`).
+- **Code chạy cả ở tông môn lẫn thế giới mở:** ngoài thế giới không có nền tông môn trong scene (`TongMonView.Backdrop` là null). Muốn độ sâu đứng trước mọi thứ (người bay cao, chiêu thức) thì dùng `TongMonView.Active.ForegroundDepth`, không gọi thẳng `Backdrop`. Sân Nội Môn vẽ lúc chạy (`TongMonBackdrop.Court.cs`) và lưới tường chỉ dựng ở tông môn.
 - **Không nạp lại domain khi Play:** project bật Enter Play Mode Options. Biến `static` giữ giá trị qua các lần Play, nên phải xoá trong hàm có `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` (xem `SaveGame.Unload`, `GameEvents`).
 - **Code editor dùng lớp internal của game:** nhờ `InternalsVisibleTo("Assembly-CSharp-Editor")` trong `Assets/Scripts/Core/AssemblyInfo.cs`.
 - **Nhiệm vụ phụ:**

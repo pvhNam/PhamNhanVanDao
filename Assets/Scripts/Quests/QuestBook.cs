@@ -368,7 +368,7 @@ namespace PhamNhanVanDao.Quests
             record.objective = quest.objectives.Length;
             record.count = 0;
             SaveGame.Current.story.merit += quest.merit;
-            SaveGame.Player.cultivationXP += quest.cultivation;
+            SaveGame.Player.GainCultivation(quest.cultivation);
             // nộp đồ trước, rồi mới nhận thưởng (thưởng có thể cùng loại với đồ vừa nộp)
             foreach (var objective in quest.objectives)
                 if (objective.kind == ObjectiveKind.Collect && objective.consume)

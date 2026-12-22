@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Player;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using PhamNhanVanDao.Items;
 using PhamNhanVanDao.UI;
@@ -12,36 +15,46 @@ namespace PhamNhanVanDao.World
         private HudCard bagButton;
         private RectTransform guideButton;
         private bool inBag;
-        private enum BagPage { Swords, Robes, Supplies, Keepsakes }
-        private static readonly string[] BagTabs = {"Linh kiếm", "Trang phục", "Vật phẩm", "Kỷ vật"};
+        private enum BagPage { Swords, Relics, Techniques, Robes, Supplies, Keepsakes }
+        private static readonly string[] BagTabs = {"Vũ khí", "Pháp bảo", "Chiêu thức", "Trang phục", "Vật phẩm", "Kỷ vật"};
         private readonly Material[] previews = new Material[5];
-        private Sprite portrait;
+        private Texture2D portrait;
+        private Material cutout;
+        private BagPage bagPage;
+        private int bagIndex, itemCount;
+        private const int PerPage=12;
+        private static readonly Color Night=new Color32(12,24,26,255), Border=new Color32(97,87,61,255),
+            Brass=new Color32(229,189,112,255), Mint=new Color32(143,233,208,255), Fog=new Color32(211,227,221,255);
+        private HeroBag Gear=>player.Actions.Bag;
 
         private readonly struct Entry
         {
             public readonly string icon, title, group, description;
             public readonly int count;
-            // vật phẩm trong túi (ItemDefinition); null với kiếm, áo, ngọc bội, phù và kỷ vật theo cốt truyện
+            public readonly string grade;
+            public readonly Treasure data;
+            public readonly Color tint;
+            public readonly TreasureStats stats;
+            // vật phẩm trong túi (ItemDefinition); null với kiếm, pháp bảo, áo, ngọc bội, phù và kỷ vật theo cốt truyện
             public readonly ItemDefinition item;
-            public Entry(string art,string name,string category,string detail,int quantity=1)
+            public Entry(string art,string name,string category,string detail,int quantity=1,Treasure relic=null,TreasureStats effect=default,Color accent=default)
             {
-                icon=art; title=name; group=category; description=detail; count=quantity; item=null;
+                icon=art; title=name; group=category; description=detail; count=quantity;
+                data=relic; grade=relic?.Grade??category;
+                tint=relic?.Tint??(accent==default ? Brass : accent);
+                stats=effect; item=null;
             }
             public Entry(ItemDefinition owned,int quantity)
             {
                 icon=owned.iconKey; title=owned.title; group=ItemBook.KindText(owned.kind);
                 description=owned.description; count=quantity; item=owned;
+                data=null; grade=group; tint=Brass; stats=default;
             }
         }
 
-        // ô cuối của mỗi trang thành nút sang trang khi túi có hơn 9 món
-        private const int BagSlots=9;
-
         private void AddBagShortcut()
         {
-            portrait=player.GetComponentInChildren<Player.PlayerSpriteAnimation>(true).Portrait;
             bagButton=HudCard.Create(hud,182,90,154,58,"Tab",font,OpenBag);
-            // phím hành động (nhảy, bay, đâm kiếm…) nằm trong bảng hướng dẫn, mở bằng nút này hoặc phím H
             guideButton=HudCard.Icon(hud,344,97,44,UiKit.GuideIcon(),"H",font,GameHud.ToggleGuide);
         }
 
@@ -59,25 +72,34 @@ namespace PhamNhanVanDao.World
 
         private void OpenBag()
         {
-            if(!LabelsVisible || !player.enabled) return;
+            if(!BeginBag()) return;
+            DrawBag(BagPage.Swords,Equipped(BagPage.Swords));
+        }
+
+        private bool BeginBag()
+        {
+            if(!LabelsVisible || !player.enabled) return false;
             player.enabled=false;
             map.enabled=false;
             inBag=true;
             frame=Time.frameCount;
             book.gameObject.SetActive(true);
-            DrawBag(BagPage.Swords,player.Actions.Bag.sword);
+            return true;
         }
 
         private List<Entry> Belongings(BagPage page)
         {
             var bag=player.Actions.Bag;
+            if(page==BagPage.Relics) return TreasureCatalog.Relics.Select((r,i)=>new Entry("treasure",r.Name,r.Kind,r.Lore,
+                relic:r,effect:TreasureStats.Relic(i+1))).ToList();
             if(page==BagPage.Swords) return new List<Entry>
             {
                 new("KimVan","Kim Vân","Linh kiếm","Sắc vàng tựa nắng xuyên mây. Khi ngự kiếm, một dải sáng vàng theo sau bước chân."),
                 new("BangTam","Băng Tâm","Linh kiếm","Thân kiếm trong như băng trên đỉnh núi. Khi ngự kiếm và xuất chiêu, kiếm khí tỏa ánh lam."),
                 new("TuTinh","Tử Tinh","Linh kiếm","Ánh tím kết từ thạch anh dưới đáy động. Trên đường bay còn vương một vệt sáng màu hoa tử đằng."),
                 new("HacLong","Hắc Long","Linh kiếm","Lưỡi kiếm đen như mực, giữa sống kiếm ẩn một đường vảy rồng ánh chàm.")
-            };
+            }.Concat(TreasureCatalog.Weapons.Select((w,i)=>new Entry("treasure",w.Name,w.Kind,w.Lore,
+                relic:w,effect:TreasureStats.Weapon(i+1)))).ToList();
             if(page==BagPage.Robes) return new List<Entry>
             {
                 new("robe","Thanh Vân","Đạo bào","Áo xanh viền chỉ vàng của đệ tử Thanh Huyền Tông. Đây là bộ đồ bạn mặc khi lên núi."),
@@ -126,123 +148,285 @@ namespace PhamNhanVanDao.World
                 picture.raycastTarget=false;
                 return;
             }
+            int imported=item.data==null ? -1 : System.Array.IndexOf(TreasureCatalog.Weapons,item.data);
+            int sword=System.Array.IndexOf(HeroBag.Models,item.icon);
+            if(imported>=0 || sword>=0)
+            {
+                var tile=Rect(parent,x+4,y+4,w-8,w-8).gameObject.AddComponent<RawImage>();
+                tile.texture=WeaponLook.Get(imported>=0?imported+1:-sword).Icon;
+                tile.material=WeaponLook.PixelMaterial;
+                if(imported==ScrollWeapon.Id-1)
+                {
+                    tile.uvRect=item.data.UV;
+                    tile.rectTransform.sizeDelta=new Vector2(w,w*.5f);
+                    tile.rectTransform.anchoredPosition=new Vector2(x,-y-w*.25f);
+                }
+                if(sword>=0)
+                {
+                    tile.rectTransform.pivot=new Vector2(.5f,.5f);
+                    tile.rectTransform.anchoredPosition+=new Vector2(w*.5f-4,-w*.5f+4);
+                    tile.rectTransform.localRotation=Quaternion.Euler(0,0,-45);
+                    tile.rectTransform.sizeDelta=Vector2.one*(w*1.07f);
+                }
+                tile.raycastTarget=false;
+                return;
+            }
+            if(item.data!=null)
+            {
+                var image=Rect(parent,x,y,w,w).gameObject.AddComponent<RawImage>();
+                image.raycastTarget=false;
+                if(!cutout) cutout=new Material(Resources.Load<Shader>("SkillTrial/TreasureIcon"));
+                image.texture=item.data.Texture;
+                image.uvRect=item.data.UV;
+                image.material=cutout;
+                return;
+            }
             if(item.icon!="robe")
             {
                 Rect(parent,x,y,w,w).gameObject.AddComponent<BagIcon>().Show(item.icon);
                 return;
             }
+            DrawRobe(parent,index,x,y,w);
+        }
+
+        private RawImage DrawRobe(Transform parent,int index,float x,float y,float w)
+        {
+            if(!portrait) portrait=Resources.Load<Texture2D>("SkillTrial/HeroFront");
             if(!previews[index])
             {
                 var mat=new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
                 mat.SetFloat("_Robe",index);
                 mat.SetFloat("_Preview",1);
+                mat.SetFloat("_Lift",0);
                 previews[index]=mat;
             }
-            var preview=Rect(parent,x,y,w,w).gameObject.AddComponent<RawImage>();
-            var area=portrait.rect;
-            var tex=portrait.texture;
-            float size=area.height*.89f;
-            preview.texture=tex;
-            preview.uvRect=new UnityEngine.Rect((area.x+portrait.pivot.x-size*.5f)/tex.width,
-                (area.y+area.height*.075f)/tex.height,size/tex.width,size/tex.height);
+            // Keep the full portrait at its original aspect, anchored at the feet.
+            var rect=Rect(parent,x+w*.5f,y+w,w*portrait.width/portrait.height,w);
+            rect.pivot=new Vector2(.5f,0);
+            var preview=rect.gameObject.AddComponent<RawImage>();
+            preview.texture=portrait;
             preview.material=previews[index];
             preview.raycastTarget=false;
+            return preview;
+        }
+
+        private int Equipped(BagPage tab) => tab switch
+        {
+            BagPage.Swords=>Gear.weapon==0?Gear.sword:Gear.weapon+3,
+            BagPage.Relics=>Gear.relic-1,
+            BagPage.Robes=>Gear.robe,
+            BagPage.Supplies=>Gear.charm-1,
+            _=>-1
+        };
+
+        private Text Center(Transform p,float x,float y,float w,float h,string s,int size,Color col,bool bold=false)
+        {
+            var l=Label(p,x,y,w,h,s,size,col,bold);
+            l.alignment=TextAnchor.MiddleCenter;
+            l.resizeTextForBestFit=true;l.resizeTextMinSize=14;l.resizeTextMaxSize=size;
+            return l;
+        }
+
+        private static RectTransform Frame(Transform p,float x,float y,float w,float h,Color edge,Color body)
+        {
+            var line=Box(p,x,y,w,h,edge);
+            return Box(line,1,1,w-2,h-2,body);
+        }
+
+        private static void Diamond(Transform p,float x,float y,float size,Color color)
+        {
+            var t=Box(p,x,y,size,size,color);
+            t.pivot=new Vector2(.5f,.5f);
+            t.localRotation=Quaternion.Euler(0,0,45);
+        }
+
+        private void Turn(int dir)
+        {
+            int pages=(itemCount+PerPage-1)/PerPage;
+            if(pages>1) DrawBag(bagPage,(bagIndex/PerPage+dir+pages)%pages*PerPage);
         }
 
         private void DrawBag(BagPage page,int index)
         {
-            foreach(Transform child in book) {child.gameObject.SetActive(false);Destroy(child.gameObject);}
-            var bag=player.Actions.Bag;
+            if(page==BagPage.Techniques){ DrawTechniques(); return; }
+            CleanupPanel();
             var items=Belongings(page);
-            index=Mathf.Clamp(index,0,items.Count-1);
-            var item=items.Count==0 ? default : items[index];
-            var panel=Box(book,0,0,990,636,Ink);
+            itemCount=items.Count;
+            int equipped=Equipped(page);
+            index=Mathf.Clamp(index,0,Mathf.Max(0,itemCount-1));
+            bagIndex=index;bagPage=page;
+            var panel=Frame(book,0,0,1390,758,Brass,Night).parent as RectTransform;
             panel.anchorMin=panel.anchorMax=panel.pivot=new(.5f,.5f);
             panel.anchoredPosition=Vector2.zero;
-            Box(panel,0,0,990,3,Gold);
-            Label(panel,34,16,440,54,"Túi trữ vật",32,Paper,true);
-            Label(panel,36,70,775,26,$"{story.Rank}     /     {Master?.Name ?? "Chưa nhập phong"}     /     {story.merit} cống hiến",17,Gold,true);
-            Button(panel,800,29,156,40,"Tab   Đóng",Row,Close);
+            Frame(panel,6,6,1378,746,Border,Night);
+            for(int i=0;i<4;i++)
+            {
+                int u=i%2==0?1:-1,v=i<2?1:-1;
+                Diamond(panel,u==1?7:1383,v==1?7:751,8,Brass);
+                Box(panel,u==1?17:1329,v==1?6:750,44,2,Brass);
+            }
+            Label(panel,31,15,225,56,"Túi trữ vật",31,Paper,true);
             for(int i=0;i<BagTabs.Length;i++)
             {
                 var tab=(BagPage)i;
-                Button(panel,34+232*i,112,224,43,BagTabs[i],page==tab ? Jade : Row,
-                    ()=>DrawBag(tab,tab==BagPage.Swords ? bag.sword : tab==BagPage.Robes ? bag.robe : 0));
-                if(tab==page) Box(panel,34+232*i,153,224,2,Gold);
+                bool active=page==tab;
+                var b=Button(panel,255+157*i,22,150,43,BagTabs[i],active?Jade:Panel,()=>DrawBag(tab,Equipped(tab)));
+                b.color=active?Paper:Fog;
+                if(active) Box(panel,255+157*i,63,150,2,Mint);
             }
-            int equipped=page switch
+            Button(panel,1222,22,139,43,"Tab   Đóng",Row,Close);
+            Box(panel,22,81,1346,1,Border);
+            int first=index/PerPage*PerPage;
+            int pages=(itemCount+PerPage-1)/PerPage;
+            Label(panel,30,94,300,35,BagTabs[(int)page].ToUpperInvariant()+"    /    "+itemCount,17,Brass,true);
+            if(pages>1)
             {
-                BagPage.Swords=>bag.sword,
-                BagPage.Robes=>bag.robe,
-                BagPage.Supplies=>bag.charm-1,
-                _=>-1
-            };
-            bool paged=items.Count>BagSlots;
-            int perPage=paged ? BagSlots-1 : BagSlots;
-            int first=index/perPage*perPage;
-            for(int i=0;i<BagSlots;i++)
+                Button(panel,344,93,41,34,"‹",Row,()=>Turn(-1)).fontSize=23;
+                Center(panel,385,91,74,38,$"{first/PerPage+1} / {pages}",17,Paper);
+                Button(panel,459,93,41,34,"›",Row,()=>Turn(1)).fontSize=23;
+            }
+            for(int i=0;i<Mathf.Min(PerPage,itemCount-first);i++)
             {
-                int slot=first+i, x=34+171*(i%3), y=173+134*(i/3);
-                if(paged && i==BagSlots-1)
+                int slot=first+i,x=26+160*(i%3),y=139+145*(i/3);
+                var entry=items[slot];
+                bool active=slot==index;
+                var frame=Box(panel,x,y,153,138,active?Mint:Border);
+                var hit=Button(frame,1,1,151,136,"",active ? new Color32(27,69,67,255) : new Color32(30,38,36,255),
+                    ()=>DrawBag(page,slot)).transform.parent;
+                var tile=Frame(hit,40,7,71,69,active?Mint:Border,new Color32(14,21,21,255));
+                Icon(tile,entry,slot,-1,-2,71);
+                Center(hit,3,77,145,36,entry.title,19,Paper,true);
+                Center(hit,0,112,151,22,entry.grade,16,active?Mint:Brass);
+                if(slot==equipped)
                 {
-                    int next=first+perPage<items.Count ? first+perPage : 0;
-                    int pages=(items.Count+perPage-1)/perPage;
-                    Button(panel,x,y,161,124,$"Trang {first/perPage+1}/{pages}   ›",Row,()=>DrawBag(page,next));
-                    continue;
+                    Diamond(hit,13,14,11,Brass);
+                    Diamond(hit,13,14,5,Night);
                 }
-                if(slot>=items.Count)
+                if(entry.count>1) Center(hit,113,4,35,24,"×"+entry.count,16,Gold,true);
+            }
+            if(itemCount==0) Center(panel,34,182,443,94,"Kỷ vật sẽ xuất hiện khi bạn tiến sâu hơn\nvào cốt truyện hoặc bái sư.",19,Fog);
+            var item=itemCount>0?items[index]:new Entry("paper","Tàng thư","Kỷ vật","Nhấn J sau khi đóng túi để xem hành trình.");
+            DrawStage(panel,page,index,item);
+            GearDetails(panel,page,index,item,equipped);
+            Box(panel,26,719,1334,1,Border);
+            Label(panel,30,719,655,29,$"{GameHud.RealmText(SaveGame.Player.realm,SaveGame.Player.stage)}    /    {Master?.Name??"Chưa nhập phong"}    /    {story.merit} cống hiến",15,Fog);
+            Label(panel,718,719,639,29,"Phím trái, phải   Đổi trang       ·       Tab / Esc   Đóng",15,Fog).alignment=TextAnchor.MiddleRight;
+        }
+
+        private void DrawStage(Transform panel,BagPage page,int index,Entry item)
+        {
+            var frame=Frame(panel,517,97,499,368,Border,Night);
+            var scene=Rect(frame,0,0,497,366);
+            scene.gameObject.AddComponent<RawImage>();
+            scene.gameObject.AddComponent<TreasureStage>().Setup(item.tint);
+            var strip=Box(scene,0,0,497,36,new Color(.025f,.059f,.077f,.74f));
+            Center(strip,0,0,497,36,"THANH HUYỀN TÔNG",15,Paper,true);
+            int cloth=page==BagPage.Robes?index:Gear.robe;
+            {
+                bool show=page!=BagPage.Keepsakes && page!=BagPage.Robes;
+                var display=show ? item : Belongings(BagPage.Swords)[Equipped(BagPage.Swords)];
+                bool blade=page==BagPage.Swords||!show;
+                var avatar=DrawRobe(scene,cloth,119,46,259);
+                if(blade)
                 {
-                    var empty=Box(panel,x,y,161,124,Panel);
-                    Label(empty,0,0,161,124,"·",32,Row,true).alignment=TextAnchor.MiddleCenter;
-                    continue;
+                    int slot=show?index:Equipped(BagPage.Swords);
+                    var preview=scene.gameObject.AddComponent<WeaponPreview>();
+                    preview.Setup(avatar,WeaponLook.Get(WeaponLook.FromSlot(slot)));
+                    Button(scene,377,3,116,30,"Thử chiêu",Jade,preview.Replay);
                 }
-                Entry it=items[slot];
-                var cell=Button(panel,x,y,161,124,"",slot==index ? Jade : Row,()=>DrawBag(page,slot)).transform.parent;
-                if(slot==index) Box(cell,0,0,161,3,Gold);
-                Icon(cell,it,slot,41,8,79);
-                Label(cell,0,84,161,32,it.title,16,Paper,true).alignment=TextAnchor.MiddleCenter;
-                if(slot==equipped) Label(cell,8,6,57,22,"Đã chọn",14,Gold,true);
-                if(it.count>1) Label(cell,100,6,59,22,"×"+it.count,15,Gold,true).alignment=TextAnchor.UpperRight;
+                else
+                {
+                    const int size=135;
+                    var glow=Rect(scene,367,171,size,size);
+                    glow.pivot=new Vector2(.5f,.5f);
+                    var halo=glow.gameObject.AddComponent<Image>();
+                    halo.sprite=AmbienceSprites.SoftDot;halo.color=new Color(item.tint.r,item.tint.g,item.tint.b,.39f);
+                    Icon(glow,display,index,0,0,size);
+                }
             }
-            Label(panel,34,580,920,35,"Space   Nhảy       F   Ngự kiếm / Hạ xuống       K   Đâm theo hướng nhìn       Chuột trái   Đâm về con trỏ",16,Muted);
-            var detailBox=Box(panel,561,173,395,392,Panel);
-            if(items.Count==0)
+            var title=Box(scene,58,314,381,40,new Color(.027f,.066f,.075f,.92f));
+            Center(title,0,0,381,40,item.title,21,Paper,true);
+            Label(panel,522,482,482,30,"ĐANG TRANG BỊ",17,Brass,true);
+            var slots=new[]{BagPage.Swords,BagPage.Relics,BagPage.Robes};
+            for(int i=0;i<slots.Length;i++)
             {
-                Label(detailBox,28,104,339,44,"Chưa có kỷ vật",23,Gold,true);
-                Label(detailBox,28,160,339,126,"Bạn sẽ nhận kỷ vật khi tìm thấy mảnh ngọc, bái sư hoặc luyện chiêu. Nhấn J sau khi đóng túi để xem hành trình.",18,Muted);
-                return;
+                var category=slots[i];
+                int at=Equipped(category);
+                int x=517+168*i;
+                var cell=Button(panel,x,521,161,181,"",Panel,()=>DrawBag(category,at)).transform.parent;
+                Center(cell,0,6,161,30,BagTabs[(int)category],16,Fog);
+                if(at<0){Center(cell,0,50,161,70,"+",36,Brass);Center(cell,0,131,161,38,"Chưa đeo",16,Fog);continue;}
+                var selectedItem=Belongings(category)[at];
+                Icon(cell,selectedItem,at,34,35,93);
+                Center(cell,6,129,149,43,selectedItem.title,18,Paper,true);
             }
-            Icon(detailBox,item,index,137,12,120);
-            Label(detailBox,10,132,375,35,item.title,24,Paper,true).alignment=TextAnchor.MiddleCenter;
-            Label(detailBox,10,168,375,25,item.group.ToUpperInvariant(),14,Gold,true).alignment=TextAnchor.MiddleCenter;
-            var info=Label(detailBox,25,207,345,106,item.description,17,Muted);
-            info.alignment=TextAnchor.UpperLeft;
-            info.resizeTextForBestFit=true;
-            info.resizeTextMinSize=13; info.resizeTextMaxSize=17;
-            void Action(string caption,System.Action apply)
+        }
+        private void GearDetails(Transform panel,BagPage page,int index,Entry item,int equipped)
+        {
+            var box=Frame(panel,1028,97,336,605,Border,new Color32(20,34,35,255));
+            var active=equipped==index;
+            var tag=Label(box,20,16,294,25,item.data!=null ? item.group+"   ·   "+item.grade : item.group.ToUpperInvariant(),16,item.tint,true);
+            tag.resizeTextForBestFit=true; tag.resizeTextMaxSize=16;
+            var name=Label(box,18,48,298,61,item.title,26,Paper,true);
+            name.resizeTextForBestFit=true;name.resizeTextMinSize=17;name.resizeTextMaxSize=26;
+            Box(box,20,116,292,1,Border);
+            var lore=Label(box,20,132,293,88,item.description,19,Paper);
+            lore.alignment=TextAnchor.UpperLeft;lore.resizeTextForBestFit=true;
+            lore.resizeTextMinSize=15;lore.resizeTextMaxSize=19;
+            var effect=item.stats.Effects();
+            string description=effect!="" ? effect :
+                page==BagPage.Swords ? "Dùng khi ngự kiếm và ra đòn K." :
+                page==BagPage.Robes ? "Đổi diện mạo trong tông môn." :
+                page==BagPage.Keepsakes ? "Ghi nhận theo tiến độ hành trình." :
+                item.item!=null ? $"Đang có {item.count}" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
+            if(page==BagPage.Swords)
             {
-                Button(detailBox,24,323,347,46,caption,Jade,()=>{apply(); DrawBag(page,index);});
+                string style=WeaponForm.For(Mathf.Max(0,index-3)).Description;
+                description=effect.Length>0 ? style+"\n"+effect : style;
             }
+            var block=Frame(box,18,222,298,84,Border,Night);
+            Center(block,7,2,280,78,description,18,Mint,true);
+            var sum=TreasureStats.Sum(page==BagPage.Swords?Mathf.Max(0,index-3):Gear.weapon,
+                page==BagPage.Relics?index+1:Gear.relic);
+            Center(box,10,311,314,28,"THƯỞNG VŨ KHÍ VÀ PHÁP BẢO",16,Brass,true);
+            Rect(box,105,366,124,124).gameObject.AddComponent<GearRadar>().Show(sum,item.tint);
+            Center(box,88,337,156,24,$"Công +{sum.Power}%",14,Fog);
+            Center(box,220,363,111,47,$"Giảm đòn\n{sum.Guard}%",14,Fog);
+            Center(box,220,447,111,47,$"Tiết kiệm khí\n{sum.Focus}%",14,Fog);
+            Center(box,79,494,177,25,$"Chạy +{sum.Run}%",14,Fog);
+            Center(box,2,445,105,47,$"Bay\n+{sum.Flight}%",14,Fog);
+            Center(box,2,362,105,47,$"Tầm đánh\n+{sum.Reach}%",14,Fog);
             string reason="Đã lưu trong túi";
             bool usable=item.item!=null && ItemBook.CanUse(item.item,out reason);
-            if(page==BagPage.Swords && index!=equipped)
-                Action("Trang bị",()=>bag.EquipSword(index));
-            else if(page==BagPage.Robes && index!=equipped)
-                Action("Mặc trang phục",()=>bag.Wear(index));
+            void Action(string caption,System.Action apply) =>
+                Button(box,17,533,300,50,caption,Jade,()=>{apply(); DrawBag(page,index);});
+            if(page==BagPage.Swords && !active)
+                Action("Trang bị",()=>{if(index<4) Gear.EquipSword(index); else Gear.EquipWeapon(index-3);});
+            else if(page==BagPage.Relics)
+                Action(active?"Tháo pháp bảo":"Trang bị pháp bảo",()=>Gear.ToggleRelic(index+1));
+            else if(page==BagPage.Robes && !active)
+                Action("Mặc trang phục",()=>Gear.Wear(index));
             else if(page==BagPage.Supplies && index<3)
-                Action(index==equipped ? "Tháo ngọc bội" : "Đeo ngọc bội",()=>bag.ChangeCharm(index+1));
+                Action(active?"Tháo ngọc bội":"Đeo ngọc bội",()=>Gear.ChangeCharm(index+1));
             else if(page==BagPage.Supplies && item.item==null && item.icon=="paper")
-                Button(detailBox,24,323,347,46,"Về cổng Tạp Dịch",Jade,()=>{ Close(); player.TeleportTo(new Vector2(0,-57)); });
+                Button(box,17,533,300,50,"Về cổng Tạp Dịch",Jade,()=>{Close();player.TeleportTo(new Vector2(0,-57));});
             else if(usable)
             {
                 var owned=item.item;
                 Action(owned.kind==ItemKind.Pill ? "Dùng một viên" : "Dùng",()=>ItemBook.Use(owned));
             }
-            else
-            {
-                string state=index==equipped ? "Đang trang bị" : reason;
-                Label(detailBox,24,323,347,46,state,18,Gold,true).alignment=TextAnchor.MiddleCenter;
-            }
+            else Center(box,17,533,300,50,active?"Đang trang bị":reason,18,Gold,true);
+        }
+
+        private void CleanupPanel()
+        {
+            foreach(Transform child in book){child.gameObject.SetActive(false);Destroy(child.gameObject);}
+        }
+
+        private void Browse(int direction)
+        {
+            if (bagPage == BagPage.Techniques) ChangeSkillGroup(direction);
+            else Turn(direction);
         }
     }
 }

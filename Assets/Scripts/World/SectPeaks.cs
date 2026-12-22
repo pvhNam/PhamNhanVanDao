@@ -55,7 +55,10 @@ namespace PhamNhanVanDao.World
             story=SaveGame.Current.story;
             progress=SaveGame.Current.peaks;
             if (!Peak.All.Any(p=>p.Group==progress.school)) progress.school="";
-            catalog=JsonUtility.FromJson<TrialCatalog>(Resources.Load<TextAsset>("SkillTrial/catalog").text);
+            // SectArts đọc Resources. Chỉ truy cập trong Setup do SectMapDisplay.Start gọi,
+            // tránh khởi tạo dữ liệu chiêu thức lúc Unity đang khôi phục MonoBehaviour.
+            catalog=SectArts.Catalog;
+            skillGroup=Mathf.Max(0,Array.FindIndex(SectArts.Schools,g=>g[0].group=="sword"));
             selected=Mathf.Max(0,Array.FindIndex(Peak.All,p=>p.Group==progress.school));
             if (PeakTraining.Returning)
             {
@@ -70,6 +73,7 @@ namespace PhamNhanVanDao.World
             var canvas=hud.GetComponent<Canvas>();
             canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=45;
+            canvas.pixelPerfect=true;
             var scaler=hud.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1440,810);
@@ -142,7 +146,7 @@ namespace PhamNhanVanDao.World
             image.sortingLayerID=source.Image.sortingLayerID;
             image.sortingOrder=source.Image.sortingOrder;
             if(slot>=0) image.color=Color.Lerp(Color.white,Peak.All[slot].Color,.28f);
-            TongMonView.Stand(image.transform,TongMonView.GroundPoint(point+new Vector2(.8f,-.24f)),Vector3.one);
+            source.PlaceImage(image.transform,TongMonView.GroundPoint(point+new Vector2(.8f,-.24f)),true);
         }
 
         private void Refresh()
@@ -168,6 +172,7 @@ namespace PhamNhanVanDao.World
         private void OnDestroy()
         {
             foreach(var preview in previews) if(preview) Destroy(preview);
+            if(cutout) Destroy(cutout);
             if (Pixel) Destroy(Pixel);
             if (unlit) Destroy(unlit);
         }
@@ -177,16 +182,26 @@ namespace PhamNhanVanDao.World
             if (!book) return;
             var keys=Keyboard.current;
             bool opened=book.gameObject.activeSelf;
-            ShowShortcuts(LabelsVisible && player.enabled);
+            bool controls=LabelsVisible && player.enabled && !Combat.ScrollCinematic;
+            ShowShortcuts(controls);
+            UpdateSkillBar(controls);
             if (!opened)
             {
                 if(keys!=null && keys.tabKey.wasPressedThisFrame) OpenBag();
+                else if(keys!=null && keys.bKey.wasPressedThisFrame) OpenTechniques();
                 else if(keys!=null && keys.jKey.wasPressedThisFrame) OpenJournal();
                 else if(keys!=null && keys.pKey.wasPressedThisFrame && LabelsVisible && player.enabled) Open(-1);
                 return;
             }
             if (frame==Time.frameCount) return;
-            if (keys!=null && (keys.escapeKey.wasPressedThisFrame || (inBag && keys.tabKey.wasPressedThisFrame) || keys.pKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)) { Close(); return; }
+            if (keys!=null && (keys.escapeKey.wasPressedThisFrame || (inBag && keys.tabKey.wasPressedThisFrame) || (inBag && keys.bKey.wasPressedThisFrame) || keys.pKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)) { Close(); return; }
+            if(inBag)
+            {
+                if(keys?.leftArrowKey.wasPressedThisFrame==true) Browse(-1);
+                else if(keys?.rightArrowKey.wasPressedThisFrame==true) Browse(1);
+                else if(bagPage==BagPage.Techniques) ReadSkillKeys(keys);
+                return;
+            }
             if(ward)
             {
                 float phase=Mathf.Repeat(Time.unscaledTime-wardStart,1.6f);
@@ -417,7 +432,7 @@ namespace PhamNhanVanDao.World
 
         private Text Label(Transform parent,float x,float y,float w,float h,string value,int size,Color c,bool bold=false)
         {
-            var t=Rect(parent,x,y,w,h).gameObject.AddComponent<Text>();
+            var t=Rect(parent,x,y,w,h).gameObject.AddComponent<CrispLabel>();
             t.font=font;t.text=value;t.color=c;t.fontSize=size;
             t.fontStyle=bold ? FontStyle.Bold : FontStyle.Normal;
             t.alignment=TextAnchor.MiddleLeft;

@@ -9,9 +9,10 @@ namespace PhamNhanVanDao.UI
     // xem vừa đi được; tự đóng khi mở túi đồ, sổ, bản đồ hay hội thoại.
     internal sealed partial class GameHud
     {
-        private const float GuideWidth = 720f, GuideHeight = 504f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
+        private const float GuideWidth = 720f, GuideHeight = 638f, Column = 318f, DescriptionAt = 134f, RowHeight = 30f;
 
         private RectTransform guide;
+        internal static bool GuideOpen => Instance && Instance.guide && Instance.guide.gameObject.activeInHierarchy;
         private int guideFrame = -1;
 
         /// <summary>Mở hoặc đóng bảng hướng dẫn (cho nút quyển sách ở góc trên trái).</summary>
@@ -64,11 +65,14 @@ namespace PhamNhanVanDao.UI
             float y = Section(28f, 88f, "DI CHUYỂN");
             y = Entry(28f, y, "Đi lại", "W A S D", "Mũi tên");
             y = Entry(28f, y, "Khinh công (giữ để chạy)", "Shift");
-            y = Entry(28f, y, "Nhảy", "Space");
-            y = Entry(28f, y, "Ngự kiếm bay / hạ xuống", "F");
+            y = Entry(28f, y, "Nhảy · bấm đôi vượt tường", "Space");
+            y = Entry(28f, y, "Ngự kiếm / hạ xuống", "F");
             y = Section(28f, y + 12f, "CHIẾN ĐẤU");
-            y = Entry(28f, y, "Đâm kiếm theo hướng nhìn", "K");
-            y = Entry(28f, y, "Đâm về phía con trỏ", "Chuột trái");
+            y = Entry(28f, y, "Đánh thường · giữ liên đòn", "K");
+            y = Entry(28f, y, "Đánh theo hướng trỏ", "Chuột trái");
+            y = Entry(28f, y, "Đặt / thu người rơm", "T");
+            y = Entry(28f, y, "Mở sổ chiêu thức", "B");
+            y = Entry(28f, y, "Thi triển chiêu đã gán", "1 – 5");
             y = Section(28f, y + 12f, "LINH LỰC");
             UiKit.Label(guide, 28f, y, Column, 44f, "Ngự kiếm tốn 1 mỗi 2 giây trên không, khinh công tốn 1 mỗi lần chạy. " +
                 "Nghỉ tay một lúc thì linh lực tự hồi.", font, 13, UiKit.Muted);
@@ -80,11 +84,16 @@ namespace PhamNhanVanDao.UI
             y = Entry(right, y, "Nhật ký nhiệm vụ", "J");
             y = Entry(right, y, "Sổ bái sư", "P");
             y = Entry(right, y, "Túi trữ vật", "Tab");
+            y = Entry(right, y, "Tu luyện · đột phá / đỡ sét", "C", "Space");
             y = Section(right, y + 12f, "BẢN ĐỒ");
             y = Entry(right, y, "Bản đồ lớn", "M");
             y = Entry(right, y, "Truyền tống khi mở bản đồ", "1 – 6");
             y = Entry(right, y, "Chuyển ngày / đêm", "N");
-            Entry(right, y, "Phóng to, thu nhỏ", "Lăn chuột", "+ -");
+            y = Entry(right, y, "Phóng to, thu nhỏ", "Lăn chuột", "+ -");
+            y = Section(right, y + 12f, "LUYỆN CHIÊU");
+            y = Entry(right, y, "Bia bền / bia bay", "Shift + T", "Alt + T");
+            y = Entry(right, y, "Gán chiêu trong sổ B", "1 – 5");
+            Entry(right, y, "Thử ngay chiêu đang chọn", "Enter");
 
             UiKit.Paint(UiKit.TopLeft("Gạch", guide, 28f, GuideHeight - 52f, GuideWidth - 56f, 1f),
                 new Color(gold.r, gold.g, gold.b, 0.18f));

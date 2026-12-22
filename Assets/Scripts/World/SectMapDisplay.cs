@@ -38,6 +38,7 @@ namespace PhamNhanVanDao.World
         private InputAction click;
         private InputAction pickByNumber;
         private bool restorePlayerControls;
+        private CanvasGroup cinematicFade;
         private readonly List<RectTransform> arrayMarkers = new List<RectTransform>();
         private readonly List<RectTransform> gateMarkers = new List<RectTransform>();
         private readonly List<RawImage> minimapLayers = new List<RawImage>();
@@ -98,8 +99,28 @@ namespace PhamNhanVanDao.World
         private void Start()
         {
             if (gameObject.scene.name != PeakTraining.Home || !player || !TongMonView.Active) return;
+            Texture2D paths = Resources.Load<Texture2D>("SkillTrial/PixelFX/SectPlan");
+            if (paths)
+            {
+                ShowPaths(minimapMarker, paths);
+                ShowPaths(fullMapMarker, paths);
+            }
             var order = new GameObject("Thanh Huyền Tông • Các phong").AddComponent<SectPeaks>();
             order.Setup(player,this);
+        }
+
+        private static void ShowPaths(RectTransform marker, Texture2D paths)
+        {
+            if (!marker.parent.TryGetComponent(out RawImage map) || !map.texture || map.texture.name != MapPictureName) return;
+            var roads = new GameObject("Đường và võ đài", typeof(RawImage)).GetComponent<RawImage>();
+            roads.texture = paths;
+            roads.raycastTarget = false;
+            var r = roads.rectTransform;
+            r.SetParent(map.transform, false);
+            r.SetAsFirstSibling();
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
         private void OnEnable()
@@ -112,10 +133,11 @@ namespace PhamNhanVanDao.World
 
         private void OnDisable()
         {
+            if(cinematicFade) cinematicFade.alpha=1;
             toggleMap.Disable();
             click.Disable();
             pickByNumber.Disable();
-            if (fullMap.activeSelf)
+            if (fullMap && fullMap.activeSelf && player && minimap)
                 SetMapOpen(false);
         }
 
@@ -129,6 +151,11 @@ namespace PhamNhanVanDao.World
         private void LateUpdate()
         {
             UpdateMarkers();
+            // Keep the minimap active. Its active state also gates the journal
+            // and inventory shortcuts. The clock inherits the same fade.
+            bool hide=player && player.Actions?.Combat.ScrollCinematic==true;
+            if(hide && !cinematicFade)cinematicFade=minimap.AddComponent<CanvasGroup>();
+            if(cinematicFade) cinematicFade.alpha=Mathf.MoveTowards(cinematicFade.alpha,hide?0:1,Time.unscaledDeltaTime*10);
         }
 
         private void OnToggleMap(InputAction.CallbackContext context)
@@ -203,7 +230,7 @@ namespace PhamNhanVanDao.World
                 overview.texture == null || overview.texture.name != MapPictureName)
                 return;
 
-            var item = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
+            var item = new GameObject(name, typeof(RectTransform), typeof(PhamNhanVanDao.UI.CrispLabel), typeof(Outline));
             var rect = (RectTransform)item.transform;
             rect.SetParent(overview.transform, false);
             rect.SetSiblingIndex(fullMapMarker.GetSiblingIndex());
@@ -429,7 +456,7 @@ namespace PhamNhanVanDao.World
                     label.pivot = new Vector2(0.5f, 1f);
                     label.anchoredPosition = new Vector2(0f, -1f);
                     label.sizeDelta = new Vector2(260f, 22f);
-                    var text = label.gameObject.AddComponent<Text>();
+                    var text = label.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                     text.font = font;
                     text.fontSize = 15;
                     text.fontStyle = FontStyle.Bold;
@@ -467,7 +494,7 @@ namespace PhamNhanVanDao.World
                 rect.pivot = new Vector2(0.5f, 0f);
                 rect.anchoredPosition = new Vector2(0f, 10f);
                 rect.sizeDelta = new Vector2(0f, 26f);
-                hint = rect.gameObject.AddComponent<Text>();
+                hint = rect.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                 hint.font = font;
                 hint.fontSize = 17;
                 hint.fontStyle = FontStyle.Bold;

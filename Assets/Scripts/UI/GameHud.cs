@@ -79,6 +79,7 @@ namespace PhamNhanVanDao.UI
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             BuildCanvas();
             BuildStatus();
+            BuildCultivationKey();
             BuildToast();
             BuildGuide();
             BuildQuests();
@@ -99,11 +100,12 @@ namespace PhamNhanVanDao.UI
 
         private void Update()
         {
+            TickCultivation();
             // chỉ hiện khi đang đi lại tự do: mở túi đồ, bản đồ, hội thoại thì ẩn
-            bool free = player.enabled;
+            bool free = player.enabled && player.Actions?.Combat.ScrollCinematic!=true;
             if (status.gameObject.activeSelf != free) status.gameObject.SetActive(free);
             if (free) RefreshStatus();
-            TickGuide(free);
+            TickGuide(player.enabled);
             TickQuests(free);
             TickPickups();
             TickToast();
@@ -116,6 +118,7 @@ namespace PhamNhanVanDao.UI
             root.SetParent(transform, false);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
             canvas.sortingOrder = 100;                  // trên sổ bái sư (45), bản đồ và hộp thoại
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -155,8 +158,11 @@ namespace PhamNhanVanDao.UI
             }
             UiKit.Circle(UiKit.TopLeft("Vòng", status, 10f, 10f, 70f, 70f), gold, stroke: 5f);
 
-            realmLabel = UiKit.Shadowed(UiKit.Label(status, 92f, 9f, 160f, 26f, "", font, 18, gold, bold: true));
-            rankLabel = UiKit.Label(status, 200f, 12f, 132f, 20f, "", font, 12, UiKit.Muted, TextAnchor.MiddleRight);
+            realmLabel = UiKit.Shadowed(UiKit.Label(status, 92f, 9f, 148f, 26f, "", font, 17, gold, bold: true));
+            realmLabel.resizeTextForBestFit = true;
+            realmLabel.resizeTextMinSize = 12;
+            realmLabel.resizeTextMaxSize = 17;
+            rankLabel = UiKit.Label(status, 242f, 12f, 90f, 20f, "", font, 12, UiKit.Muted, TextAnchor.MiddleRight);
             hpFill = UiKit.Bar(status, 92f, 41f, 240f, 16f, UiKit.Blood);
             hpValue = BarText(hpFill.parent, "Khí huyết");
             qiFill = UiKit.Bar(status, 92f, 63f, 240f, 16f, UiKit.Qi);
@@ -196,6 +202,7 @@ namespace PhamNhanVanDao.UI
                 realmShown = state.realm;
                 stageShown = state.stage;
                 realmLabel.text = RealmText(state.realm, state.stage);
+                hpShown = qiShown = -1;
             }
             if (state.sectRank != rankShown)
             {
@@ -204,12 +211,12 @@ namespace PhamNhanVanDao.UI
             }
             // thanh trượt dần tới giá trị mới thay vì nhảy
             float step = Time.unscaledDeltaTime * 2.5f;
-            float hp = state.hp / PlayerState.MaxHp, qi = state.qi / PlayerState.MaxQi;
+            float hp = state.hp / state.HpLimit, qi = state.qi / state.QiLimit;
             if (!Mathf.Approximately(hp, hpShown))
             {
                 hpShown = hpShown < 0f ? hp : Mathf.MoveTowards(hpShown, hp, step);
                 UiKit.SetFill(hpFill, hpShown);
-                hpValue.text = $"{Mathf.CeilToInt(state.hp)} / {Mathf.RoundToInt(PlayerState.MaxHp)}";
+                hpValue.text = $"{Mathf.CeilToInt(state.hp)} / {Mathf.RoundToInt(state.HpLimit)}";
             }
             bool warn = Time.unscaledTime < qiShortUntil;
             if (!Mathf.Approximately(qi, qiShown) || warn || qiValue.text.Length == 0 || qiValue.color != UiKit.Paper)
@@ -221,7 +228,7 @@ namespace PhamNhanVanDao.UI
                 qiFill.GetComponent<Image>().color = Color.Lerp(UiKit.Qi, UiKit.Blood, pulse);
                 qiValue.color = warn ? new Color(1f, 0.82f, 0.78f) : UiKit.Paper;
                 qiValue.text = warn ? "Không đủ linh lực"
-                    : $"{Mathf.FloorToInt(state.qi)} / {Mathf.RoundToInt(PlayerState.MaxQi)}";
+                    : $"{Mathf.FloorToInt(state.qi)} / {Mathf.RoundToInt(state.QiLimit)}";
             }
         }
 
@@ -252,6 +259,12 @@ namespace PhamNhanVanDao.UI
         private void TickToast()
         {
             if (!toast.gameObject.activeSelf) return;
+            if (cultivation != null)
+            {
+                // Để người chơi đọc phần thưởng nhiệm vụ khi xuất định.
+                toastUntil += Time.unscaledDeltaTime;
+                return;
+            }
             float left = toastUntil - Time.unscaledTime;
             toast.alpha = Mathf.Clamp01(left / 0.6f) * Mathf.Clamp01((ToastSeconds - left) / 0.25f);
             if (left > 0f) return;
@@ -262,7 +275,7 @@ namespace PhamNhanVanDao.UI
         private void OnRealmChanged(Realm realm, int stage)
         {
             questsDirty = true;
-            Announce("Đột phá   ·   " + RealmText(realm, stage));
+            if (cultivation == null) Announce("Đột phá   ·   " + RealmText(realm, stage));
         }
 
         // ------------------------------------------------------------------ chữ về cảnh giới, thân phận
@@ -272,13 +285,22 @@ namespace PhamNhanVanDao.UI
             Realm.PhamNhan => "Phàm nhân",
             Realm.LuyenKhi => "Luyện Khí",
             Realm.TrucCo => "Trúc Cơ",
-            Realm.KetDan => "Kết Đan",
+            Realm.KetDan => "Kim Đan",
             Realm.NguyenAnh => "Nguyên Anh",
+            Realm.HoaThan => "Hóa Thần",
+            Realm.LuyenHu => "Luyện Hư",
+            Realm.HopThe => "Hợp Thể",
+            Realm.DaiThua => "Đại Thừa",
+            Realm.ChanTien => "Chân Tiên",
             _ => realm.ToString()
         };
 
-        internal static string RealmText(Realm realm, int stage) =>
-            realm == Realm.PhamNhan || stage <= 0 ? RealmName(realm) : $"{RealmName(realm)} tầng {stage}";
+        internal static string RealmText(Realm realm, int stage)
+        {
+            if (realm is Realm.PhamNhan or Realm.ChanTien || stage <= 0) return RealmName(realm);
+            if (realm == Realm.LuyenKhi) return $"{RealmName(realm)} tầng {stage}";
+            return RealmName(realm) + (stage == 1 ? " sơ kỳ" : stage == 2 ? " trung kỳ" : " hậu kỳ");
+        }
 
         internal static string RankText(SectRank rank) => rank switch
         {

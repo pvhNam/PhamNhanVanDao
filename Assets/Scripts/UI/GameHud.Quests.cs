@@ -66,7 +66,12 @@ namespace PhamNhanVanDao.UI
             }
         }
 
-        private void LateUpdate() => PlaceMarks();
+        private void LateUpdate()
+        {
+            PlaceMarks();
+            PlaceCombatLabels();
+            PlaceCultivationEffects();
+        }
 
         // ------------------------------------------------------------------ khung theo dõi
 
@@ -169,7 +174,7 @@ namespace PhamNhanVanDao.UI
         }
 
         /// <summary>Hiện một dòng báo ở giữa trên màn hình. Đang có dòng khác thì xếp hàng chờ.</summary>
-        private void Announce(string text)
+        internal void Announce(string text)
         {
             news.Enqueue(text);
             if (!toast.gameObject.activeSelf) ShowNextNews();

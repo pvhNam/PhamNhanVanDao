@@ -1,4 +1,5 @@
 using System;
+using PhamNhanVanDao.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PhamNhanVanDao.UI;
@@ -73,7 +74,7 @@ namespace PhamNhanVanDao.World
             Label(card,24,13,550,38,story.step==ChapterStep.Lesson && Master!=null ? Master.Mentor : page.Speaker,21,Gold,true);
             Label(card,24,62,556,201,page.Words,20,Paper).alignment=TextAnchor.UpperLeft;
             Label(panel,675,184,286,36,"HÀNH TRÌNH",16,Gold,true);
-            string path=story.Started ? story.Rank : "Chưa nhập môn";
+            string path=GameHud.RealmText(SaveGame.Player.realm,SaveGame.Player.stage);
             if(!string.IsNullOrEmpty(story.pupil) && Master!=null) path+="   ·   "+Master.Name;
             Label(panel,675,221,290,53,path,19,Paper,true);
             Label(panel,675,276,287,32,$"{story.merit} cống hiến",18,Muted);
@@ -82,10 +83,16 @@ namespace PhamNhanVanDao.World
             Box(panel,675,447,279,5,Row);
             if(ratio>0) Box(panel,675,447,279*ratio,5,Gold);
             bool here=!story.Started || story.Ended || Near(Destination);
+            string goal=story.CultivationGoal(SaveGame.Player);
             if(!here)
                 Button(panel,35,486,925,52,"Tới địa điểm nhiệm vụ",Jade,()=>Travel(Destination));
             else if(IsNightTask && sky && !sky.IsNight)
                 Button(panel,35,486,925,52,"Đợi đến đêm",Jade,()=>{sky.SetNight(true); DrawJournal();});
+            else if(goal!=null)
+                Button(panel,35,486,925,52,"Nhập định   ·   Tu luyện đến "+goal,Jade,()=>{
+                    Close();
+                    GameHud.Instance.BeginCultivation();
+                });
             else
             {
                 float w=(925-12*(page.Actions.Length-1))/page.Actions.Length;
@@ -96,6 +103,7 @@ namespace PhamNhanVanDao.World
                 }
             }
             string hint=!here ? "Đến nơi, nhấn E bên cờ hoặc J để tiếp tục." :
+                goal!=null ? "Đủ tu vi, nhấn Space để đột phá. Nhấn C để xuất định rồi mở lại nhật ký." :
                 story.Combat ? "Đánh bại đối thủ rồi nhấn Esc để về. Nhấn R nếu muốn thử lại." :
                 story.step==ChapterStep.Home ? "Khi bắt đầu cốt truyện, lễ bái sư sẽ mở sau khảo hạch Nội Môn." :
                 "Tự lưu sau mỗi chặng     /     J   Nhật ký     /     P   Sổ bái sư";

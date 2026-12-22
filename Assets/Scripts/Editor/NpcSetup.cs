@@ -59,7 +59,7 @@ namespace PhamNhanVanDao.EditorTools
                 lines = new[]
                 {
                     "Sư đệ mới tới đấy à? Đây là Sân Luyện Võ Ngoại Môn, sáng nào đệ tử cũng ra đây luyện quyền.",
-                    "Muốn đột phá Luyện Khí thì thân thể phải vững trước đã. Rảnh thì ra đây đánh mộc nhân với ta.",
+                    "Muốn đột phá Luyện Khí thì thân thể phải vững trước đã. Rảnh thì ra đây đánh người rơm với ta.",
                     "Khu Học Tập ở bên kia đường lớn, phía đông. Công pháp nhập môn để cả ở đó, đọc cho kỹ rồi hẵng vận khí, kẻo tẩu hoả nhập ma.",
                 },
             },
@@ -127,7 +127,7 @@ namespace PhamNhanVanDao.EditorTools
                 lines = new[]
                 {
                     "Đệ tử Nội Môn ngày nào cũng phải qua Sân Luyện Võ này, không có ngoại lệ.",
-                    "Mộc nhân ở đây đã khắc trận pháp, đánh mạnh tới đâu cũng không gãy. Cứ dồn hết sức mà luyện.",
+                    "Người rơm ở đây có trận pháp hộ thân, ngã rồi sẽ tự đứng dậy. Cứ dồn hết sức mà luyện.",
                     "Khi nào ngươi đỡ được ba chiêu của ta, ta sẽ dạy ngươi bộ quyền pháp tiếp theo.",
                 },
             },

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using PhamNhanVanDao.World;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using Object = UnityEngine.Object;
@@ -13,14 +14,14 @@ namespace PhamNhanVanDao.SkillTrial
         private const float Circle = PI*2;
         private static readonly string[] Names = { "KimVan", "TuTinh", "HacLong", "BangTam", "DragonCrown" };
         private const string Folder = "SkillTrial/Relics/";
-        private readonly Mesh[] models = new Mesh[5];
-        private readonly Material[] skins = new Material[5];
+        private readonly Mesh[] models = new Mesh[Names.Length + 1];
+        private readonly Material[] skins = new Material[Names.Length + 1];
         private readonly List<MeshFilter> pool = new();
         private readonly List<MeshRenderer> renderers = new();
         private readonly Transform root;
         private readonly DragonSpine dragon;
         private int used, handStyle;
-        private readonly int equippedStyle = Array.IndexOf(Names, Player.HeroBag.Models[Core.SaveGame.Player.bag.sword]);
+        private readonly int equippedStyle = Array.IndexOf(Names, Player.HeroBag.Models[Player.HeroBag.Load().sword]);
         private string action;
         private float begin, peak, echoUntil;
         private Vector2 destination, origin, echo;
@@ -29,7 +30,10 @@ namespace PhamNhanVanDao.SkillTrial
         private static float Ease(float a,float b,float s) => SmoothStep(0,1,InverseLerp(a,b,s));
         private static Vector2 Oval(float t,float x,float y) => new(Cos(t)*x,Sin(t)*y);
 
-        public TrialRelics(Camera camera)
+        // Canvas mode uses the time and target data only.
+        internal TrialRelics() { }
+
+        public TrialRelics(Camera camera, int sword, Treasure weapon)
         {
             root = new GameObject("Kiếm trận • Long linh").transform;
             root.SetParent(camera.transform,false);
@@ -48,8 +52,50 @@ namespace PhamNhanVanDao.SkillTrial
                     _=>new Vector4(.49f,.11f,1,.22f)
                 });
             }
-            dragon=new DragonSpine(root,shader);
+            equippedStyle=Array.IndexOf(Names,Player.HeroBag.Models[sword]);
+            if (weapon != null)
+            {
+                equippedStyle=Names.Length;
+                models[equippedStyle]=ItemMesh(weapon);
+                skins[equippedStyle]=ItemMaterial(weapon);
+            }
+            handStyle=equippedStyle;
+            // Spell graphics are rendered by the PixelFX canvas.
         }
+
+        // Match the animated fighter's existing hand space. Different cells of
+        // the supplied sheets face different ways, so transform only the quad.
+        internal static Mesh ItemMesh(Treasure item)
+        {
+            int index = Array.IndexOf(TreasureCatalog.Weapons,item);
+            float degrees = index switch
+            {
+                6 or 10 or 18 or 25 or 30 => 90f,
+                8 => 135f, 26 => 225f, 29 => -90f, 22 or 31 => 35f,
+                _ => 45f
+            };
+            // Compact accessories should hover close to the hand.
+            float size = index switch
+            {
+                18 or 24 or 25 => .61f, 6 or 8 or 10 or 12 or 30 => .84f,
+                29 => 1.04f, _ => .86f
+            };
+            var turn = Quaternion.Euler(0,0,-90f-degrees);
+            Vector3 Corner(float u,float v) =>
+                new Vector3(0,.88f-.45f*size,0) + turn * new Vector3(u,v,0) * (size*.95f);
+            var uv = item.UV;
+            return new Mesh
+            {
+                name = item.Name,
+                vertices = new[] { Corner(-.5f,-.5f), Corner(-.5f,.5f), Corner(.5f,.5f), Corner(.5f,-.5f) },
+                uv = new[] { uv.min, new Vector2(uv.xMin,uv.yMax), uv.max, new Vector2(uv.xMax,uv.yMin) },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0,1,2, 0,2,3 }
+            };
+        }
+
+        internal static Material ItemMaterial(Treasure item) =>
+            new Material(Resources.Load<Shader>("SkillTrial/TreasureIcon")) { mainTexture = item.Texture };
 
         internal static Mesh LoadMesh(string name)
         {
@@ -70,27 +116,29 @@ namespace PhamNhanVanDao.SkillTrial
 
         public void Dispose()
         {
-            foreach(var m in models) Object.Destroy(m);
-            foreach(var s in skins) Object.Destroy(s);
+            foreach(var m in models) if(m) Object.Destroy(m);
+            foreach(var s in skins) if(s) Object.Destroy(s);
             procession?.Dispose();
-            dragon.Dispose();
+            dragon?.Dispose();
             Object.Destroy(root.gameObject);
         }
 
         public void Reset()
         {
             procession?.Hide();
+            landingHeight=0;
             action=null;
-            handStyle=0;
+            handStyle=equippedStyle;
             echoUntil=0;
             used=0;
             HideUnused();
-            dragon.Hide();
+            dragon?.Hide();
         }
 
         public void Cast(string id,Vector2 from,Vector2 to,float time,float hit)
         {
             procession?.Hide();
+            landingHeight=0;
             action=id;
             begin=time;
             peak=hit;
@@ -136,13 +184,9 @@ namespace PhamNhanVanDao.SkillTrial
                 if(pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
         }
 
-        public float Sky(float time)
-        {
-            if(action!="CP15-2") return 0;
-            return Ease(0,.43f,time-begin)*(1-Ease(-.42f,.04f,time-peak));
-        }
+        public float Sky(float time) => 0;
 
-        public void Animate(float time,Vector2 hilt,Vector2 tip,bool armed)
+        public void Animate(float time,Vector2 hilt,Vector2 tip,bool armed,bool idle)
         {
             used=0;
             float s=time-begin, t=time-peak;
@@ -150,40 +194,12 @@ namespace PhamNhanVanDao.SkillTrial
             if(armed)
             {
                 Vector2 v=tip-hilt;
-                Place(handStyle,tip,v*-1,Max(14,v.magnitude*1.14f),-182,Sin(time*3)*19,1.45f);
+                int held=idle ? equippedStyle : handStyle;
+                if (held==Names.Length)
+                    Place(held,tip,-v,Max(14,v.magnitude*1.14f),-182);
+                else
+                    Place(held,tip,-v,Max(14,v.magnitude*1.14f),-182,Sin(time*3)*19,1.45f);
             }
-            if(time<echoUntil) Place(3,echo+Up*6,new Vector2(.18f,1),119,-100,time*75);
-            bool showDragon=false;
-            if(action==Myriad && t<.74f) VanKiem(s);
-            else procession?.Hide();
-            if(action=="CP15-2" && t<.85f)
-            {
-                Court(s,t);
-                float size=Ease(.45f,1.18f,s)*(1-Ease(2.95f,3.67f,s));
-                if(size>.008f)
-                {
-                    Dragon(new Vector2(8,5),s,size,1);
-                    showDragon=true;
-                }
-            }
-            if(action=="CP14-1" && t<.72f)
-                Place(1,destination+new Vector2(-185,225)*(1-Ease(-.31f,0,t)),new Vector2(-.72f,1),309*Ease(0,.2f,s)*(1-Ease(.38f,.72f,t)),-144,22*Sin(9*t),1.75f);
-            if(action is "CP39-1" or "CP40-2" && s<1.4f)
-            {
-                float size=Ease(0,.25f,s)*(1-Ease(.78f,1.4f,s));
-                Dragon(p,s*1.96f+.42f,size,.66f);
-                showDragon=true;
-                Place(2,p-Up*95+Up*(240*(1-Ease(0,.32f,s))),Up,275*size,-238,22*Sin(s*9),1.45f);
-            }
-            if(action is "CP12-1" or "CP12-2" && s<1.26f)
-            {
-                bool frozen=action=="CP12-2";
-                float u=Clamp01((s-(frozen?.34f:.30f))/Clamp(Vector2.Distance(origin,destination)/680,.27f,.74f));
-                Vector2 v=destination-origin;
-                if(u>0 && u<1)
-                    Place(handStyle,Vector2.Lerp(origin,destination,u)+Mid,-v,148,-190,Sin(u*PI)*49,1.35f);
-            }
-            if(!showDragon) dragon.Hide();
             HideUnused();
         }
 

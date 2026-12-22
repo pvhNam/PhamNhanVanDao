@@ -222,6 +222,21 @@ namespace PhamNhanVanDao.World
             return b != null ? b.SunAt(plan) : 1f;
         }
 
+        /// <summary>
+        /// Độ sâu gần camera nhất mà mọi nền đang nạp còn vẽ (vật vẽ ở độ sâu này đứng trước mọi thứ trong ảnh nền,
+        /// như người đang ngự kiếm bay cao, chiêu thức). Chưa nạp nền nào thì lấy theo thế giới (−256).
+        /// </summary>
+        public static float ForegroundDepth
+        {
+            get
+            {
+                float depth = 0f;
+                foreach (TongMonBackdrop b in WorldLook.Loaded)
+                    depth = Mathf.Min(depth, b.ForegroundDepth);
+                return depth < 0f ? depth : -256f;
+            }
+        }
+
         /// <summary>Vùng màn hình mọi nền đang nạp cùng phủ (camera không đi ra ngoài).</summary>
         public static bool TryBounds(out Rect bounds)
         {

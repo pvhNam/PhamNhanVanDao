@@ -67,6 +67,7 @@ namespace PhamNhanVanDao.Core
         private const string MigratedFlag = "PNVD.Save.DaChuyenPlayerPrefs";
 
         private static SaveData current;
+        private static Action<string> onlineSave;
 
         public static string Folder => Application.persistentDataPath;
         public static string FilePath => Path.Combine(Folder, FileName);
@@ -78,9 +79,31 @@ namespace PhamNhanVanDao.Core
 
         // Project tắt nạp lại domain khi bấm Play: mỗi lần Play đọc lại tệp, không giữ bản của lần trước.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void Unload() => current = null;
+        internal static void Unload()
+        {
+            current = null;
+            onlineSave = null;
+        }
 
-        public static void Save() => Write(Folder, Current);
+        internal static void BeginOnline(string name, string json, Action<string> send)
+        {
+            var data = string.IsNullOrEmpty(json) ? SaveData.Fresh() : JsonUtility.FromJson<SaveData>(json);
+            if (data == null || data.version != Version) throw new InvalidDataException();
+            data.Validate();
+            data.player.id = data.player.name = name;
+            onlineSave = send ?? throw new ArgumentNullException(nameof(send));
+            current = data;
+        }
+
+        public static void Save()
+        {
+            if (onlineSave == null) Write(Folder, Current);
+            else
+            {
+                Current.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                onlineSave(JsonUtility.ToJson(Current));
+            }
+        }
 
         /// <summary>Bỏ tiến độ đang có, bắt đầu lại từ đầu và ghi đè tệp lưu.</summary>
         public static void NewGame()
@@ -92,6 +115,7 @@ namespace PhamNhanVanDao.Core
         /// <summary>Xoá tệp lưu và bản sao lưu. Lần đọc sau bắt đầu lại từ đầu, không lấy lại tiến độ PlayerPrefs cũ.</summary>
         public static void Delete()
         {
+            if (onlineSave != null) throw new InvalidOperationException("Đang chơi Online.");
             foreach (string path in Files(Folder)) File.Delete(path);
             PlayerPrefs.SetInt(MigratedFlag, 1);
             PlayerPrefs.Save();
