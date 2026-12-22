@@ -87,7 +87,7 @@ namespace PhamNhanVanDao.World
 
         private void Beam(SpriteRenderer s, Vector3 p, Quaternion rotation, float w, float h, Color c, float alpha)
         {
-            if(s!=props[0] && s!=props[1] && s!=shots[0] && s!=shots[1])
+            if(arts!=null && s!=props[0] && s!=props[1] && s!=shots[0] && s!=shots[1])
                 arts.Light.Shade(s,state.Combat.Active);
             s.enabled = true;
             s.transform.SetPositionAndRotation(p, rotation);
@@ -165,17 +165,63 @@ namespace PhamNhanVanDao.World
             }
         }
 
-        public void ClearLight() => arts.Light.Clear();
+        public void ClearLight() => arts?.Light.Clear();
 
         public void Draw(Vector3 feet, Vector3 floor, float speed, SpriteRenderer body, float darkness, Vector3 lightOrigin)
         {
+            var combat=state.Combat;
             lightOrigin.x = feet.x;
-            arts.Light.Begin(darkness, state.Combat, lightOrigin);
-            practice.Draw(state.Combat,arts.Light);
+            arts.Light.Begin(darkness, combat, lightOrigin);
+            practice.Draw(combat,arts.Light);
             arts.Draw(feet,floor);
+
+            bool armed = !combat.Myriad && !combat.EmptyHands && (!state.Riding || combat.Armed);
+            Vector3 hand = armed ? state.Grip - feet : Vector3.zero;
+            var pose = new WeaponPose
+            {
+                sword = state.Bag.sword, weapon = state.Bag.weapon, relic = state.Bag.relic,
+                aimX = state.Facing.x, aimY = state.Facing.y, gripX = hand.x, gripY = hand.y,
+                armed = armed, attacking = state.Attacking && !combat.Casting, riding = state.Riding,
+                phase = state.StrikePhase, move = combat.Move, swing = combat.Swing,
+                speed = speed, landing = state.Landing
+            };
+            Draw(pose, feet, floor, state.Altitude);
+            DrawRushEchoes(body);
+            arts.Light.Finish(combat);
+
+            // Send both grips after their weapon-specific animation has run.
+            if (combat.Network == null || !armed) return;
+            pose.main = Capture(props[0], feet);
+            pose.off = Capture(props[1], feet);
+            pose.hands = true;
+            Pose = pose;
+        }
+
+        private static HandPose Capture(SpriteRenderer prop, Vector3 feet)
+        {
+            if (!prop.enabled) return default;
+            var t = prop.transform;
+            Vector3 offset = t.position - feet;
+            return new HandPose { x = offset.x, y = offset.y, z = offset.z, angle = t.eulerAngles.z,
+                width = t.localScale.x, height = t.localScale.y, order = prop.sortingOrder };
+        }
+
+        private void DrawHand(int index, HandPose hand, Vector3 feet)
+        {
+            if (hand.height == 0) return;
+            var prop = props[index];
+            prop.sprite = weapon.Model;
+            prop.sortingOrder = hand.order;
+            Beam(prop, feet + new Vector3(hand.x, hand.y, hand.z), Quaternion.Euler(0, 0, hand.angle),
+                hand.width, hand.height, Color.white, 1);
+        }
+
+        // A remote avatar has no local actions, training posts or light manager.
+        public void Draw(WeaponPose pose, Vector3 feet, Vector3 floor, float lift)
+        {
+            Pose = pose;
             HideHands();
-            bool fly = state.Riding;
-            bool armed = !state.Combat.Myriad && !state.Combat.EmptyHands && (!fly || state.Combat.Armed);
+            bool fly = pose.riding, armed = pose.armed;
             if (board.gameObject.activeSelf != fly) board.gameObject.SetActive(fly);
             flare.sprite=AmbienceSprites.SoftDot;
             wake.enabled = shine.enabled = flare.enabled = glint.enabled = pulse.enabled = false;
@@ -197,11 +243,7 @@ namespace PhamNhanVanDao.World
                 Beam(pulse, state.AirStepOrigin - Vector3.up * (.16f * t), Quaternion.identity,
                     span, span * .36f, new Color(.5f, .95f, 1f), 1 - t * t);
             }
-            if (!fly && !armed)
-            {
-                DrawRushEchoes(body);
-                return;
-            }
+            if (!fly && !armed) return;
 
             Equip(pose.sword);
             Vector2 dir = new(pose.aimX, pose.aimY);
@@ -240,7 +282,6 @@ namespace PhamNhanVanDao.World
                 if(state.Combat.Active && !state.Combat.Casting && !weapon.Form.Ranged &&
                     weapon.Form.Style!=HandStyle.Lash) DrawContact();
             }
-            DrawRushEchoes(body);
         }
 
         private void DrawStrike(Vector3 feet)
@@ -314,8 +355,10 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
-            practice.Dispose();
-            arts.Dispose();
+            if(echoRoot) Object.Destroy(echoRoot.gameObject);
+            if(echoInk) Object.Destroy(echoInk);
+            practice?.Dispose();
+            arts?.Dispose();
             DisposeHands();
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);
             foreach (var mat in surfaces) if (mat) Object.Destroy(mat);

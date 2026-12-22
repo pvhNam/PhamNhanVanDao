@@ -68,7 +68,8 @@ namespace PhamNhanVanDao.World
                 if (!combat.Myriad) Cast(combat);
             }
             else if (combat.Active)
-                Add(hero, SectArts.Clips["basic-thrust"].Light(Color.yellow), 2.15f, .53f * combat.Extension);
+                Add(hero, SectArts.Clips["basic-thrust"].Light(Color.yellow), 2.15f,
+                    .53f * SectCombat.Extension(combat.Move, combat.Phase));
 
             if (combat.Manifesting)
             {

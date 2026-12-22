@@ -272,7 +272,8 @@ namespace PhamNhanVanDao.World
                     nearest = distance;
                     NearbyPost = post;
                 }
-                if (post.Hp < post.Capacity && post.Age >= (post.Hp == 0 ? 2f : 6f))
+                if (!Shared(i) && !post.Seal.Held && post.Hp < post.Capacity &&
+                    post.Age >= (post.Hp == 0 ? post.StandAfter : 6f))
                     post.Recover();
             }
             if (NearbyPost != null) armedUntil = Mathf.Max(armedUntil, Time.time + .5f);
@@ -419,7 +420,9 @@ namespace PhamNhanVanDao.World
                 float height = TongMonView.HeightAt(origin) + altitude;
                 if ((!Form.Ranged && Mathf.Abs(height - TongMonView.HeightAt(post.Feet) - post.AirHeight) > .95f) || !Clear(origin, delta, .05f, forAttack: true))
                     continue;
-                post.Hit(Move, Damage(power,post), delta.normalized, Form.Name(Move));
+                if (Shared(i)) Send(PostAction.Strike, i, origin);
+                else post.Hit(Move, Damage(power,post), delta.normalized, Form.Name(Move),
+                    style == HandStyle.Scroll ? ScrollWeapon.Source : null);
                 contacts[i] |= bit;
                 if(!Form.Ranged)
                 {
@@ -431,6 +434,11 @@ namespace PhamNhanVanDao.World
 
         private void TogglePost(Vector2 feet, Vector2 input, bool sturdy,bool flying=false)
         {
+            if (flying && Network != null)
+            {
+                Say("Bia bay chỉ có khi chơi ngoại tuyến. Dùng Shift + T để đặt bia bền.");
+                return;
+            }
             if (!sturdy && !flying && Portable.Placed && (Portable.Feet - feet).sqrMagnitude < 16)
             {
                 if (Network != null) Send(PostAction.Remove, 2, feet);
@@ -454,7 +462,8 @@ namespace PhamNhanVanDao.World
                         break;
                     }
                 if (occupied) continue;
-                Portable.Place(point,sturdy ? 5000 : Post.MaxHp);
+                if (Network != null) Send(PostAction.Place, 2, point, sturdy);
+                else Portable.Place(point, sturdy || flying ? PostState.SturdyHp : Post.MaxHp, flying);
                 look.Face(delta);
                 armedUntil = Time.time + .5f;
                 return;
