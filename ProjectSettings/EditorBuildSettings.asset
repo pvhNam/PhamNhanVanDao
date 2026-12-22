@@ -19,7 +19,7 @@ EditorBuildSettings:
     guid: 7365ac8284cb4e2eb6ddda6c6232a130
   - enabled: 1
     path: Assets/Scenes/TheGioi.unity
-    guid: 34ce14acc0ee8ea4db1b5d8d6da7a61b
+    guid: 0f65fa1c06be8fb44a90f19e81d134cf
   - enabled: 1
     path: Assets/Scenes/TheGioi/Vung_tien_phong_doanh.unity
     guid: 40d8a452be68cdb45b7bd827eaa6e9fb
