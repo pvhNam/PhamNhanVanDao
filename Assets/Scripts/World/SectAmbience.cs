@@ -45,6 +45,7 @@ namespace PhamNhanVanDao.World
         [SerializeField] private Material litMaterial;
         [SerializeField] private Smoke[] incense = Array.Empty<Smoke>();
         [SerializeField] private Pond[] ponds = Array.Empty<Pond>();
+        [SerializeField] private Texture2D koiSheet;
         [SerializeField, Range(0, 12)] private int koiPerPond = 4;
         [SerializeField] private Rect[] fireflyAreas = Array.Empty<Rect>();
         [SerializeField, Range(0, 40)] private int firefliesPerArea = 9;
@@ -77,6 +78,8 @@ namespace PhamNhanVanDao.World
             public Pond pond;
             public Vector2 pos, target;    // ground units from the pond's centre: x east, y north
             public float heading, speed, rest, nextRipple;
+            public int variety, frame;
+            public float stroke;
         }
 
         /// <summary>A ring spreading on the water from a fish or the foot of a falls.</summary>
@@ -106,6 +109,8 @@ namespace PhamNhanVanDao.World
         private Puff[][] smoke;
         private float[] smokeWait;
         private Fish[] fish;
+        private const int KoiFrames = 16, KoiVarieties = 3;
+        private Sprite[] swimming;
         private Firefly[] flies;
         private Flock flock;
         private float nextFlock;
@@ -116,12 +121,14 @@ namespace PhamNhanVanDao.World
         private float[] fallsRippleWait;
 
         /// <summary>Written by the map builder (editor).</summary>
-        public void Configure(Material glow, Material lit, Smoke[] smokeSources, Pond[] koiPonds, Rect[] fireflyZones, Falls[] falls)
+        public void Configure(Material glow, Material lit, Smoke[] smokeSources, Pond[] koiPonds, Rect[] fireflyZones,
+            Falls[] falls, Texture2D koiArt = null)
         {
             glowMaterial = glow;
             litMaterial = lit;
             incense = smokeSources;
             ponds = koiPonds;
+            koiSheet = koiArt;
             fireflyAreas = fireflyZones;
             waterfalls = falls;
         }
@@ -140,18 +147,24 @@ namespace PhamNhanVanDao.World
             for (int i = 0; i < incense.Length; i++)
                 smoke[i] = MakePuffs("Khói hương", 9, incense[i].foot, incense[i].height, SmokeOrder);
 
+            PrepareKoi();
             fish = new Fish[ponds.Length * koiPerPond];
             for (int p = 0; p < ponds.Length; p++)
                 for (int k = 0; k < koiPerPond; k++)
                 {
                     var f = new Fish { pond = ponds[p] };
-                    f.sr = NewSprite("Cá chép", AmbienceSprites.Koi, FishOrder, null);
-                    f.sr.color = new Color(1f, 1f, 1f, 0.85f);
+                    f.variety = (p + k) % KoiVarieties;
+                    f.frame = (p*7 + k*5) % KoiFrames;
+                    f.stroke = f.frame;
+                    var art = swimming == null ? AmbienceSprites.Koi : swimming[f.variety*KoiFrames+f.frame];
+                    f.sr = NewSprite("Cá chép", art, FishOrder, null);
+                    f.sr.color = new Color(1f, 1f, 1f, swimming == null ? .85f : .97f);
                     f.pos = InWater(f.pond, rnd);
                     f.target = InWater(f.pond, rnd);
                     f.speed = 0.5f + (float)rnd.NextDouble() * 0.5f;
                     f.heading = (float)rnd.NextDouble() * 360f;
                     float size = (0.8f + (float)rnd.NextDouble() * 0.45f) * (upright ? 1.25f : 1f);
+                    if (swimming != null) size = Mathf.Min(size, f.pond.radii.y * .64f, 1.32f);
                     f.sr.transform.localScale = new Vector3(size, size, 1f);
                     f.nextRipple = (float)rnd.NextDouble() * 2f;
                     fish[p * koiPerPond + k] = f;
@@ -165,7 +178,7 @@ namespace PhamNhanVanDao.World
                     var f = new Firefly { seed = (float)rnd.NextDouble() * 100f };
                     f.home = new Vector2(Mathf.Lerp(area.xMin, area.xMax, (float)rnd.NextDouble()),
                         Mathf.Lerp(area.yMin, area.yMax, (float)rnd.NextDouble()));
-                    f.sr = NewSprite("Đom đóm", AmbienceSprites.SoftDot, FireflyOrder, glowMaterial);
+                    f.sr = NewSprite("Đom đóm", upright ? AmbienceSprites.Firefly : AmbienceSprites.SoftDot, FireflyOrder, glowMaterial);
                     f.sr.transform.localScale = Vector3.one * 0.32f;
                     f.sr.enabled = false;
                     flies[a * firefliesPerArea + k] = f;
@@ -174,7 +187,8 @@ namespace PhamNhanVanDao.World
             ripples = new Ripple[RippleCount];
             for (int k = 0; k < ripples.Length; k++)
             {
-                ripples[k] = new Ripple { sr = NewSprite("Gợn sóng", AmbienceSprites.Ripple, RippleOrder, null) };
+                ripples[k] = new Ripple { sr = NewSprite("Gợn sóng", upright ? AmbienceSprites.PixelRipple :
+                    AmbienceSprites.Ripple, RippleOrder, null) };
                 ripples[k].sr.enabled = false;
             }
             fallsRippleWait = new float[waterfalls.Length];
@@ -192,6 +206,8 @@ namespace PhamNhanVanDao.World
                     streaks[w][k] = s;
                 }
                 mist[w] = MakePuffs("Hơi nước", 10, waterfalls[w].bottom, 0f, SmokeOrder);
+                if (upright)
+                    foreach (Puff puff in mist[w]) puff.sr.sprite = AmbienceSprites.Spray;
             }
 
             nextFlock = Time.time + 6f;
@@ -229,7 +245,8 @@ namespace PhamNhanVanDao.World
             var puffs = new Puff[count];
             for (int k = 0; k < count; k++)
             {
-                puffs[k] = new Puff { origin = origin, height = height, sr = NewSprite(name, AmbienceSprites.SoftDot, order, null) };
+                puffs[k] = new Puff { origin = origin, height = height,
+                    sr = NewSprite(name, upright ? AmbienceSprites.SmokePixel : AmbienceSprites.SoftDot, order, null) };
                 puffs[k].sr.enabled = false;
             }
             return puffs;
@@ -241,9 +258,10 @@ namespace PhamNhanVanDao.World
             for (int i = 0; i < smoke.Length; i++)
             {
                 smokeWait[i] -= dt;
-                if (smokeWait[i] <= 0f)
+                bool furnace = upright && (incense[i].foot-new Vector2(-17.5f,30)).sqrMagnitude < .01f;
+                if (smokeWait[i] <= 0f && (!furnace || Core.SaveGame.Current.garden.Brewing))
                 {
-                    smokeWait[i] = 0.42f;
+                    smokeWait[i] = furnace ? .22f : .42f;
                     Spawn(smoke[i], now, 3.4f, 0.12f);
                 }
                 foreach (Puff p in smoke[i])
@@ -281,6 +299,34 @@ namespace PhamNhanVanDao.World
 
         // ------------------------------------------------------------------ koi
 
+        // Share all poses across the ponds. Each row is one variety and
+        // each column advances the tail stroke by 1/16 of a cycle.
+        private void PrepareKoi()
+        {
+            if (!koiSheet || ponds.Length == 0) return;
+            const int w = 48, h = 32;
+            if (koiSheet.width != KoiFrames*w || koiSheet.height != KoiVarieties*h)
+            {
+                Debug.LogError("Kiểm tra kích thước và thiết lập nhập CaChepPixel.", this);
+                return;
+            }
+            swimming = new Sprite[KoiFrames*KoiVarieties];
+            for (int row = 0; row < KoiVarieties; row++)
+            for (int i = 0; i < KoiFrames; i++)
+            {
+                Rect area = new(i*w, koiSheet.height-(row+1)*h, w, h);
+                var sprite = Sprite.Create(koiSheet, area, new Vector2(.5f,.5f), 38f, 0, SpriteMeshType.FullRect);
+                sprite.name = $"CaChepPixel/{row}/{i}";
+                swimming[row*KoiFrames+i] = sprite;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (swimming != null)
+                foreach (Sprite pose in swimming) if (pose) Destroy(pose);
+        }
+
         private void UpdateFish(float dt)
         {
             foreach (Fish f in fish)
@@ -312,8 +358,18 @@ namespace PhamNhanVanDao.World
                     Vector2 at2 = f.pond.centre + f.pos + new Vector2(Mathf.Cos(nose), Mathf.Sin(nose)) * 0.22f;
                     SpawnRipple(at2, f.pond.level, UnityEngine.Random.Range(0.8f, 1.15f), 1.6f, 0.4f);
                 }
-                // the body wiggles a little as it swims
-                float wiggle = f.rest > 0f ? 0f : Mathf.Sin(Time.time * 9f + f.pos.x) * 6f;
+                if (swimming != null)
+                {
+                    float fps = f.rest > 0 ? 4f : 8f + f.speed * 14f;
+                    f.stroke = Mathf.Repeat(f.stroke + dt*fps, KoiFrames);
+                    int frame = (int)f.stroke;
+                    if (frame != f.frame)
+                    {
+                        f.frame = frame;
+                        f.sr.sprite = swimming[f.variety*KoiFrames+frame];
+                    }
+                }
+                float wiggle = swimming != null || f.rest > 0f ? 0f : Mathf.Sin(Time.time * 9f + f.pos.x) * 6f;
                 Vector3 at = Place(f.pond.centre, f.pos.x, f.pond.level + 0.015f, f.pos.y);
                 Quaternion turn;
                 if (upright)
@@ -402,10 +458,10 @@ namespace PhamNhanVanDao.World
                 flock.root.SetParent(transform, false);
                 for (int i = 0; i < flock.birds.Length; i++)
                 {
-                    flock.birds[i] = NewSprite("Chim", AmbienceSprites.Bird[0], BirdOrder, null);
+                    flock.birds[i] = NewSprite("Chim", upright ? AmbienceSprites.Crane(0) : AmbienceSprites.Bird[0], BirdOrder, null);
                     flock.birds[i].transform.SetParent(flock.root, false);
                     flock.birds[i].transform.localRotation = Quaternion.identity;
-                    flock.birds[i].color = new Color(0.13f, 0.13f, 0.16f, 0.9f);
+                    flock.birds[i].color = upright ? Color.white : new Color(0.13f, 0.13f, 0.16f, 0.9f);
                     flock.birds[i].enabled = false;
                 }
             }
@@ -445,8 +501,9 @@ namespace PhamNhanVanDao.World
                 SpriteRenderer b = flock.birds[i];
                 if (!b.enabled)
                     continue;
-                bool up = Mathf.Repeat(now * 7f + i * 0.37f + flock.phase, 1f) < 0.5f;
-                b.sprite = AmbienceSprites.Bird[up ? 0 : 1];
+                float phase = Mathf.Repeat(now*(upright ? 1.65f : 7f) + i*.37f + flock.phase,1f);
+                b.sprite = upright ? AmbienceSprites.Crane(Mathf.FloorToInt(phase*8)%8)
+                    : AmbienceSprites.Bird[phase<.5f ? 0 : 1];
             }
             if (Mathf.Abs(Vector3.Dot(flock.root.position - centre, eye.right)) > halfW + 6f)
             {
@@ -548,7 +605,7 @@ namespace PhamNhanVanDao.World
             }
         }
 
-        /// <summary>3D view: mist rising and rings spreading where the falling water hits the stream or pond.</summary>
+        /// <summary>Spray arcs away from the impact point as ripples spread downstream.</summary>
         private void UpdateFallsFoot(int w, Falls f, float now, float dt)
         {
             fallsRippleWait[w] -= dt;
@@ -560,7 +617,7 @@ namespace PhamNhanVanDao.World
                 SpawnRipple(at, f.level, UnityEngine.Random.Range(0.9f, 1.5f), 1.3f, 0.45f);
             }
 
-            Spawn(mist[w], now, 2.2f, 0.6f);
+            Spawn(mist[w], now, .76f, .6f);
             Vector3 inFront = TongMonView.TowardCamera * 0.6f;
             foreach (Puff p in mist[w])
             {
@@ -570,11 +627,11 @@ namespace PhamNhanVanDao.World
                     p.sr.enabled = false;
                     continue;
                 }
-                float x = p.drift * f.width * 0.9f + p.drift * t * 1.2f;
-                p.sr.transform.position = Place(f.bottom, x, f.level + 0.2f + t * 1.1f, -0.2f) + inFront;
-                float size = Mathf.Lerp(0.5f, 1.6f, t);
-                p.sr.transform.localScale = new Vector3(size, size * 0.75f, 1f);
-                p.sr.color = new Color(0.95f, 0.98f, 1f, 0.28f * Mathf.Sin(t * Mathf.PI));
+                float x = p.drift * (f.width * .92f + t * .92f);
+                float rise = 4*t*(1-t)*p.life;
+                p.sr.transform.position = Place(f.bottom, x, f.level + .24f + rise, -.28f*t) + inFront;
+                p.sr.transform.localScale = new Vector3(.72f, .72f, 1f);
+                p.sr.color = new Color(.9f, 1f, 1f, .92f * Mathf.Sin(t * Mathf.PI));
             }
         }
 

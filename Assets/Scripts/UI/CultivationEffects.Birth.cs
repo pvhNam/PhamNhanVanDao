@@ -24,14 +24,16 @@ namespace PhamNhanVanDao.UI
                 if (rise>0 && born<1)
                 {
                     float old=opacity;
-                    opacity*=1-born;
                     float pulse=Sin(rise*PI);
                     for(int sign=-1;sign<=1;sign+=2)
                     {
                         Color filament=Color.Lerp(Sun,Rose,born);
                         float x=sign*(52+86*rise);
+                        // Let the far strand catch up above the hairline.
+                        if(sign<0 && rise<.78f) continue;
+                        opacity=old*(1-born)*(sign<0 ? SmoothStep(0,1,(rise-.78f)/.22f) : 1);
                         Silk(At(0,-46),At(x,-38),At(x,LotusSoul.y-18),p,7+pulse*8,filament);
-                        for(int i=0;i<22;i++)
+                        for(int i=0;i<12;i++)
                         {
                             float f=Repeat(Noise(i+17)+time*(.46f+.33f*Noise(i)),1);
                             float offset=Sin(f*PI)*x*(.52f+.46f*Noise(i+77));
@@ -85,14 +87,24 @@ namespace PhamNhanVanDao.UI
                 }
             }
             if (born<=0) return;
+            float oldOpacity=opacity;
+            opacity*=1-Return;
             Band(p,41*scale,81*scale,1,Alpha(Rose,0),Alpha(Rose,.38f*born),48);
             Band(p,81*scale,144*scale,1,Alpha(Rose,.38f*born),Alpha(Rose,0),48);
             Ring(p,(37+41*born)*scale,1,1.8f,Alpha(Brass,born));
-            for(int i=0;i<32;i++)
+            for(int i=0;i<16;i++)
             {
-                float a=Turn*i/32+time*.68f;
-                Spark(p+Point(a,83*scale),(i%4==0?5:2)*born,Ivory);
+                float u=Repeat(time*.22f+Noise(26+i),1);
+                float a=i*2.4f+u*3.6f;
+                float x=Cos(a)*(97+123*u);
+                float y=78-u*238+12*Sin(time+i);
+                float width=Sin(u*PI)*born;
+                Vector2 at=p+new Vector2(x,y)*scale;
+                Vector2 axis=Point(time*2.7f+i,11*width*scale);
+                Vector2 v=Vector2.Perpendicular(axis)*.56f;
+                Quad(at-axis,at+v,at+axis,at-v,Rose,Ivory,Color.white,Rose);
             }
+            opacity=oldOpacity;
         }
     }
 }

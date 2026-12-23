@@ -244,7 +244,7 @@ namespace PhamNhanVanDao.World
             float support = action.OverWall ? Mathf.Max(height, action.WallBase) : height;
             airFloor = placed && action.Altitude > 0 ? Mathf.MoveTowards(airFloor, support, Time.deltaTime * 18f) : height;
             float feetHeight = airFloor + lift;
-            int outfit = action.Bag.robe;
+            int outfit = session != null ? session.Player.bag.robe : action.Bag.robe;
             Material poseMaterial = lift > 0 ? airborneMaterial : outfit == 0 ? groundedMaterial : dressedMaterial;
             if (poseMaterial != groundedMaterial && poseMaterial.GetFloat("_Robe") != outfit)
                 poseMaterial.SetFloat("_Robe", outfit);
@@ -305,7 +305,7 @@ namespace PhamNhanVanDao.World
             if (session != null && session.Impact)
                 view.transform.position += new Vector3(Mathf.Sin(Time.time * 85f), Mathf.Cos(Time.time * 104f), 0)
                     * (session.Guarded ? .033f : .069f) * (1 + 1.4f * session.Path.Intensity)
-                    * (session.LastWave ? 1.3f : 1) * session.Flash * session.Flash;
+                    * (session.LastWave ? 1.3f : 1) * session.Flash * session.Flash * session.ImpactStrength;
             if (session != null && session.Recoil > 0)
             {
                 float beat = session.CrestAge;
@@ -447,20 +447,34 @@ namespace PhamNhanVanDao.World
                     float power = meditation.Path.Intensity;
                     // On impact pull out into a wide shot, push toward the focal point, then release.
                     float wide = meditation.Finale;
-                    if (meditation.Revelation)
+                    if (meditation.SpiritTrial && (meditation.Manifesting || meditation.WatchingStorm ||
+                        meditation.Phase == Core.CultivationPhase.Thunder))
                     {
-                        float age = meditation.CrestAge;
-                        float push = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-1.34f,-.14f,age))*(1-meditation.Opening);
-                        float reveal = meditation.BodyFocus;
-                        size += wide*((.39f+.83f*power)*Mathf.Exp(-meditation.TimeInPhase*1.72f)
-                            - push*(meditation.Manifesting ? .19f : .56f)
-                            + (.31f+.64f*power)*meditation.Opening);
-                        lookUp += wide*(.32f+.38f*power)*Mathf.SmoothStep(0,1,meditation.TimeInPhase/.47f);
-                        // Keep the full head inside the frame as the torso rises behind the character.
-                        size += 2.83f*reveal;
-                        lookUp += 3.16f*reveal;
+                        var rite = meditation.Rite;
+                        // Widen to show all eight seats, then follow their light back into the player's body.
+                        float far = rite.Window(0, 1.51f, 2.81f, 4.28f);
+                        float pull = rite.Window(25.65f, 26.72f, 28.77f, 29.94f);
+                        float ceremony = meditation.Manifesting ? wide : 1f;
+                        size = Mathf.Lerp(size, 5.72f + 3.4f*far + 3.43f*rite.Mirror + 4.48f*rite.Array
+                            - 6.75f*rite.CloseUp + 3.1f*pull, ceremony);
+                        lookUp = Mathf.Lerp(lookUp, 1.08f + .56f*rite.Mirror + .2f*rite.Array
+                            + 2.16f*rite.Giant + 1.01f*pull, ceremony);
                     }
-                    else size += wide*(.39f+.83f*power);
+                    else if (meditation.Revelation)
+                    {
+                        // Follow the ascending pearl or opening gate in one continuous camera move.
+                        float rise = Mathf.SmoothStep(0,1,meditation.TimeInPhase/meditation.CrestTime);
+                        float frame = wide*(1-meditation.Homecoming);
+                        float overhead = meditation.Path.To switch
+                        {
+                            Core.Realm.KetDan => .51f, Core.Realm.NguyenAnh => .64f,
+                            Core.Realm.LuyenHu => .43f, Core.Realm.ChanTien => .72f,
+                            _ => .14f + .21f*power
+                        };
+                        size += frame*(.16f+.36f*power + rise*(.38f*power-.21f));
+                        lookUp += frame*overhead*rise;
+                    }
+                    else size += wide*(.16f+.36f*power);
                 }
                 halfH = Mathf.Lerp(halfH, size, focus);
                 lead = Mathf.Lerp(lead, lookUp, focus);

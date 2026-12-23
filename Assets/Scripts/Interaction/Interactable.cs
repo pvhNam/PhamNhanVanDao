@@ -34,6 +34,9 @@ namespace PhamNhanVanDao.Interaction
 
         public virtual bool CanInteract => isActiveAndEnabled;
 
+        /// <summary>Các trạm có bảng thao tác riêng tự hiển thị phím E.</summary>
+        public virtual bool HasOwnPrompt => false;
+
         public abstract void Interact(PlayerInteractor who);
 
         protected virtual void OnEnable() => all.Add(this);

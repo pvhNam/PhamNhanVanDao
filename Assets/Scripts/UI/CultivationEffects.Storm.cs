@@ -25,12 +25,16 @@ namespace PhamNhanVanDao.UI
             if (cliffMaterial) Destroy(cliffMaterial);
             if (spiritMaterial) Destroy(spiritMaterial);
             if (pixelMaterial) Destroy(pixelMaterial);
+            if (mirrorMaterial) Destroy(mirrorMaterial);
+            if (reflectionMaterial) Destroy(reflectionMaterial);
+            if (aspectMaterial) Destroy(aspectMaterial);
+            if (glyphMaterial) Destroy(glyphMaterial);
             base.OnDestroy();
         }
 
         private void PrepareSky()
         {
-            bool active=Unfold>0;
+            bool active=session.Path.Major && Unfold>0;
             if (active && !skyChecked)
             {
                 skyChecked=true;
@@ -61,13 +65,20 @@ namespace PhamNhanVanDao.UI
             canopy.enabled=active;
             if(witnesses) witnesses.enabled=active && session.Finale>0;
             if (!active) return;
+            if (session.SpiritTrial && PrepareMirror())
+            {
+                if (witnesses) witnesses.enabled=false;
+                return;
+            }
+            if (canopy.material!=skyMaterial) canopy.material=skyMaterial;
             bool trial=session.Phase==CultivationPhase.Thunder;
             float charge=trial ? session.BoltProgress : 0;
-            float afterglow=session.Birth ? 1-SmoothStep(0,1,(Triumph-3.4f)/2.1f) :
-                session.Manifesting ? 1-SmoothStep(0,1,(Triumph-1.1f)/1.7f) : 1-SmoothStep(0,1,Triumph/.9f);
+            float afterglow=session.Manifesting ? 1-SmoothStep(0,1,(Triumph-1.1f)/1.7f) :
+                1-SmoothStep(0,1,Triumph/(.78f+.65f*session.Path.Intensity));
             Color hue=RealmColor(session.Path.To);
             skyMaterial.SetVector("_Hero",new Vector4(anchor.x,anchor.y,relativeHeight,session.Path.Intensity));
-            skyMaterial.SetVector("_Cloud",new Vector4(time,session.Path.Major ? Unfold*afterglow : 0,charge,session.Flash*session.Flash));
+            skyMaterial.SetVector("_Cloud",new Vector4(time,session.Path.Major ? Unfold*afterglow : 0,charge,
+                session.Flash*session.Flash*session.ImpactStrength));
             skyMaterial.SetVector("_Reveal",new Vector4(Unfold,session.BodyFocus,session.AscensionLift,
                 session.Path.Major ? SmoothStep(0,1,Triumph/1.4f) : 0));
             skyMaterial.SetVector("_Tone",new Vector4(hue.r,hue.g,hue.b,session.Path.To==Realm.NguyenAnh ? 1 : 0));
@@ -77,23 +88,24 @@ namespace PhamNhanVanDao.UI
             float finale=session.Finale;
             Vector2 source=session.Path.To switch
             {
-                Realm.KetDan => new Vector2(0,124+29*SmoothStep(0,1,Triumph/1.06f)+5*Sin(time*2.6f)),
+                Realm.KetDan => GoldenSeat,
                 Realm.NguyenAnh => LotusSoul,
                 Realm.HoaThan => SpiritCenter+Vector2.up*(.142f*SpiritHeight),
                 Realm.TrucCo => new Vector2(0,-59),
-                Realm.ChanTien => new Vector2(0,95-14*session.AscensionLift),
+                Realm.ChanTien => GateSeat,
+                Realm.LuyenHu => new Vector2(0,76),
                 _ => Vector2.zero
             };
             float aspect=rectTransform.rect.width/Max(rectTransform.rect.height,1);
             float x=anchor.x+source.x*relativeHeight/(166*Max(.1f,aspect));
             float y=anchor.y+(83+source.y)*relativeHeight/166;
             float surge=trial && session.LastWave ? session.Impact ? session.Flash : charge*charge : 0;
-            skyMaterial.SetVector("_Focus",new Vector4(x,y,session.BodyGrowth,surge));
+            skyMaterial.SetVector("_Focus",new Vector4(x,y,session.SpiritTrial ? session.BodyGrowth : Return,surge));
             skyMaterial.SetVector("_Crest",new Vector4(rise,age,finale,session.Path.Major ? (int)session.Path.To : 0));
             if (witnesses && witnesses.enabled)
             {
                 cliffMaterial.SetVector("_Stage",new Vector4(finale,age,session.Path.Intensity,session.BodyFocus));
-                cliffMaterial.SetVector("_Light",new Vector4(hue.r,hue.g,hue.b,session.Flash+session.Recoil));
+                cliffMaterial.SetVector("_Light",new Vector4(hue.r,hue.g,hue.b,session.Flash*session.ImpactStrength+session.Recoil));
             }
         }
 
@@ -201,7 +213,7 @@ namespace PhamNhanVanDao.UI
             float age=1-session.Flash;
             Band(hit,0,unit*(79+78*strength),.82f,Alpha(Color.white,flash),Alpha(element,0),48);
             Spark(hit,unit*glow*(21+32*strength),Alpha(Color.white,glow));
-            float shock = 1-flash;
+            float shock = 1-session.Flash*session.Flash;
             float blast = unit*(183+186*strength+final*88);
             for(int i=0;i<5+tier*2;i++)
             {

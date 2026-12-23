@@ -9,6 +9,8 @@ namespace PhamNhanVanDao.World
     public static class AmbienceSprites
     {
         private static Sprite softDot, ring, koi, ripple, streak;
+        private static Sprite pixelRipple, spray, firefly, smokePixel, seal, staff;
+        private static Sprite[] cranes;
         private static Sprite[] bird;
 
         /// <summary>White disc fading to clear at the edge; 1 unit across.</summary>
@@ -43,6 +45,24 @@ namespace PhamNhanVanDao.World
             return new Color(1f, 1f, 1f, Mathf.Max(outer, inner));
         });
 
+        // Camera foreshortening halves the height of a ring on the water.
+        // Use an extra row per ripple pixel, with gaps in the reflected sky.
+        public static Sprite PixelRipple => pixelRipple != null ? pixelRipple : pixelRipple = Make(32, 32, 32f, (u, v) =>
+        {
+            float x = u - .5f, y = v - .5f, r = x*x + y*y;
+            if (r > .18f && r < .245f && (Mathf.Abs(x) < .36f || y > .06f))
+                return new Color(.78f, 1, .95f, y < 0 ? 1 : .65f);
+            return r > .084f && r < .12f && x*y < 0 ? new Color(.55f, .94f, 1, .64f) : Color.clear;
+        }, FilterMode.Point);
+
+        public static Sprite Spray => spray != null ? spray : spray = Make(16, 16, 16f, (u, v) =>
+        {
+            int x = (int)(u*16), y = (int)(v*16);
+            if ((x == 9 && (y == 10 || y == 11)) || (x == 3 && y == 6) || (x == 13 && y == 3))
+                return Color.white;
+            return (x == 8 && y == 10) || (x == 5 && y == 4) ? new Color(.52f, .93f, 1f) : Color.clear;
+        }, FilterMode.Point);
+
         /// <summary>A koi seen from above, nose to the right (+x); 0.6 units long.</summary>
         public static Sprite Koi => koi != null ? koi : koi = Make(40, 16, 66f, (u, v) =>
         {
@@ -64,6 +84,108 @@ namespace PhamNhanVanDao.World
                 c = Color.Lerp(c, white, 0.5f);
             return c;
         });
+
+        internal static Sprite Staff => staff ? staff : staff = Make(33,68,25,(u,v) =>
+        {
+            int x=(int)(u*33)-16, d=Mathf.Abs(x), y=(int)(v*68);
+            Color rim=new Color32(46,30,46,255), brass=new Color32(205,121,49,255);
+            Color pearl=new Color32(255,236,157,255), wood=new Color32(114,54,42,255);
+            if (y<8 && d<=6-y/3)
+                return y%3==0 || d==6-y/3 ? rim : y==5 ? brass : y%3==2 ? new Color32(185,195,201,255) : new Color32(89,95,122,255);
+            if (d+Mathf.Abs(y-64)<4) return d+Mathf.Abs(y-64)==3 ? rim : y>64 ? pearl : brass;
+            if (d>=12 && d<16 && y>=57 && y<=62) return d==12 || y==57 ? rim : y==62 ? pearl : brass;
+            if (y>=58 && y<=61 && d<=12) return y==61 || y==58 ? rim : y==60 ? pearl : brass;
+            if (d>1 || y>62) return Color.clear;
+            if (y==9 || y==13 || y==23) return brass;
+            return x==1 ? rim : x==0 ? brass : wood;
+        },FilterMode.Point);
+
+        // One nine-column emblem for each school, plus an unmarked seal for tasks and hidden schools.
+        private static readonly int[][] Crests =
+        {
+            new[]{16,56,56,56,56,56,56,186,254,16,16,56},
+            new[]{16,56,84,254,0,511,325,170,130,124,68,198},
+            new[]{16,186,124,238,325,273,325,238,124,186,16,0},
+            new[]{0,30,252,252,30,16,16,56,511,254,56,124},
+            new[]{0,108,108,0,387,403,56,124,254,238,68,0},
+            new[]{60,112,224,194,199,194,192,224,113,62,12,0},
+            new[]{16,254,130,186,146,186,130,254,16,84,56,16},
+            new[]{16,56,254,387,403,403,403,403,198,108,56,16},
+            new[]{16,56,108,198,403,313,403,198,108,56,16,0}
+        };
+
+        internal static Sprite Banner(int school,Color tint)
+        {
+            int[] glyph=Crests[school<0?8:school];
+            return Make(25,43,25,(u,v) =>
+            {
+                int x=(int)(u*25)-12, d=Mathf.Abs(x), y=42-(int)(v*43);
+                Color dark=new Color32(26,26,43,255), gold=new Color32(255,201,101,255);
+                int edge=32+Mathf.Min(d,20-d)-y;
+                if (d>11 || edge<0) return Color.clear;
+                if (edge==0 || d==11 || y==0) return dark;
+                if (edge==1 || d==10 || y==2 || y==5) return gold;
+                if (y<5) return x%5==0 ? dark : tint;
+                if (y>=12 && y<24 && d<=4 && (glyph[y-12] & (1<<(x+4)))!=0)
+                    return y<17 ? new Color32(255,249,206,255) : gold;
+                if (d==8 || edge==3 || d+Mathf.Abs(18-y)==8 || d+Mathf.Abs(y-29)<=1) return tint;
+                return Color.Lerp(dark,tint,(x+16)%7<2?.36f:.23f);
+            },FilterMode.Point);
+        }
+
+        public static Sprite Firefly => firefly ? firefly : firefly = Make(10,10,10,(u,v) =>
+        {
+            float d = Mathf.Abs(u-.5f)+Mathf.Abs(v-.5f);
+            return new Color(1,1,1,d<.21f?1:d<.41f?.47f:d<.58f?.14f:0);
+        },FilterMode.Point);
+
+        public static Sprite SmokePixel => smokePixel ? smokePixel : smokePixel = Make(16,16,16,(u,v) =>
+        {
+            float d = Vector2.Distance(new Vector2(u,v),new Vector2(.47f,.48f));
+            if (d>.46f) return Color.clear;
+            return new Color(1,1,1,d<.2f?.95f:d<.31f?.68f:d<.39f?.39f:.17f);
+        },FilterMode.Point);
+
+        public static Sprite FlagSeal => seal ? seal : seal = Make(40,40,40,(u,v) =>
+        {
+            float x = Mathf.Abs(u-.5f), y = Mathf.Abs(v-.5f);
+            float d = Mathf.Sqrt(x*x+y*y);
+            if (d>.46f && d<.49f || d>.33f && d<.36f) return Color.white;
+            if (d>.35f && d<.45f && (x<.035f || y<.035f || Mathf.Abs(x-y)<.035f))
+                return new Color(1,.89f,.57f);
+            return Color.clear;
+        },FilterMode.Point);
+
+        // Side view. The near wing folds into the downstroke a beat after the far wing.
+        internal static Sprite Crane(int frame)
+        {
+            cranes ??= new Sprite[8];
+            if (cranes[frame]) return cranes[frame];
+            float phase = frame * Mathf.PI / 4;
+            return cranes[frame] = Make(25,23,29,(u,v) =>
+            {
+                int x=(int)(u*25), y=(int)(v*23)-11;
+                Color dark=new Color32(32,40,64,255), pearl=new Color32(250,245,218,255);
+                Color grey=new Color32(157,188,194,255);
+                Color WingPixel(int root,float a,Color col)
+                {
+                    int reach=root-x;
+                    if (reach<0 || reach>10) return Color.clear;
+                    int dy=y-Mathf.RoundToInt(Mathf.Cos(a)*reach+Mathf.Sin(reach*.35f)*2);
+                    int width=reach<2 ? 2 : reach<6 ? 3 : reach<9 ? 2 : 1;
+                    if (dy>0 || dy< -width || (dy== -width && reach%2==0)) return Color.clear;
+                    return reach>6 || dy== -width ? dark : col;
+                }
+                var wing=WingPixel(13,phase,pearl);
+                if (wing.a>0) return wing;
+                if (x>=21 && y==2) return new Color32(237,155,64,255);
+                if (x>=18 && x<=20 && y==3) return new Color32(206,70,49,255);
+                if (x>=13 && x<=20 && (y==1 || y==2)) return x==20 && y==2 ? dark : pearl;
+                if (x>=5 && x<=15 && y>=-1 && y<=1) return y<0 ? grey : pearl;
+                if (x<6 && (y==0 || y== -2)) return dark;
+                return WingPixel(15,phase+.9f,grey);
+            },FilterMode.Point);
+        }
 
         /// <summary>Two frames of a bird with its wings up and down; 0.4 units across.</summary>
         public static Sprite[] Bird => bird != null ? bird : bird = new[]
@@ -94,9 +216,10 @@ namespace PhamNhanVanDao.World
             return Mathf.Clamp01((r - inner) / soft + 1f) * Mathf.Clamp01((outer - r) / soft + 1f);
         }
 
-        private static Sprite Make(int w, int h, float ppu, System.Func<float, float, Color> paint)
+        private static Sprite Make(int w, int h, float ppu, System.Func<float, float, Color> paint,
+            FilterMode filter = FilterMode.Bilinear)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = filter };
             var px = new Color[w * h];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)

@@ -124,6 +124,11 @@ function lightTint(raw,width){
  return peak?'#'+[r,g,b].map(c=>Math.round(255*c/peak).toString(16).padStart(2,'0')).join(''):undefined;
 }
 const stampTints=new Map();
+if(process.argv.includes('--koi')){
+ const {twinKoi}=await import('./PixelKoi.mjs');
+ twinKoi(stamp,hex);
+ process.exit(0);
+}
 const dharmaOnly=process.argv.includes('--dharma');
 const introOnly=process.argv.includes('--intro');
 const crimsonOnly=process.argv.includes('--crimson');

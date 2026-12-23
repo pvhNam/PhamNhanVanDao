@@ -1235,6 +1235,7 @@ def height_and_walk():
     cliff[1:, :] |= jy
     cliff[:-1, :] |= jy
     blocked |= dilate(cliff, 2)
+    tong_mon_walls.clear_bridge_decks(blocked, GX, GY)
     blocked[0, :] = blocked[-1, :] = True
     blocked[:, 0] = blocked[:, -1] = True
     return g, H, ~blocked

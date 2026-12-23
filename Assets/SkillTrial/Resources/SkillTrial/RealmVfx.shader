@@ -6,6 +6,7 @@ Shader "PhamNhanVanDao/Realm PixelFX"
         _BodyMask ("Foreground", 2D) = "black" {}
         _Hero ("Foot and height", Vector) = (.5,.5,.2,0)
         _BodyUV ("Sprite pivot and scale", Vector) = (0,0,0,0)
+        [HideInInspector] _Glyph ("Spirit script",Float) = 0
     }
     SubShader
     {
@@ -20,6 +21,7 @@ Shader "PhamNhanVanDao/Realm PixelFX"
             #include "UnityCG.cginc"
             sampler2D _MainTex, _BodyMask;
             float4 _Hero, _BodyUV;
+            float _Glyph;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -39,6 +41,18 @@ Shader "PhamNhanVanDao/Realm PixelFX"
             half4 frag(v2f i) : SV_Target
             {
                 half4 fx = tex2D(_MainTex,i.uv);
+                if (_Glyph>.5)
+                {
+                    half ink=smoothstep(.21h,.68h,max(fx.g,fx.b));
+                    half glow=0;
+                    for(int j=0;j<4;j++)
+                    {
+                        float2 offset=float2(j%2==0 ? .006 : 0, j%2!=0 ? .0011 : 0)*(j<2 ? 1 : -1);
+                        glow+=tex2D(_MainTex,i.uv+offset).b;
+                    }
+                    return half4(lerp(half3(.085,.35,1),i.tint.rgb+.56h,ink),
+                        saturate(ink+glow*.37h)*i.tint.a);
+                }
                 // Keep the source palette on white quads. Coloured quads remap light levels,
                 // keeping the bright cores of the original hand-animated frames.
                 half hi = max(fx.r,max(fx.g,fx.b));

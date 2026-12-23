@@ -84,9 +84,9 @@ namespace PhamNhanVanDao.World
 
         [Header("Chuyển động (mặt nạ M)")]
         [SerializeField] private bool animate = true;
-        [Tooltip("Lá đung đưa xa nhất khi gió mạnh nhất (đơn vị màn hình; 1 đơn vị = 64 điểm ảnh nền).")]
+        [Tooltip("Độ lay của tán cây. Mặc định 0,06 cho gió nhẹ. Đặt 0 để cây đứng yên và giữ chuyển động của nước.")]
         [SerializeField, Range(0f, 0.2f)] private float swayAmount = 0.06f;
-        [Tooltip("Ảnh dưới mặt nước lệch xa nhất khi gợn sóng (đơn vị màn hình).")]
+        [Tooltip("Nhịp gợn sóng và dòng chảy, 0,025 là tốc độ mặc định.")]
         [SerializeField, Range(0f, 0.1f)] private float rippleAmount = 0.025f;
         [Tooltip("Vệt nước thác trôi xuống nhanh chừng này (đơn vị màn hình mỗi giây).")]
         [SerializeField, Range(0f, 10f)] private float fallsSpeed = 3.2f;
@@ -145,6 +145,7 @@ namespace PhamNhanVanDao.World
             ReadGrid();
             ReadCover();
             PrepareCourtyard();
+            PrepareArchitecture();
             fadeTable = new Texture2D(FadeTableSize, FadeTableSize, TextureFormat.R8, false, true)
             {
                 name = "Độ mờ vật che", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
@@ -167,8 +168,11 @@ namespace PhamNhanVanDao.World
 
         private void LateUpdate()
         {
+            if (!windReady && plants[0]) PrepareWind();
             UpdateSky();
             UpdateFades();
+            FadeArchitecture();
+            UpdateLeaves();
         }
 
         private void UpdateSky()
@@ -310,7 +314,25 @@ namespace PhamNhanVanDao.World
         {
             var material = new Material(shader) { name = "Nền " + tile.name, hideFlags = HideFlags.DontSave };
             material.SetTexture("_MainTex", tile.color);
+            if (shoreSheet) material.SetTexture("_ShoreSheet", shoreSheet);
+            if (crossingSheet) material.SetTexture("_CrossingSheet", crossingSheet);
+            if (VillageReady)
+            {
+                material.SetTexture("_VillageSheet", villageSheet);
+                material.SetFloatArray("_GardenRows",gardenRows);
+                material.SetVectorArray("_Doorsteps", doorsteps);
+                material.SetFloat("_FullPixelMap", FullPixelMap ? 1 : 0);
+            }
             SetPaving(material);
+            if (tiledArt)
+            {
+                material.SetVectorArray("_BuildingCuts", trims);
+                if (lastPlant != 0)
+                {
+                    material.SetFloat("_LastPlant", lastPlant);
+                    material.SetTexture("_CliffSheet", cliffSheet);
+                }
+            }
             material.SetTexture("_BehindTex", tile.behind != null ? tile.behind : tile.color);
             material.SetTexture("_DepthTex", tile.depth);
             material.SetTexture("_IdTex", tile.ids != null ? tile.ids : Texture2D.blackTexture);
@@ -323,7 +345,7 @@ namespace PhamNhanVanDao.World
             material.SetFloat("_DepthHalf", depthHalf);
             Rect r = tile.area;
             material.SetVector("_Area", new Vector4(r.x, r.y, r.width, r.height));
-            if (tile.behind && tile.ids) ClearTrainingPosts(material, r);
+            if (!FullPixelMap && tile.behind && tile.ids) ClearTrainingPosts(material, r);
 
             var mesh = new Mesh { name = "Ô nền " + tile.name, hideFlags = HideFlags.DontSave };
             mesh.vertices = new[]
@@ -483,6 +505,11 @@ namespace PhamNhanVanDao.World
             Shader.SetGlobalVector(MotionId, Vector4.zero);
             if (fadeTable != null)
                 Destroy(fadeTable);
+            if (tiledArt) Destroy(tiledArt);
+            if (sanctuaryArt) Destroy(sanctuaryArt);
+            if (skirtArt) Destroy(skirtArt);
+            ReleaseFronts();
+            ReleaseNature();
             foreach (Material m in materials)
                 if (m != null)
                     Destroy(m);

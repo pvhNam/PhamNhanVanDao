@@ -171,6 +171,39 @@ namespace PhamNhanVanDao.EditorTools
             }
             check(heard.Count == 1 && heard[0] == (Realm.LuyenKhi, 9) && player.stage == 9,
                 "Cảnh giới chỉ tăng, không hạ, và báo RealmChanged một lần");
+
+            CheckGarden(Folder(root, "linh-dien"), check);
+        }
+
+        private static void CheckGarden(string folder, Action<bool,string> check)
+        {
+            // Exercise the actual JSON round trip without touching the current play session.
+            var data = JsonUtility.FromJson<SaveData>("{\"version\":1,\"player\":{\"bag\":{\"pills\":2}}}");
+            data.Validate();
+            var bag = data.player.bag;
+            var garden = data.garden;
+            long now = HerbGarden.Now;
+            check(bag.herbs == 0 && bag.pills == 2 && garden.readyAt.Length == HerbGarden.Plots &&
+                  !garden.StartBrew(bag,now), "Bản lưu cũ giữ nguyên đan dược, chưa có linh thảo thì chưa luyện được");
+            check(garden.Tend(0,bag,now) && garden.Tend(0,bag,now) &&
+                  garden.Stage(0,now) == HerbGarden.Crop.Sprout &&
+                  garden.Stage(0,now + HerbGarden.GrowMs/2) == HerbGarden.Crop.Leaf &&
+                  !garden.Tend(0,bag,now + HerbGarden.GrowMs-1) &&
+                  garden.Tend(1,bag,now) && bag.herbs == 2*HerbGarden.Yield,
+                  "Từng thửa độc lập, cây chưa chín không thu hoạch được");
+            check(garden.StartBrew(bag,now) && !garden.StartBrew(bag,now) &&
+                  !garden.FinishBrew(bag,now+HerbGarden.BrewMs-1),
+                  "Mỗi lần chỉ luyện một mẻ và không nhận đan sớm");
+            SaveGame.Write(folder,data);
+            var loaded = SaveGame.LoadFrom(folder,null,out _);
+            var restored = loaded.player.bag;
+            var fields = loaded.garden;
+            check(fields.readyAt[0]==now+HerbGarden.GrowMs && fields.readyAt[1]==-1 &&
+                  fields.Stage(0,now+HerbGarden.GrowMs)==HerbGarden.Crop.Ripe &&
+                  restored.herbs==2*HerbGarden.Yield-HerbGarden.Cost &&
+                  fields.brewUntil==now+HerbGarden.BrewMs && fields.FinishBrew(restored,fields.brewUntil) &&
+                  !fields.FinishBrew(restored,now+HerbGarden.GrowMs) && restored.pills==3,
+                  "Tải lại giữ vụ mùa và mẻ đan, chỉ nhận đúng một viên khi hoàn thành");
         }
 
         private static int HeroBagLast => Player.HeroBag.Models.Length - 1;

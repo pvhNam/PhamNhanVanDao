@@ -9,6 +9,18 @@ import numpy as np
 import tong_mon_layout as layout
 
 
+def clear_bridge_decks(blocked, x, y):
+    """Keep the cliff safety margin off the inner paving. Rails stay solid."""
+    for _, cx, cy, angle, length, width, _ in layout.ARCH_BRIDGES:
+        a = np.radians(angle)
+        u = (x - cx) * np.cos(a) + (y - cy) * np.sin(a)
+        v = (y - cy) * np.cos(a) - (x - cx) * np.sin(a)
+        blocked[(abs(u) <= length / 2) & (abs(v) < width / 2 - .46)] = False
+    # The cherry at the NE bridge is now on the north bank. Replace its
+    # old footprint on the deck with one adjoining the existing bank.
+    blocked[(abs(x - 30.5) < .25) & (abs(y - 20.75) < .25)] = True
+
+
 def floors(data):
     """Quét lại các vòng va chạm đã xuất, chỉ giữ đất liền đi tới được từ điểm xuất hiện."""
     g = data["grid"]

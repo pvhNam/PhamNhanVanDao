@@ -9,9 +9,7 @@ namespace PhamNhanVanDao.World
         private const float HalfLength = 4.40f, SideLanding = 2.25f - 3.50f;
         private const float SouthRun = 1.20f, NorthRun = 1.74f;
         private const float DaisGround = 7.24f, DaisRise = .64f;
-        private Texture2D routes, dais;
-        private Tile pavingSource;
-        private Vector4 pavingUV;
+        private Texture2D routes, dais, terrain;
         private Transform railings;
         internal bool IsRailing(Collider2D obstacle) => railings && obstacle.transform == railings;
 
@@ -28,17 +26,8 @@ namespace PhamNhanVanDao.World
             routes = Resources.Load<Texture2D>(folder + "SectRoutes");
             dais = Resources.Load<Texture2D>(folder + "InnerDais");
 
-            // The unobstructed Inner Gate road in the Blender B pass. Reuse the
-            // scene texture itself, without copying pixels or importing a second set.
-            Vector2 origin = TongMonView.ToView(Vector2.zero, DaisGround);
-            pavingSource = System.Array.Find(tiles, t => t != null && t.behind && t.area.Contains(origin));
-            if (pavingSource != null)
-            {
-                Rect area = pavingSource.area;
-                pavingUV = new Vector4((origin.x-area.x)/area.width, (origin.y-area.y)/area.height,
-                                       1f/area.width, .5f/area.height);
-            }
-            if (!dais || !routes || pavingSource == null)
+            terrain = Resources.Load<Texture2D>(folder + "SectTerrain");
+            if (!dais || !routes || !terrain)
             {
                 Debug.LogError("Thiếu mặt sân hoặc gạch đường Thanh Huyền Tông.", this);
                 return;
@@ -78,12 +67,8 @@ namespace PhamNhanVanDao.World
 
         private void SetPaving(Material tile)
         {
-            if (pavingSource != null && routes)
-            {
-                tile.SetTexture("_SectRoutes", routes);
-                tile.SetTexture("_PavingSource", pavingSource.behind);
-                tile.SetVector("_PavingUV", pavingUV);
-            }
+            tile.SetTexture("_SectRoutes", routes);
+            tile.SetTexture("_SectTerrain", terrain);
             tile.SetTexture("_InnerDais", dais);
             var center = TongMonView.ToView(DaisCenter, DaisGround);
             tile.SetVector("_CourtRect", new Vector4(center.x, center.y, 1f/17f, 1f/12f));

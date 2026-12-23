@@ -48,7 +48,7 @@ namespace PhamNhanVanDao.UI
             bool ascended = c.Phase == CultivationPhase.Success;
             float flow = channel ? c.TimeInPhase / Cultivation.ChannelSeconds : 0;
             float pressure = storm ? c.BoltProgress : 0;
-            float flash = c.Flash * c.Flash;
+            float flash = c.Flash * c.Flash * c.ImpactStrength;
             bool ritual = c.Path.Major && (channel || storm || ascended);
             Color element = RealmColor(c.Path.To);
             Color glow = ritual ? element : ascended ? Brass : CultivationScreen.Mint;
@@ -82,22 +82,27 @@ namespace PhamNhanVanDao.UI
             {
                 Band(heart,.48f*radius,radius,1,Alpha(glow,0),Alpha(glow,.14f),80);
                 Band(heart,radius,1.53f*radius,1,Alpha(glow,.14f),Alpha(glow,0),80);
-                Motes(radius,channel,glow);
+                if (!ascended) Motes(radius,channel,glow);
             }
+            if (c.Manifesting) opacity=1-c.Rite.Panorama;
             FoldedRobe(c.Player.bag.robe);
+            opacity=1;
             if (storm)
             {
                 Thunder(rect,pressure,flash,element);
             }
             if (ascended && !c.Path.Major)
             {
-                float t = Clamp01(c.TimeInPhase/1.35f);
-                Ring(heart,unit*(105+330*(1-(1-t)*(1-t))),1,4-3*t,Alpha(Ivory,1-t));
-                for(int i=0;i<38;i++)
+                float t = Clamp01(c.TimeInPhase/c.ResultSeconds);
+                float pulse = SmoothStep(0,1,t*1.9f);
+                Ring(feet,(53+156*pulse)*unit,.23f,2,Alpha(element,1-pulse));
+                int count=c.Path.NextStage;
+                for(int i=0;i<count;i++)
                 {
-                    float a = Turn * Noise(13+i);
-                    Vector2 at = heart + Point(a,unit*(95+t*(142+220*Noise(129+i))));
-                    Streak(at,at+Point(a,(1-t)*68),3,Alpha(Ivory,1-t));
+                    float a=PI*.5f+(i-(count-1)*.5f)*.28f;
+                    float light=SmoothStep(0,1,(t-i*.04f)*7)*SmoothStep(0,1,(1-t)*4);
+                    Vector2 at=heart+Point(a,(107+24*light)*unit);
+                    Spark(at,(i==count-1?14:7)*unit*light,i==count-1?Ivory:element);
                 }
             }
             mesh = null;

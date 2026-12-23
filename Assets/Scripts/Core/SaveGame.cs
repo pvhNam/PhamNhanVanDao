@@ -19,6 +19,7 @@ namespace PhamNhanVanDao.Core
         public SectStory story = new();
         public PeakProgress peaks = new();
         public QuestLog quests = new();
+        public HerbGarden garden = new();
 
         internal static SaveData Fresh()
         {
@@ -34,6 +35,8 @@ namespace PhamNhanVanDao.Core
             story ??= new SectStory();
             peaks ??= new PeakProgress();
             quests ??= new QuestLog();
+            garden ??= new HerbGarden();
+            garden.Validate();
             player.Validate();
             story.Validate();
             peaks.Validate();

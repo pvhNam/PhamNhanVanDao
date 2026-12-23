@@ -107,6 +107,8 @@ namespace PhamNhanVanDao.World
                 items.Add(new("swift","Bội Xích Ảnh","Ngọc bội","Tăng 15% tốc độ đi và chạy trên mặt đất. Không ảnh hưởng đến tốc độ bay."));
                 if(bag.pills>0) items.Add(new("pill","Khinh Thân Đan","Đan dược",
                     "Tăng 25% tốc độ đi, chạy và bay trong 60 giây điều khiển tự do ở tông môn. Hiệu lực kết thúc khi rời cảnh.",bag.pills));
+                if(bag.herbs>0) items.Add(new("herb","Linh thảo","Dược liệu",
+                    "Hái ở linh điền hai bên cổng Tạp Dịch. Đem đến lò Đan phong bên trái sân triệu tập để luyện Khinh Thân Đan.",bag.herbs));
                 items.Add(new("paper","Phù Quy Sơn","Linh phù","Trở về cổng Tạp Dịch. Linh phù này có thể dùng nhiều lần."));
                 return items;
             }
@@ -131,6 +133,11 @@ namespace PhamNhanVanDao.World
 
         private void Icon(Transform parent,Entry item,int index,float x,float y,float w)
         {
+            if ((item.icon=="herb" || item.icon=="pill") && gardenMap && gardenMap.GardenArt)
+            {
+                GardenIcon(parent,x,y,w,item.icon=="pill");
+                return;
+            }
             int imported=item.data==null ? -1 : System.Array.IndexOf(TreasureCatalog.Weapons,item.data);
             int sword=System.Array.IndexOf(HeroBag.Models,item.icon);
             if(imported>=0 || sword>=0)
@@ -361,6 +368,7 @@ namespace PhamNhanVanDao.World
                 page==BagPage.Swords ? "Dùng khi ngự kiếm và ra đòn K." :
                 page==BagPage.Robes ? "Đổi diện mạo trong tông môn." :
                 page==BagPage.Keepsakes ? "Ghi nhận theo tiến độ hành trình." :
+                item.icon=="herb" ? $"Có {Gear.herbs} linh thảo\n{HerbGarden.Cost} cây luyện được 1 viên" :
                 item.icon=="pill" ? $"Còn {Gear.pills} viên" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
             if(page==BagPage.Swords)
             {
@@ -369,6 +377,11 @@ namespace PhamNhanVanDao.World
             }
             var block=Frame(box,18,222,298,84,Border,Night);
             Center(block,7,2,280,78,description,18,Mint,true);
+            if (page==BagPage.Supplies && (item.icon=="herb" || item.icon=="pill") && gardenMap && gardenMap.GardenArt)
+            {
+                GardenRecipe(box,item.icon=="pill");
+                return;
+            }
             var sum=TreasureStats.Sum(page==BagPage.Swords?Mathf.Max(0,index-3):Gear.weapon,
                 page==BagPage.Relics?index+1:Gear.relic);
             Center(box,10,311,314,28,"THƯỞNG VŨ KHÍ VÀ PHÁP BẢO",16,Brass,true);

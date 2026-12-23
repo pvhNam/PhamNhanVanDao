@@ -95,7 +95,7 @@ namespace PhamNhanVanDao.UI
             player.Actions.Meditation = session;
             var appearance = player.GetComponentInChildren<Player.PlayerSpriteAnimation>();
             appearance.Face(Vector2.down);
-            cultivationScreen.Open(session, appearance.Portrait);
+            cultivationScreen.Open(session, appearance.Portrait, sectMap.MapTexture);
         }
 
         private void PressCultivation()

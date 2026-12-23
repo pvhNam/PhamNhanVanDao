@@ -1,14 +1,11 @@
 // node Tools/SectPaving.mjs (Node 26). Original pixel art, laid out in plan metres.
-// Grass path mask, circular approach and the Inner trial.
+// Sect paths, circular approach and the Inner trial.
+import {engraveRoads} from './SectRoads.mjs';
+import {drawOverview} from './SectOverview.mjs';
 import {crc32,deflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 const dest='Assets/SkillTrial/Resources/SkillTrial/PixelFX/';
-// Top-down render from the same Blender model as the south gate. TGA raw
-// BGRA, 6 px/m, centered at (0,-62) on the existing overhead map.
-const gate=readFileSync('Tools/Blender/References/TamQuan.tga');
-if(gate[2]!==2||gate.readUInt16LE(12)!==120||gate.readUInt16LE(14)!==36||gate[16]!==32||gate[17]!==8)
- throw Error('Expected the 120x36 RGBA Blender gate at 6 px/m');
 const {floor,ceil,round,min,max,abs,hypot,cos,sin,atan2,PI}=Math, tau=2*PI;
 const clamp=(x,lo=0,hi=1)=>max(lo,min(hi,x));
 const mod=(x,n)=>x-n*floor(x/n);
@@ -124,6 +121,7 @@ for(const [x,y,end] of doors){
 path(1.10,[[3.5,-55],[11,-55],[11,-47.625]]);
 path(1.57,[[10.75,-55],[11.25,-55]]);
 path(.96,[[56.43,-47.56],[57.49,-46.61],[57.49,-44.45],[54.35,-42.73],[53.07,-42.64]],1.6);
+path(.75,[[53.32,-42.64],[52.35,-42.99],[51.56,-44.22]],.75);
 // These stop at the edges of the original paved areas, stairs and bridges.
 level=3.2;
 for(const s of [-1,1])path(1.125,[[s*4.1,-22.125],[s*9.5,-22.125]]);
@@ -136,6 +134,10 @@ path(1.50,[[-8,2.25],[-4.5,2.25]]);
 path(1.50,[[4.5,2.25],[8.5,2.25]]);
 path(1.14,[[22,2.5],[25.15,2.5]]);
 path(1.14,[[30.35,2.5],[41,2.5],[41,6]],1.35);
+// Connect the two arches on both banks, following the foot of the cliff.
+path(.82,[[23.1,2.5],[23.1,9.9],[24.45,14.2],[24.6,16.1],[25.34,18.08],[26.24,19]],.78);
+path(.73,[[23.1,5.08],[25.35,5.08],[25.97,5.44]],.5);
+path(.78,[[31.2,19],[32.17,19],[32.13,15],[31.65,11],[31.75,6.5],[32.1,2.5]],.83);
 path(.84,[[33.5,2.5],[33.5,-4.72],[37.50,-4.72],[37.5,-4.42]],1.32);
 // Swing south of the two stone jambs rather than cutting into their feet.
 path(1.125,[[-25,2.25],[-26.25,2.25],[-28.15,.375],[-35,.375],[-35,3.30]],1.64);
@@ -144,12 +146,10 @@ path(1.34,[[-16.5,9.55],[-16.5,10.05]]);
 level=13.6;
 for(const s of [-1,1])path(1.37,[[s*31.5,36],[s*36,36]]);
 
-// This is a placement mask only. Unity reads the existing lit paving from
-// the Inner Gate backdrop, at its native scale. R = shelf in decimetres,
-// G = baked sunlight, B = permitted ground, A = distance from the verge.
-// R=255 on transparent pixels marks a sub-cell entrance for the depth test.
-const n=1920,s=n/160,plan=surface(n,n);
-const verge=new Float32Array(n*n).fill(-1),tiers=new Uint8Array(n*n);
+// Each plan metre projects to 24 by 12 pixels. Store two pixels in each
+// sample, preserving the old texture size and its unfiltered import settings.
+const n=1920,s=n/160,w=n*2,plan=surface(n,n);
+const verge=new Float32Array(w*n).fill(-1),tiers=new Uint8Array(w*n);
 const sun=readFileSync('Assets/Art/TongMon/TongMon_Shade.bytes');
 const {nx,x0,y0,cell:step}=layout.grid;
 function sunlight(x,y){
@@ -169,33 +169,33 @@ function onMillBridge(x,y){
 for(const {x,y,dx,dy,h,radius:r,level:z} of routes){
  if(z===11.6)throw Error('The assembly terrace must stay unpaved');
  for(let j=floor((80-max(y,y+dy)-r)*s)-1;j<=(80-min(y,y+dy)+r)*s+1;j++){
-  for(let i=floor((80+min(x,x+dx)-r)*s)-1;i<=(80+max(x,x+dx)+r)*s+1;i++){
-   const u=(i+.5)/s-80,v=80-(j+.5)/s;
+  for(let i=floor((80+min(x,x+dx)-r)*2*s)-1;i<=(80+max(x,x+dx)+r)*2*s+1;i++){
+   const u=(i+.5)/(2*s)-80,v=80-(j+.5)/s;
    const t=clamp(((u-x)*dx+(v-y)*dy)/(h*h));
-   const d=r-hypot(u-x-dx*t,v-y-dy*t);
+   let d=r-hypot(u-x-dx*t,v-y-dy*t);
+   // Follow the diagonal cliff at the north bridge, clear of the old
+   // quarter-metre walking grid's staircase-shaped safety margin.
+   if(z===7.2 && v>15 && u>22 && u<26)d=min(d,(u-v-7)*.7071);
    if(d<-.08)continue;
    // All Blender paving (even sand and dirt) is 4 cm above the grass.
    // Check exact extents too where fractions of a grid cell meet a bridge.
    const idx=cell(u,v);
-   if(wall[idx] || heights.readInt16LE(idx*2)!==round(z*100))continue;
+   // The last cell of the broad avenue extends up to x=4.25 on the grid.
+   const join=z===3.2 && abs(u)>=4.2 && abs(u)<4.25;
+   if(wall[idx] || (!join && heights.readInt16LE(idx*2)!==round(z*100)))continue;
    if(z===0&&(abs(u)<3.6||onMillBridge(u,v)))continue;
-   if(z===0&&abs(u)<7.25&&abs(v+62)<.57)continue;
    if(z===3.2&&abs(u)<4.2)continue;
-   if(z===7.2&&(abs(u)<4.6||u>=25.12&&u<=30.38||u<-29&&v>=3.3))continue;
+   if(z===7.2&&(abs(u)<4.6||(v<4&&u>=25.12&&u<=30.38)||
+      (v>=17.6&&u>=26&&u<=31.2)||(u<-29&&v>=3.3)))continue;
    if(z===7.2&&abs(u+16.5)<1.34&&v>8.15&&v<9.64)continue;
    if(z===13.6&&abs(u)<31.54)continue;
-   const k=i+n*j;
+   const k=i+w*j;
    if(d>verge[k]){verge[k]=d;tiers[k]=round(z*10)}
   }
  }
 }
-function route(x,y){return verge[floor((80+x)*s)+n*floor((80-y)*s)]}
-for(let j=0;j<n;j++)for(let i=0;i<n;i++){
- const k=i+j*n,d=verge[k];
- if(d<-.08)continue;
- const light=sunlight((i+.5)/s-80,80-(j+.5)/s);
- plan.dot(i,j,[tiers[k],light,255],255*clamp((d+.08)/.44));
-}
+function route(x,y){return verge[floor((80+x)*2*s)+w*floor((80-y)*s)]}
+engraveRoads(plan,verge,tiers,sunlight,noise,routes);
 // The collision grid is deliberately wider than the mesh at doorsteps.
 // Guide the shader to the last valid row of stone for the exposed grass
 // between that row and the actual footing. Keep the walk mask unchanged.
@@ -203,8 +203,9 @@ function threshold(x,y,halfWidth){
  for(let i=ceil((x+80-halfWidth)*s-.5);i<=(x+80+halfWidth)*s-.5;i++){
   const first=floor((80-y)*s);
   for(let j=first;j<first+step*s;j++){
-   if(verge[i+n*j]>=0)break;
-   if(verge[i+n*(j+step*s)]>=0)plan.dot(i,j,[255,0,0],0);
+   const k=i*2+w*j;
+   if(verge[k]>=0||verge[k+1]>=0)break;
+   if(verge[k+w*step*s]>=0)plan.dot(i,j,[255,0,0],0);
   }
  }
 }
@@ -276,10 +277,35 @@ function ring(x,y){
 
 // Each world pixel stores the height of the visible face in alpha, to restore
 // the same depth test as the Blender tiles. Other views only need opaque colour.
+// Crop beds and koi garden on the pixel plan.
+const plots=[
+ [-41,-60.5,-30,-50.5,[144,196,77]],[-27,-60.5,-17,-50.5,[222,154,212]],
+ [-14,-60,-8,-49,[223,225,162]],[18,-60.5,30,-50.5,[243,204,90]],
+ [33,-60.5,44,-52,[95,200,128]]
+];
+const pond=layout.ponds.find(p=>p.name==='Ao Tạp Dịch');
+function farmMap(x,y){
+ if(y< -60.8||y> -48.6)return;
+ const n=noise(floor(x*6),floor(y*6));
+ if(x> -56.34&&x< -43.66&&y< -50.15){
+  const d=hypot((x-pond.x)/pond.rx,(y-pond.y)/pond.ry);
+   if(d>1.13)return;
+  if(d>.94)return tint([136,150,124],n*49-22);
+  return n>.97?[185,224,184]:tint([35,129,139],(n-.5)*19);
+ }
+ for(const [l,t,r,b,c] of plots){
+  const dist=min(x-l,r-x,y-t,b-y);
+  if(dist<-.25)continue;
+  if(dist<.23)return tint([162,120,73],n*18-9);
+  const row=mod(floor((x-l)*6),5),col=mod(floor((y-t)*6),5);
+  return tint(row<2||col===0?[108,75,45]:col===1?c:[70,120,51],n*19-10);
+ }
+}
 function render(mode){
  const world=mode==='world',trial=mode==='trial',mini=mode==='mini';
  const P=world?48:trial?34:6, sy=world?.5:trial?.635:1, sz=world?.8660254:trial?.81:0;
  const img=surface(world?816:trial?672:888,world?576:trial?378:828);
+ if(mini)drawOverview(img,route,noise,farmMap);
  const cx=mini?345:img.w/2,cy=mini?(66-C.y)*P:trial?img.h*.54:img.h/2;
  function put(i,j,c,z){
   if(!world){img.dot(i,j,c);return}
@@ -290,18 +316,6 @@ function render(mode){
  // Raked stone, sockets, recess and step faces.
  for(let j=0;j<img.h;j++)for(let i=0;i<img.w;i++){
   const x=(i+.5-cx)/P,y=(cy-j-.5)/(P*sy),r=hypot(x,y);
-  if(mini){
-   const px=x+C.x,py=y+C.y,d=route(px,py);
-   // Match the new central paving and clear the old training circle on M.
-   if((abs(px)<3.6&&py< -41.44) || hypot(x,py-2)<6.03)
-    img.dot(i,j,tint([165,162,154],noise(floor(px/1.1),floor(py/.75))*6-3));
-   if(d>0)img.dot(i,j,[166,163,155],244*clamp(d*6));
-   const u=i-384,v=785-j;
-   if(u>=0&&u<120&&v>=0&&v<36){
-    const k=18+4*(u+120*v);
-    if(gate[k+3]>0)img.dot(i,j,[gate[k+2],gate[k+1],gate[k]],gate[k+3]);
-   }
-  }
   if(trial){
    const lawn=abs(x)+abs(y)*.67>11.45 && abs(y)>1.12 && abs(x)>6.1;
    const u=round(abs(x)*4)/4,v=round(abs(y)*4)/4;
@@ -421,4 +435,4 @@ function render(mode){
  }
  img.save(world?'InnerDais':mini?'SectPlan':'InnerCourt',false,world);
 }
-for(const mode of ['world','trial','mini'])render(mode);
+for(const mode of process.argv.includes('--paths')?['mini']:['world','trial','mini'])render(mode);

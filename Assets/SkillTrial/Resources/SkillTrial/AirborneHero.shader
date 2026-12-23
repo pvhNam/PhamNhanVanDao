@@ -7,6 +7,7 @@ Shader "PhamNhanVanDao/AirborneHero"
         _Lift ("Airborne", Float) = 1
         _Preview ("Wardrobe", Float) = 0
         [HideInInspector] _BodyMask ("Foreground", 2D) = "black" {}
+        [HideInInspector] _Vision ("Spirit pass",Float) = 0
     }
     SubShader
     {
@@ -32,7 +33,7 @@ Shader "PhamNhanVanDao/AirborneHero"
             #endif
 
             CBUFFER_START(UnityPerMaterial)
-                float _Robe, _Lift, _Preview;
+                float _Robe, _Lift, _Preview, _Vision;
                 float4 _SpiritRect, _BodyUV, _SpiritLight;
             CBUFFER_END
 
@@ -56,6 +57,14 @@ Shader "PhamNhanVanDao/AirborneHero"
 
             half4 Frag(Interpolated i) : SV_Target
             {
+                #if defined(HERO_SPIRIT)
+                    // An inverted image in the water, disturbed by thin horizontal ripples.
+                    if (_Vision==2)
+                    {
+                        float y=floor(i.uv.y*227);
+                        i.uv.x+=.006*sin(y*2.73+_SpiritLight.y*3)+.013*sin(y*.33+_SpiritLight.y*4);
+                    }
+                #endif
                 half4 texel = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
                 // Hero_Locomotion has a baked shadow at ~0.60 alpha. The airborne
                 // sprite uses a separate ground projection, including on stairs.
@@ -106,6 +115,21 @@ Shader "PhamNhanVanDao/AirborneHero"
                     float3 jade = float3(.12,1,.73);
                     float3 lit = lerp(jade,float3(1,.81,.25),saturate(1.5*(i.uv.y-.22)+.22*sin(13*i.uv.x+moment)));
                     float strength=growth*saturate(.86+.14*sin(moment*2));
+                    if (_Vision>0)
+                    {
+                        float3 hue=_Vision==3 ? i.tint.rgb : lerp(float3(1,.54,.08),float3(.29,.59,1),growth);
+                        float bright=dot(texel.rgb,float3(.25,.58,.17));
+                        float3 lines=hue*(.18+bright*.91+light*.25)+saturate(bright-.48)*.75;
+                        texel.rgb=lerp(lines,texel.rgb,_Vision==3 ? .07 : .17+.21*awaken);
+                        texel.rgb+=hue*(rim*1.3+.19*pulse)+rim*.27+awaken*(flare*1.6+maskEye*.77);
+                        texel.a=max(texel.a,rim*.91)*smoothstep(.155,.46,i.uv.y);
+                        if (_Vision==3) return half4(texel.rgb,texel.a*i.tint.a);
+                        if (_Vision==2)
+                            return half4(texel.rgb,texel.a*i.tint.a*(1-i.uv.y*.88)*(.74+.23*sin(i.uv.y*287+moment*3)));
+                        texel.a*=.93;
+                    }
+                    else
+                    {
                     float3 spirit=texel.rgb * float3(.39,.78,.7) + jade*(.038+light*.1);
                     // Retain the equipped robe underneath a moving jade translucency.
                     texel.rgb = lerp(texel.rgb,spirit,strength*(.85-.55*awaken));
@@ -114,6 +138,7 @@ Shader "PhamNhanVanDao/AirborneHero"
                     texel.a = max(texel.a,rim*.86);
                     // Dissolve the lower robe into mist as the torso grows beyond the seated body.
                     texel.a *= lerp(1,smoothstep(.19,.5,i.uv.y)*(.82+.15*awaken),growth);
+                    }
                     // The world sprite is underneath the transparent canvas. Cut its exact silhouette out of the projection.
                     float2 frontUV = _BodyUV.xy + pos * _BodyUV.zw;
                     float front = SAMPLE_TEXTURE2D(_BodyMask,sampler_BodyMask,frontUV).a;

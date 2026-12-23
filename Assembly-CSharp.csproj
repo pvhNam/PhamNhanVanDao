@@ -74,6 +74,7 @@
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />
     <Compile Include="Assets\Scripts\World\DayNightClock.cs" />
     <Compile Include="Assets\Scripts\Core\OnlineSession.cs" />
+    <Compile Include="Assets\Scripts\World\SectPeaks.Garden.cs" />
     <Compile Include="Assets\Scripts\Core\ModeMenu.cs" />
     <Compile Include="Assets\Scripts\World\SectArts.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.cs" />
@@ -89,11 +90,13 @@
     <Compile Include="Assets\SkillTrial\CrimsonArts.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestBook.cs" />
     <Compile Include="Assets\Scripts\World\OccluderFade.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Leaves.cs" />
     <Compile Include="Assets\Scripts\World\TruyenTongTran.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Cultivation.cs" />
     <Compile Include="Assets\Scripts\UI\HoverTint.cs" />
     <Compile Include="Assets\Scripts\UI\HudCard.cs" />
     <Compile Include="Assets\Scripts\World\DayNightCycle.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Ramparts.cs" />
     <Compile Include="Assets\Scripts\UI\CultivationEffects.Birth.cs" />
     <Compile Include="Assets\Scripts\World\BridgeArch.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerController.cs" />
@@ -130,10 +133,13 @@
     <Compile Include="Assets\SkillTrial\HeavenScroll.cs" />
     <Compile Include="Assets\Scripts\World\SectStory.cs" />
     <Compile Include="Assets\Scripts\World\TongMonBackdrop.Court.cs" />
+    <Compile Include="Assets\Scripts\Core\HerbGarden.cs" />
     <Compile Include="Assets\Scripts\World\HeroActionView.Weapons.cs" />
     <Compile Include="Assets\Scripts\World\SectCombat.cs" />
     <Compile Include="Assets\Scripts\UI\GameHud.Combat.cs" />
     <Compile Include="Assets\SkillTrial\TrialStage.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Architecture.cs" />
+    <Compile Include="Assets\Scripts\UI\CultivationEffects.Mirror.cs" />
     <Compile Include="Assets\Scripts\World\TongMonView.cs" />
     <Compile Include="Assets\SkillTrial\SkillMotion.cs" />
     <Compile Include="Assets\Scripts\World\SectCombat.Skills.cs" />
@@ -153,6 +159,7 @@
     <Compile Include="Assets\SkillTrial\TrialSwordFx.Signatures.cs" />
     <Compile Include="Assets\SkillTrial\PixelStage.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Village.cs" />
     <Compile Include="Assets\Scripts\World\TreasureCatalog.cs" />
     <Compile Include="Assets\Scripts\World\WeaponPreview.cs" />
     <Compile Include="Assets\Scripts\Interaction\Npc.cs" />
@@ -161,11 +168,13 @@
     <Compile Include="Assets\Scripts\World\SacredFlights.cs" />
     <Compile Include="Assets\SkillTrial\TrialSwordFx.cs" />
     <Compile Include="Assets\Scripts\Quests\QuestTracker.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Nature.cs" />
     <Compile Include="Assets\Scripts\UI\CultivationEffects.Realms.cs" />
     <Compile Include="Assets\Scripts\World\BannerSway.cs" />
     <Compile Include="Assets\Scripts\Player\WallCrossing.cs" />
     <Compile Include="Assets\Scripts\Player\HeroActions.cs" />
     <Compile Include="Assets\Scripts\World\ArmoryPixels.cs" />
+    <Compile Include="Assets\Scripts\World\GardenStation.cs" />
     <Compile Include="Assets\Scripts\Core\GameEvents.cs" />
     <Compile Include="Assets\Scripts\UI\CultivationEffects.cs" />
     <Compile Include="Assets\Scripts\World\GearRadar.cs" />
@@ -184,6 +193,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Art\TongMon\TongMonBackdrop.shader" />
+    <None Include="Assets\Art\TongMon\TongMonArchitecture.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmBreakthrough.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\SkillRadiance.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\Relic.shader" />
@@ -196,9 +206,12 @@
     <None Include="Assets\SkillTrial\Resources\SkillTrial\BloodEclipse.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Guardian.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\RealmVfx.shader" />
+    <None Include="Assets\Art\TongMon\TongMonTerrain.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\CelestialImpact.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Relics\CloudCourt.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TreasureStage.shader" />
+    <None Include="Assets\Art\TongMon\TongMonVillage.hlsl" />
+    <None Include="Assets\Art\TongMon\TongMonWater.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\CelestialSky.cginc" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\AirborneHero.shader" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\TrainingHall.shader" />
@@ -206,6 +219,8 @@
     <None Include="Assets\SkillTrial\Resources\SkillTrial\WeaponPixel.shader" />
     <None Include="Assets\StreamingAssets\Celestial-Credits.txt" />
     <None Include="Assets\StreamingAssets\Zuujis-Credits.txt" />
+    <None Include="Assets\SkillTrial\Resources\SkillTrial\MirrorHeaven.shader" />
+    <None Include="Assets\Art\TongMon\TongMonCrossings.hlsl" />
     <None Include="Assets\SkillTrial\Resources\SkillTrial\Credits.txt" />
   </ItemGroup>
   <ItemGroup>

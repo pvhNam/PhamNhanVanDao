@@ -160,6 +160,7 @@ namespace PhamNhanVanDao.Player
     internal sealed class HeroBag
     {
         public int pills = 3;
+        public int herbs;
         public int sword, robe, charm;
         public int weapon, relic;
         public TreasureStats Stats => TreasureStats.Sum(weapon,relic);
@@ -175,6 +176,7 @@ namespace PhamNhanVanDao.Player
         internal void Validate()
         {
             pills = Mathf.Max(0, pills);
+            herbs = Mathf.Max(0, herbs);
             sword = Mathf.Clamp(sword, 0, Models.Length - 1);
             robe = Mathf.Clamp(robe, 0, 4);
             charm = Mathf.Clamp(charm, 0, 3);
