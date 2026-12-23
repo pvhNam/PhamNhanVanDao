@@ -39,9 +39,14 @@ bool StairStone(float2 pos, out half3 stone)
         stone = half3(.50,.53,.51)*f*(.90+.1*Hash(float2(floor(n),floor(v/19))));
         return true;
     }
+    // BACK_STAIR starts behind the northern gate. Use the same stone
+    // courses as the main stairs, offset to the pass beside the hall.
+    bool rear = pos.y >= 71.3*.5 + 11.6*.8660254 && abs(pos.x-20)<1.5;
+    if (rear) pos.x -= 20;
     if (abs(pos.x) > 4.5) return false;
     // Top Y in plan, starting height, number of steps and clear width.
-    float4 row = pos.y < -10 ? float4(-36,0,16,7) :
+    float4 row = rear ? float4(71.3+.34*26,11.6,26,3) :
+                 pos.y < -10 ? float4(-36,0,16,7) :
                  pos.y < 6 ? float4(-8,3.2,20,7) :
                  pos.y < 22 ? float4(16,7.2,22,8) : float4(44,11.6,13,9);
     float foot = (row.x-.34*row.z)*.5 + row.y*.8660254;
@@ -76,6 +81,8 @@ half3 DressedStone(float2 pixel, float light)
 bool ElevatedStone(float2 p, out half3 stone)
 {
     stone=0;
+    if (p.y>=71.3*.5 + 11.6*.8660254 && abs(p.x-20)<1.5)
+        return StairStone(p,stone);
     float x=abs(p.x);
     if (x>=27 && x<=31.5 && p.y>25.9 && p.y<31)
     {

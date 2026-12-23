@@ -91,6 +91,10 @@ namespace PhamNhanVanDao.World
                     {
                         float depth = terrace ? 1.71f : battlements ? 1.32f : .33f;
                         float v = ElevationAt(from,baseZ+height) - .045f;
+                        // Cap the near end below the lane in screen space. At full
+                        // height the south wall hides the road through both gates.
+                        if (battlements && Mathf.Abs(c.x) == 69 && Mathf.Approximately(to.y, -47.8f))
+                            width -= 4.6f;
                         Incline(terrace ? Front.Handrail : Front.WallSpine, id, c.x, v,
                             from.y-depth, terrace ? .46f : yard ? 1.13f : 1.75f,
                             width*.5f+.09f, (width+.18f)*CosElevation);
@@ -124,6 +128,11 @@ namespace PhamNhanVanDao.World
                 if (yard && baseZ == 3.2f && Mathf.Abs(p.x) == 40.2f && Mathf.Abs(p.y+22.5f)<1.4f)
                     continue;
                 int id = WallCell(p);
+                if (battlements && Mathf.Abs(p.x) == 69 && p.y == -47.8f)
+                {
+                    Detail(Front.Newel,id,p.x,-24.87f,p.y-2.3f,1.88f,1.72f);
+                    continue;
+                }
                 float v = ElevationAt(p,baseZ+height);
                 float foot = ElevationAt(p,baseZ)-(yard ? .23f : .48f);
                 Detail(Front.Pier,id,p.x,foot,p.y-reach-.49f,yard ? .86f : 1.83f,v-foot);
@@ -185,14 +194,12 @@ namespace PhamNhanVanDao.World
 
             for (int s=-1; s<=1; s+=2)
             {
-                // End-on view: two posts stand north and south of the road.
-                // The arch has its own fade ID and no collision across the lane.
-                int gate = s < 0 ? 4 : 5;
                 // The two world gates face east/west. Their posts are the
                 // terminal piers of the ramparts on either side of the road.
                 float sideX = s * 69;
                 Detail(Front.SideGate,WallCell(new Vector2(sideX,-45)),sideX,-21.44f,-48.1f,4.24f,4.62f,s<0);
 
+                int gate = s < 0 ? 4 : 5;
                 float gx = s * 40.2f;
                 trims[gate] = new Vector4(-depthHalf, 0, -1, 0);
                 for (int j=-1; j<=1; j+=2)

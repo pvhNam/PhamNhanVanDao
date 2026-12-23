@@ -146,7 +146,9 @@ path(.84,[[33.5,2.5],[33.5,-4.98],[37.50,-4.98],[37.5,-4.42]],1.32);
 // Swing south of the two stone jambs rather than cutting into their feet.
 path(1.125,[[-25,2.25],[-26.25,2.25],[-28.15,.375],[-35,.375],[-35,3.30]],1.64);
 path(1.34,[[-16.5,9.55],[-16.5,10.05]]);
-// The assembly terrace at 11.6 m keeps its original finish.
+// Only the grass behind the assembly court leads to the northern pass.
+level=11.6;
+path(1.23,[[20,43.23],[20,70.07]]);
 level=13.6;
 for(const s of [-1,1])path(1.37,[[s*31.5,36],[s*36,36]]);
 
@@ -171,7 +173,7 @@ function onMillBridge(x,y){
  return abs(u*bx+v*by)<2.6&&abs(v*bx-u*by)<1.3;
 }
 for(const {x,y,dx,dy,h,radius:r,level:z} of routes){
- if(z===11.6)throw Error('The assembly terrace must stay unpaved');
+ if(z===11.6 && min(y,y+dy)-r < 42-1e-6)throw Error('The assembly terrace must stay unpaved');
  for(let j=floor((80-max(y,y+dy)-r)*s)-1;j<=(80-min(y,y+dy)+r)*s+1;j++){
   for(let i=floor((80+min(x,x+dx)-r)*2*s)-1;i<=(80+max(x,x+dx)+r)*2*s+1;i++){
    const u=(i+.5)/(2*s)-80,v=80-(j+.5)/s;
@@ -186,7 +188,10 @@ for(const {x,y,dx,dy,h,radius:r,level:z} of routes){
    const idx=cell(u,v);
    // The last cell of the broad avenue extends up to x=4.25 on the grid.
    const join=z===3.2 && abs(u)>=4.2 && abs(u)<4.25;
-   if(wall[idx] || (!join && heights.readInt16LE(idx*2)!==round(z*100)))continue;
+   // The world update raised the two exit tracks by 4 cm. Extend the
+   // village stones over just these tracks, leaving the courtyards intact.
+   const exitTrack=z===0 && abs(u)>=63 && abs(v+45)<=1.6 && heights.readInt16LE(idx*2)===4;
+   if(wall[idx] || (!join && !exitTrack && heights.readInt16LE(idx*2)!==round(z*100)))continue;
    if(z===0&&(abs(u)<3.6||onMillBridge(u,v)))continue;
    if(z===3.2&&abs(u)<4.2)continue;
    if(z===7.2&&(abs(u)<4.6||(v<4&&u>=25.12&&u<=30.38)||
