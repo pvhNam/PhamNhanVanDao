@@ -27,3 +27,6 @@
 # Python bytecode from the Blender tools
 __pycache__/
 *.pyc
+
+# texture ảnh chụp CC0 tải bằng Tools/Blender/tai_texture.py
+Tools/Blender/texture/

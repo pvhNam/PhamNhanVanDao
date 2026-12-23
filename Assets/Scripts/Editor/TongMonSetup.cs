@@ -26,13 +26,13 @@ namespace PhamNhanVanDao.EditorTools
         private const string Folder = TongMonImport.Folder;
         private const string TileFolder = Folder + "Tiles/";
         private const string LitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
-        private const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        internal const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         internal const string BackdropName = "Thanh Huyền Tông • nền Blender";
         private const string CollisionName = TongMonBackdrop.CollisionName;
         private const string LifeName = "Thanh Huyền Tông • truyền tống, đèn đêm, sinh khí";
         // mặt đài truyền tống trận (Tools/Blender/sect_assets.py, phóng 1.15 lần)
-        private const float DaisTop = 0.2f * 1.15f;
-        private const float DaisRing = 0.98f * 1.15f;
+        internal const float DaisTop = 0.2f * 1.15f;
+        internal const float DaisRing = 0.98f * 1.15f;
 
 #pragma warning disable 0649 // JsonUtility điền
         [Serializable] private sealed class Data

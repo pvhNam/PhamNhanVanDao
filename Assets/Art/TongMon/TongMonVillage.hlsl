@@ -21,8 +21,7 @@ half4 Doorstone(float2 p,float4 data)
 
 bool PenAt(float2 p)
 {
-    return (p.x>44.25 && p.x<52.75 && p.y>-30 && p.y<-25.75) ||
-           (p.x>-66.75 && p.x<-62.25 && p.y>-25 && p.y<-20);
+    return p.x>44.25 && p.x<52.75 && p.y>-30 && p.y<-25.75;
 }
 
 // Fine strokes of the original study bamboo extend beyond the ID mask.

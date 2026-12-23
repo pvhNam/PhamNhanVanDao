@@ -4,6 +4,7 @@ using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Player;
 using UnityEngine.InputSystem;
 using UnityEngine;
+using PhamNhanVanDao.Items;
 using PhamNhanVanDao.UI;
 using UnityEngine.UI;
 
@@ -34,12 +35,20 @@ namespace PhamNhanVanDao.World
             public readonly Treasure data;
             public readonly Color tint;
             public readonly TreasureStats stats;
+            // vật phẩm trong túi (ItemDefinition); null với kiếm, pháp bảo, áo, ngọc bội, phù và kỷ vật theo cốt truyện
+            public readonly ItemDefinition item;
             public Entry(string art,string name,string category,string detail,int quantity=1,Treasure relic=null,TreasureStats effect=default,Color accent=default)
             {
                 icon=art; title=name; group=category; description=detail; count=quantity;
                 data=relic; grade=relic?.Grade??category;
                 tint=relic?.Tint??(accent==default ? Brass : accent);
-                stats=effect;
+                stats=effect; item=null;
+            }
+            public Entry(ItemDefinition owned,int quantity)
+            {
+                icon=owned.iconKey; title=owned.title; group=ItemBook.KindText(owned.kind);
+                description=owned.description; count=quantity; item=owned;
+                data=null; grade=group; tint=Brass; stats=default;
             }
         }
 
@@ -105,13 +114,11 @@ namespace PhamNhanVanDao.World
                 items.Add(new("leap","Bội Vân Bộ","Ngọc bội","Tăng độ cao khi nhảy bằng Space. Bạn chỉ có thể đeo một ngọc bội cùng lúc."));
                 items.Add(new("flight","Bội Phi Phong","Ngọc bội","Tăng 20% tốc độ ngự kiếm. Có thể dùng cùng Khinh Thân Đan."));
                 items.Add(new("swift","Bội Xích Ảnh","Ngọc bội","Tăng 15% tốc độ đi và chạy trên mặt đất. Không ảnh hưởng đến tốc độ bay."));
-                if(bag.pills>0) items.Add(new("pill","Khinh Thân Đan","Đan dược",
-                    "Tăng 25% tốc độ đi, chạy và bay trong 60 giây điều khiển tự do ở tông môn. Hiệu lực kết thúc khi rời cảnh.",bag.pills));
-                if(bag.herbs>0) items.Add(new("herb","Linh thảo","Dược liệu",
-                    "Hái ở linh điền hai bên cổng Tạp Dịch. Đem đến lò Đan phong bên trái sân triệu tập để luyện Khinh Thân Đan.",bag.herbs));
                 items.Add(new("paper","Phù Quy Sơn","Linh phù","Trở về cổng Tạp Dịch. Linh phù này có thể dùng nhiều lần."));
+                foreach(var (owned,count) in ItemBook.Owned(x=>x.kind!=ItemKind.Quest)) items.Add(new(owned,count));
                 return items;
             }
+            foreach(var (owned,count) in ItemBook.Owned(x=>x.kind==ItemKind.Quest)) items.Add(new(owned,count));
             if(story.step>=ChapterStep.Secret)
             {
                 bool copy=story.step>ChapterStep.Secret && story.jadeChoice==0;
@@ -131,11 +138,22 @@ namespace PhamNhanVanDao.World
             return items;
         }
 
+        private static bool IsIngredient(Entry entry) =>
+            entry.item != null && entry.item.id is Inventory.LinhThao or Inventory.KhinhThanDan;
+
         private void Icon(Transform parent,Entry item,int index,float x,float y,float w)
         {
-            if ((item.icon=="herb" || item.icon=="pill") && gardenMap && gardenMap.GardenArt)
+            if (IsIngredient(item) && gardenMap && gardenMap.GardenArt)
             {
-                GardenIcon(parent,x,y,w,item.icon=="pill");
+                GardenIcon(parent,x,y,w,item.item.id==Inventory.KhinhThanDan);
+                return;
+            }
+            if(item.item!=null && item.item.icon)
+            {
+                var picture=Rect(parent,x,y,w,w).gameObject.AddComponent<Image>();
+                picture.sprite=item.item.icon;
+                picture.preserveAspect=true;
+                picture.raycastTarget=false;
                 return;
             }
             int imported=item.data==null ? -1 : System.Array.IndexOf(TreasureCatalog.Weapons,item.data);
@@ -368,8 +386,8 @@ namespace PhamNhanVanDao.World
                 page==BagPage.Swords ? "Dùng khi ngự kiếm và ra đòn K." :
                 page==BagPage.Robes ? "Đổi diện mạo trong tông môn." :
                 page==BagPage.Keepsakes ? "Ghi nhận theo tiến độ hành trình." :
-                item.icon=="herb" ? $"Có {Gear.herbs} linh thảo\n{HerbGarden.Cost} cây luyện được 1 viên" :
-                item.icon=="pill" ? $"Còn {Gear.pills} viên" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
+                item.item != null && item.item.id == Inventory.LinhThao ? $"Có {item.count} linh thảo\n{HerbGarden.Cost} cây luyện được 1 viên" :
+                item.item != null ? $"Đang có {item.count}" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
             if(page==BagPage.Swords)
             {
                 string style=WeaponForm.For(Mathf.Max(0,index-3)).Description;
@@ -377,9 +395,9 @@ namespace PhamNhanVanDao.World
             }
             var block=Frame(box,18,222,298,84,Border,Night);
             Center(block,7,2,280,78,description,18,Mint,true);
-            if (page==BagPage.Supplies && (item.icon=="herb" || item.icon=="pill") && gardenMap && gardenMap.GardenArt)
+            if (page==BagPage.Supplies && IsIngredient(item) && gardenMap && gardenMap.GardenArt)
             {
-                GardenRecipe(box,item.icon=="pill");
+                GardenRecipe(box,item.item);
                 return;
             }
             var sum=TreasureStats.Sum(page==BagPage.Swords?Mathf.Max(0,index-3):Gear.weapon,
@@ -392,6 +410,8 @@ namespace PhamNhanVanDao.World
             Center(box,79,494,177,25,$"Chạy +{sum.Run}%",14,Fog);
             Center(box,2,445,105,47,$"Bay\n+{sum.Flight}%",14,Fog);
             Center(box,2,362,105,47,$"Tầm đánh\n+{sum.Reach}%",14,Fog);
+            string reason="Đã lưu trong túi";
+            bool usable=item.item!=null && ItemBook.CanUse(item.item,out reason);
             void Action(string caption,System.Action apply) =>
                 Button(box,17,533,300,50,caption,Jade,()=>{apply(); DrawBag(page,index);});
             if(page==BagPage.Swords && !active)
@@ -402,11 +422,14 @@ namespace PhamNhanVanDao.World
                 Action("Mặc trang phục",()=>Gear.Wear(index));
             else if(page==BagPage.Supplies && index<3)
                 Action(active?"Tháo ngọc bội":"Đeo ngọc bội",()=>Gear.ChangeCharm(index+1));
-            else if(page==BagPage.Supplies && item.icon=="paper")
+            else if(page==BagPage.Supplies && item.item==null && item.icon=="paper")
                 Button(box,17,533,300,50,"Về cổng Tạp Dịch",Jade,()=>{Close();player.TeleportTo(new Vector2(0,-57));});
-            else if(item.icon=="pill" && Gear.Boost<=0)
-                Action("Dùng một viên",Gear.Drink);
-            else Center(box,17,533,300,50,active?"Đang trang bị":item.icon=="pill"?"Đang tăng tốc":"Đã lưu trong túi",18,Gold,true);
+            else if(usable)
+            {
+                var owned=item.item;
+                Action(owned.kind==ItemKind.Pill ? "Dùng một viên" : "Dùng",()=>ItemBook.Use(owned));
+            }
+            else Center(box,17,533,300,50,active?"Đang trang bị":reason,18,Gold,true);
         }
 
         private void CleanupPanel()

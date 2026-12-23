@@ -37,6 +37,7 @@ MonoBehaviour:
     realm: 0
     stage: 0
     lines: []
+    consume: 0
   - kind: 0
     target: "quan_su_phong_xa"
     text: "V\u1EC1 b\u00E1o cho Qu\u1EA3n S\u1EF1 Ph\u00F2ng X\u00E1"
@@ -52,6 +53,9 @@ MonoBehaviour:
       text: "L\u1EA1 th\u1EADt. Th\u00FA n\u00FAi x\u01B0a nay \u0111\u00E2u c\u00F3 s\u1EE3 ng\u01B0\u1EDDi. Ta s\u1EBD cho d\u1EF1ng th\u00EAm r\u00E0o sau d\u00E3y ph\u00F2ng."
     - speaker: ""
       text: "Vi\u1EC7c n\u00E0y ng\u01B0\u01A1i l\u00E0m t\u1ED1t. C\u00F4ng n\u00E0y ta ghi v\u00E0o s\u1ED5 cho ng\u01B0\u01A1i."
+    consume: 0
   merit: 60
   cultivation: 20
-  items: []
+  items:
+  - itemId: hoi_khi_dan
+    quantity: 2

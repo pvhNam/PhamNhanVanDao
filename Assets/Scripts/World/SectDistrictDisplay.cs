@@ -4,6 +4,10 @@ using UnityEngine.UI;
 
 namespace PhamNhanVanDao.World
 {
+    /// <summary>
+    /// Tên trên bản đồ góc: khu của tông môn đang đứng (khu nhỏ nhất chứa nhân vật), ngoài thế giới mở là tên vùng
+    /// (<see cref="WorldStreamer.CurrentTitle"/>).
+    /// </summary>
     public sealed class SectDistrictDisplay : MonoBehaviour
     {
         [Serializable]
@@ -30,6 +34,13 @@ namespace PhamNhanVanDao.World
         private void LateUpdate()
         {
             string title = "THANH HUYỀN TÔNG";
+            if (WorldStreamer.Active != null)
+            {
+                title = (WorldStreamer.Active.CurrentTitle ?? "Thế giới").ToUpperInvariant();
+                if (minimapTitle.text != title)
+                    minimapTitle.text = title;
+                return;
+            }
             Vector2 position = player.position;
             foreach (District district in districts)
             {

@@ -108,12 +108,54 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 return SAMPLE_TEXTURE2D(_MotionTex, sampler_linear_clamp, uv).rgb;
             }
 
-            float2 Breeze(float leaves, float2 p)
+            float2 Animate(float2 uv, float2 p, out float3 extra, out float foamOut)
             {
+                extra = 0.0;
+                foamOut = 0.0;
+                float3 m = Motion(uv);
                 float t = _Time.y;
-                float gust = 0.55 + 0.45 * sin(t * 0.55 - p.x * 0.06 + sin(t * 0.21 + p.y * 0.03) * 1.5);
-                float sway = sin(t * 1.8 + p.x * 0.45 + p.y * 0.3) * 0.7 + sin(t * 3.9 + p.x * 1.9 - p.y * 1.3) * 0.3;
-                return leaves * _TongMonMotion.x * gust * float2(sway, 0.3 * sin(t * 2.4 + p.x * 0.8 + p.y * 0.7));
+                float2 offset = 0.0;
+
+                // lá: từng cụm lệch pha, gió thổi thành đợt trôi qua bản đồ từ tây sang đông
+                if (m.b > 0.01)
+                {
+                    float gust = 0.55 + 0.45 * sin(t * 0.55 - p.x * 0.06 + sin(t * 0.21 + p.y * 0.03) * 1.5);
+                    float sway = sin(t * 1.8 + p.x * 0.45 + p.y * 0.3) * 0.7 + sin(t * 3.9 + p.x * 1.9 - p.y * 1.3) * 0.3;
+                    offset += m.b * _TongMonMotion.x * gust * float2(sway, 0.3 * sin(t * 2.4 + p.x * 0.8 + p.y * 0.7));
+                }
+
+                // mặt nước: sóng nhỏ chéo nhau trôi chậm (mặt nước nằm nghiêng 30°: sóng co lại theo chiều dọc)
+                float water = m.r;
+                if (water > 0.01)
+                {
+                    float2 q = p * float2(1.0, 2.0);
+                    float w1 = sin(q.x * 3.1 + q.y * 1.7 + t * 1.6);
+                    float w2 = sin(-q.x * 2.3 + q.y * 2.9 + t * 1.25);
+                    float w3 = sin(q.x * 7.0 - q.y * 5.0 + t * 2.7);
+                    offset += water * _TongMonMotion.y * float2(w1 + 0.5 * w3, 0.5 * (w2 + 0.5 * w3));
+                    float sparkle = pow(saturate((w1 + w2 + w3) / 3.0), 5.0);
+                    extra += water * sparkle * 0.22;
+                }
+
+                // thác: vệt nước sáng tối trôi xuống, mép rung nhẹ; bọt chân thác sôi lên
+                float sheet = saturate((m.g - 0.65) * 4.0);
+                float foam = saturate(1.0 - abs(m.g - 0.5) * 5.0);
+                if (sheet > 0.01)
+                {
+                    float fall = t * _TongMonMotion.z;
+                    float n = Noise(float2(p.x * 9.0, p.y * 1.3 + fall * 1.3)) * 0.65 +
+                              Noise(float2(p.x * 23.0, p.y * 3.0 + fall * 3.0)) * 0.35;
+                    offset.x += sheet * 0.012 * sin(p.y * 9.0 + t * 11.0);
+                    offset.y += sheet * 0.04 * (n - 0.5);
+                    extra += sheet * ((n - 0.5) * 0.35 + pow(n, 4.0) * 0.45);
+                }
+                if (foam > 0.01)
+                {
+                    float boil = Noise(p * 7.0 + float2(0.0, t * 2.2)) * 0.6 + Noise(p * 15.0 - float2(t * 1.3, t * 3.1)) * 0.4;
+                    offset += foam * 0.02 * float2(boil - 0.5, Noise(p * 5.0 + t) - 0.5);
+                    foamOut = foam * smoothstep(0.35, 0.85, boil);
+                }
+                return offset * _TongMonMotion.w;
             }
 
             struct Attributes
@@ -218,10 +260,16 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
 
                 float2 uv = input.uv;
                 float3 flow = Motion(input.uv);
-                if (!pixelMap && _TongMonMotion.w > 0.5 && flow.b>.01)
+                float3 extra = 0.0;
+                float foam = 0.0;
+                if (!pixelMap && _TongMonMotion.w > 0.5)
                 {
-                    float2 shift = Breeze(flow.b, input.screen) / _Area.zw;
-                    float keep = smoothstep(.15,.5,min(flow.b,Motion(input.uv+shift).b)/max(flow.b,.01));
+                    float3 here = flow;
+                    float2 shift = Animate(input.uv, input.screen, extra, foam) / _Area.zw;
+                    float3 there = Motion(input.uv + shift);
+                    float keep = max(max(smoothstep(0.15, 0.5, min(here.b, there.b) / max(here.b, 0.01)),
+                                         smoothstep(0.15, 0.5, there.r * step(0.01, here.r))),
+                                     step(0.01, here.g) * step(0.01, there.g));
                     uv += shift * keep * (1.0 - fade);
                 }
                 // Giữ cạnh mái ngói và gạch sân khi phóng gần. Khi thu nhỏ, trả về UV gốc
@@ -233,6 +281,8 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 half3 color = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, artUV, -0.45).rgb;
 
                 if (tread.a>.9 && removed==0) color=tread.rgb;
+                color = color * (1.0 + extra) + extra * 0.15;
+                color = lerp(color, half3(0.93, 0.96, 0.97), foam * 0.55);
                 half3 foreground = color;
                 if (!pixelMap && (fade > 0.0 || clean > 0.0))
                 {
@@ -274,7 +324,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                 float2 plan = float2(input.screen.x, input.screen.y * 2.0 - shelf * 1.7320508);
                 bool threshold = gateFloor || (id>=1u && id<=3u && surfaceZ-shelf<.25);
                 bool farm = false;
-                if (id==0u || reveal || threshold)
+                if (pixelMap && (id==0u || reveal || threshold))
                 {
                     // The B pass still contains individual dark grass blades. Match
                     // the low-frequency shadow used by the surrounding lawn.
@@ -369,7 +419,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                     road = SAMPLE_TEXTURE2D_LOD(_SectRoutes, sampler_point_clamp, routeUV, 0);
                 }
                 float ink = round(255 * (frac(roadPixel.x*.5)<.25 ? road.b : road.a));
-                if (ink>0 && abs(road.r * 25.5 - shelf)<.062 && cliff.z<=0)
+                if (pixelMap && ink>0 && abs(road.r * 25.5 - shelf)<.062 && cliff.z<=0)
                 {
                     half3 slab = LOAD_TEXTURE2D(_SectRoutes, int2(ink,0)).rgb;
                     #ifndef UNITY_COLORSPACE_GAMMA
@@ -381,7 +431,7 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                     color = lerp(color, slab * shade, visibility);
                 }
                 float2 courtUV = (input.screen - _CourtRect.xy) * _CourtRect.zw + .5;
-                if (all(abs(courtUV-.5)<.5))
+                if (pixelMap && all(abs(courtUV-.5)<.5))
                 {
                     float4 court = SAMPLE_TEXTURE2D_LOD(_InnerDais, sampler_point_clamp, courtUV, 0);
                     // The dais and its steps fit behind the baked wall. Never
@@ -423,9 +473,9 @@ Shader "PhamNhanVanDao/Tong Mon Backdrop"
                     DrawCrossings(input.screen,color,d,clean,fade,millLight);
                 half3 lamps = SAMPLE_TEXTURE2D(_LampTex, sampler_linear_clamp, uv).rgb;
                 // Break the island and mill lamp reflections into short ripples.
-                if ((abs(input.screen.x-27)<1.6 && input.screen.y<-9.16 && input.screen.y>-11.05)
+                if (pixelMap && ((abs(input.screen.x-27)<1.6 && input.screen.y<-9.16 && input.screen.y>-11.05)
                     || (crossings && ((abs(input.screen.x-49)<2 && abs(input.screen.y+22.5)<.67)
-                    || (abs(input.screen.x-28)<1.35 && abs(input.screen.y-10)<.52))))
+                    || (abs(input.screen.x-28)<1.35 && abs(input.screen.y-10)<.52)))))
                 {
                     float2 rp=floor(input.screen*24);
                     float flicker=floor(_Time.y*12)*_TongMonMotion.w;

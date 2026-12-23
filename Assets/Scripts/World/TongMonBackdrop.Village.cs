@@ -69,8 +69,7 @@ namespace PhamNhanVanDao.World
         {
             float x = coverOrigin.x + (i % coverSize.x + .5f) / coverPpu;
             float y = coverOrigin.y + (i / coverSize.x + .5f) / coverPpu;
-            return (x > 44.25f && x < 52.75f && y > -30 && y < -25.75f)
-                || (x > -66.75f && x < -62.25f && y > -25 && y < -20);
+            return x > 44.25f && x < 52.75f && y > -30 && y < -25.75f;
         }
 
         // Sprite coordinates in Tools/SectVillage.mjs start in the upper left.
@@ -197,7 +196,6 @@ namespace PhamNhanVanDao.World
                 }
             }
             Pen(65510, 44.5f, -59.5f, 8, 6);
-            Pen(65514, -66.5f, -49.5f, 4, 7.5f);
         }
     }
 }

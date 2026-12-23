@@ -15,7 +15,9 @@ namespace PhamNhanVanDao.Quests
         /// <summary>Thắng một đối thủ (theo mã trong sự kiện EnemyDefeated).</summary>
         Defeat,
         /// <summary>Đạt tới một cảnh giới và tầng.</summary>
-        Realm
+        Realm,
+        /// <summary>Có đủ <c>count</c> món vật phẩm (mã trong <c>target</c>) trong túi. Đã có sẵn từ trước cũng tính.</summary>
+        Collect
     }
 
     /// <summary>
@@ -31,7 +33,7 @@ namespace PhamNhanVanDao.Quests
         public struct Objective
         {
             [SerializeField] internal ObjectiveKind kind;
-            [Tooltip("Talk: mã NPC. Defeat: mã đối thủ. Reach: tên chỗ cần tới (hiện trong sổ).")]
+            [Tooltip("Talk: mã NPC. Defeat: mã đối thủ. Reach: tên chỗ cần tới (hiện trong sổ). Collect: mã vật phẩm.")]
             [SerializeField] internal string target;
             [Tooltip("Dòng hiện trong sổ nhiệm vụ. Để trống thì tự viết theo loại mục tiêu.")]
             [SerializeField] internal string text;
@@ -39,7 +41,8 @@ namespace PhamNhanVanDao.Quests
             [SerializeField] internal Vector2 point;
             [Tooltip("Reach: bán kính vùng cần tới.")]
             [SerializeField, Min(0.5f)] internal float radius;
-            [Tooltip("Defeat: số trận phải thắng sau khi nhận. Để 1 thì trận đã thắng từ trước cũng tính.")]
+            [Tooltip("Defeat: số trận phải thắng sau khi nhận. Để 1 thì trận đã thắng từ trước cũng tính. " +
+                     "Collect: số món cần có trong túi.")]
             [SerializeField, Min(1)] internal int count;
             [Tooltip("Realm: cảnh giới cần đạt.")]
             [SerializeField] internal Realm realm;
@@ -47,6 +50,8 @@ namespace PhamNhanVanDao.Quests
             [SerializeField, Range(0, 9)] internal int stage;
             [Tooltip("Talk: lời NPC nói khi người chơi tới làm mục tiêu này. Người nói để trống là NPC đó.")]
             [SerializeField] internal DialogueData.Line[] lines;
+            [Tooltip("Collect: lấy số vật phẩm này khỏi túi khi xong nhiệm vụ (nộp đồ). Bỏ trống thì người chơi giữ lại.")]
+            [SerializeField] internal bool consume;
 
             internal int Needed => Mathf.Max(1, count);
         }
@@ -54,7 +59,7 @@ namespace PhamNhanVanDao.Quests
         [Serializable]
         public struct ItemReward
         {
-            [Tooltip("Mã vật phẩm. Hiện chỉ có khinh_than_dan (Khinh Thân Đan); mã khác chờ hệ thống vật phẩm.")]
+            [Tooltip("Mã vật phẩm, theo ItemDefinition trong Assets/Data/Resources/VatPham.")]
             [SerializeField] internal string itemId;
             [SerializeField, Min(1)] internal int quantity;
         }

@@ -6,6 +6,11 @@ using UnityEngine.UI;
 
 namespace PhamNhanVanDao.World
 {
+    /// <summary>
+    /// Bản đồ góc và bản đồ lớn (phím M) của tông môn và của thế giới mở: dấu nhân vật, truyền tống trận (bấm hoặc phím
+    /// số để dịch chuyển), cổng ra vào. Ngoài thế giới, <see cref="WorldMap"/> cùng object thêm sương mờ, tên vùng và
+    /// danh sách trận theo dữ liệu; bản đồ góc chỉ hiện một khung <see cref="minimapSpan"/> mét quanh nhân vật.
+    /// </summary>
     public sealed class SectMapDisplay : MonoBehaviour
     {
         [SerializeField] private PlayerController player;
@@ -18,11 +23,16 @@ namespace PhamNhanVanDao.World
         [Header("Truyền tống trận")]
         [Tooltip("A click on the full map picks the teleport array nearest to it, if one is this close (world units).")]
         [SerializeField, Min(1f)] private float pickDistance = 10f;
+        [Tooltip("0: bản đồ góc hiện cả ảnh (tông môn). Lớn hơn 0: chỉ hiện khung rộng chừng này mét quanh nhân vật " +
+                 "(thế giới mở).")]
+        [SerializeField, Min(0f)] private float minimapSpan;
 
         private static readonly Color ArrayColor = new Color(0.45f, 1f, 0.9f, 1f);
+        private static readonly Color GateColor = new Color(1f, 0.8f, 0.32f, 1f);
+        private static readonly Color SleepColor = new Color(0.7f, 0.76f, 0.78f, 0.75f);
         private static readonly Color Cream = new Color(0.953f, 0.902f, 0.773f, 1f);
         // Districts can initialize before or after the pixel plan replaces the original.
-        private const string MapPictureName = "TongMon_Map";
+        internal const string MapPictureName = "TongMon_Map";
         private const string PixelPlanName = "SectPlan";
 
         private InputAction toggleMap;
@@ -31,6 +41,8 @@ namespace PhamNhanVanDao.World
         private bool restorePlayerControls;
         private CanvasGroup cinematicFade;
         private readonly List<RectTransform> arrayMarkers = new List<RectTransform>();
+        private readonly List<RectTransform> gateMarkers = new List<RectTransform>();
+        private readonly List<RawImage> minimapLayers = new List<RawImage>();
         private Text hint;
 
         /// <summary>The corner minimap panel (hidden while the full map is open).</summary>
@@ -40,6 +52,32 @@ namespace PhamNhanVanDao.World
 
         /// <summary>The world area the map pictures cover.</summary>
         public Rect MapBounds => mapBounds;
+
+        /// <summary>Ảnh bản đồ lớn (dấu, chữ trên bản đồ là con của ảnh này).</summary>
+        internal RawImage FullPicture => fullMapMarker.parent != null ? fullMapMarker.parent.GetComponent<RawImage>() : null;
+
+        /// <summary>Ảnh bản đồ góc.</summary>
+        internal RawImage MinimapPicture =>
+            minimapMarker.parent != null ? minimapMarker.parent.GetComponent<RawImage>() : null;
+
+        /// <summary>Phông chữ của giao diện bản đồ.</summary>
+        internal Font LabelFont
+        {
+            get
+            {
+                Text sample = fullMap.GetComponentInChildren<Text>(true);
+                if (sample == null && minimap != null)
+                    sample = minimap.GetComponentInChildren<Text>(true);
+                return sample != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+        }
+
+        /// <summary>Một lớp phủ kín ảnh bản đồ góc (sương mờ), luôn hiện đúng khung bản đồ góc đang hiện.</summary>
+        internal void AddMinimapLayer(RawImage layer)
+        {
+            if (layer != null && !minimapLayers.Contains(layer))
+                minimapLayers.Add(layer);
+        }
 
         private void Awake()
         {
@@ -143,10 +181,33 @@ namespace PhamNhanVanDao.World
 
         private void UpdateMarkers()
         {
-            Vector2 worldPosition = Normalized(player.transform.position);
-            minimapMarker.anchorMin = minimapMarker.anchorMax = worldPosition;
-            fullMapMarker.anchorMin = fullMapMarker.anchorMax = worldPosition;
+            Vector2 at = player.transform.position;
+            minimapMarker.anchorMin = minimapMarker.anchorMax = MinimapPoint(at);
+            fullMapMarker.anchorMin = fullMapMarker.anchorMax = Normalized(at);
             minimapMarker.anchoredPosition = fullMapMarker.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Chỗ của <paramref name="world"/> trên bản đồ góc. Khi có <see cref="minimapSpan"/>: dời khung ảnh bản đồ góc
+        /// theo nhân vật (giữ trong ảnh), lớp phủ dời theo.
+        /// </summary>
+        private Vector2 MinimapPoint(Vector2 world)
+        {
+            RawImage picture = minimapSpan > 0f ? MinimapPicture : null;
+            if (picture == null)
+                return Normalized(world);
+            Rect area = picture.rectTransform.rect;
+            float w = Mathf.Min(minimapSpan, mapBounds.width);
+            float h = Mathf.Min(w * area.height / Mathf.Max(1f, area.width), mapBounds.height);
+            var min = new Vector2(Mathf.Clamp(world.x - w * 0.5f, mapBounds.xMin, mapBounds.xMax - w),
+                                  Mathf.Clamp(world.y - h * 0.5f, mapBounds.yMin, mapBounds.yMax - h));
+            var view = new Rect((min.x - mapBounds.xMin) / mapBounds.width, (min.y - mapBounds.yMin) / mapBounds.height,
+                                w / mapBounds.width, h / mapBounds.height);
+            picture.uvRect = view;
+            foreach (RawImage layer in minimapLayers)
+                if (layer != null)
+                    layer.uvRect = view;
+            return new Vector2((world.x - min.x) / w, (world.y - min.y) / h);
         }
 
         private Vector2 Normalized(Vector2 world)
@@ -185,6 +246,43 @@ namespace PhamNhanVanDao.World
 
         // ------------------------------------------------------------------ teleport arrays
 
+        /// <summary>Một truyền tống trận trên bản đồ lớn.</summary>
+        internal struct Spot
+        {
+            /// <summary>Tên ghi cạnh vòng sáng.</summary>
+            public string Name;
+            /// <summary>Chỗ đứng khi tới (mặt bằng).</summary>
+            public Vector2 At;
+            /// <summary>Dịch chuyển tới được: trận của tông môn, hoặc trận ngoài thế giới đã kích hoạt.</summary>
+            public bool Ready;
+            /// <summary>Mã trận ngoài thế giới; rỗng ở tông môn.</summary>
+            public string Id;
+            /// <summary>Trận đang có trong scene (ở tông môn); ngoài thế giới tìm theo mã vì vùng có thể chưa nạp.</summary>
+            public TruyenTongTran Array;
+        }
+
+        private readonly List<Spot> spots = new List<Spot>();
+        private readonly List<Spot> readySpots = new List<Spot>();
+
+        /// <summary>Bản đồ thế giới mở cùng scene (sương mờ, trận theo dữ liệu), hoặc null ở tông môn.</summary>
+        private WorldMap World =>
+            WorldMap.Active != null && WorldMap.Active.gameObject.scene == gameObject.scene ? WorldMap.Active : null;
+
+        private void CollectSpots()
+        {
+            spots.Clear();
+            WorldMap world = World;
+            if (world != null)
+                world.CollectArrays(spots);
+            else
+                foreach (TruyenTongTran array in TruyenTongTran.All)
+                    spots.Add(new Spot { Name = array.DisplayName, At = array.ArrivalPoint, Ready = true, Array = array });
+            readySpots.Clear();
+            foreach (Spot spot in spots)
+                if (spot.Ready)
+                    readySpots.Add(spot);
+        }
+
         private void OnMapClick(InputAction.CallbackContext context)
         {
             if (!fullMap.activeSelf || Mouse.current == null || !(fullMapMarker.parent is RectTransform area))
@@ -199,21 +297,23 @@ namespace PhamNhanVanDao.World
                 return;
             var world = new Vector2(Mathf.Lerp(mapBounds.xMin, mapBounds.xMax, n.x), Mathf.Lerp(mapBounds.yMin, mapBounds.yMax, n.y));
 
-            TruyenTongTran best = null;
+            int best = -1;
             float bestDistance = pickDistance;
-            foreach (TruyenTongTran array in TruyenTongTran.All)
+            for (int i = 0; i < spots.Count; i++)
             {
-                float d = Vector2.Distance(array.transform.position, world);
+                float d = Vector2.Distance(spots[i].At, world);
                 if (d < bestDistance)
                 {
-                    best = array;
+                    best = i;
                     bestDistance = d;
                 }
             }
-            if (best != null)
-                TeleportTo(best);
+            if (best >= 0 && spots[best].Ready)
+                TeleportTo(spots[best]);
             else if (hint != null)
-                hint.text = "Hãy bấm gần một vòng sáng để dịch chuyển";
+                hint.text = best >= 0
+                    ? spots[best].Name + ": trận chưa kích hoạt — tới đứng lên trận một lần"
+                    : "Chưa có truyền tống trận ở đó — bấm gần một vòng sáng trên bản đồ";
         }
 
         private void OnNumber(InputAction.CallbackContext context)
@@ -223,20 +323,34 @@ namespace PhamNhanVanDao.World
             string key = context.control.name.Replace("numpad", "");
             if (!int.TryParse(key, out int number))
                 return;
-            IReadOnlyList<TruyenTongTran> arrays = TruyenTongTran.All;
-            if (number >= 1 && number <= arrays.Count)
-                TeleportTo(arrays[number - 1]);
+            if (number >= 1 && number <= readySpots.Count)
+                TeleportTo(readySpots[number - 1]);
         }
 
-        private void TeleportTo(TruyenTongTran array)
+        private void TeleportTo(Spot spot)
         {
             TruyenTongTran from = Nearest(player.transform.position, 2.5f);
             if (from != null)
                 from.Flash();
             SetMapOpen(false);
-            player.TeleportTo(array.ArrivalPoint);
-            array.Flash();
+            if (World != null)
+            {
+                // thế giới mở: vùng của trận có thể chưa nạp; màn đen ngay, nạp xong thì hiện ngay ở trận
+                string id = spot.Id;
+                CongChuyenCanh.Jump(player, spot.At, () => FlashArray(id));
+                return;
+            }
+            player.TeleportTo(spot.At);
+            if (spot.Array != null)
+                spot.Array.Flash();
             UpdateMarkers();
+        }
+
+        private static void FlashArray(string id)
+        {
+            foreach (TruyenTongTran array in TruyenTongTran.All)
+                if (array.Id == id)
+                    array.Flash();
         }
 
         private static TruyenTongTran Nearest(Vector2 point, float within)
@@ -254,19 +368,74 @@ namespace PhamNhanVanDao.World
             return best;
         }
 
-        /// <summary>A glowing ring and a numbered name on the full map for every teleport array.</summary>
+        /// <summary>
+        /// Cổng ra vào trên bản đồ lớn: vòng vàng nhỏ, nhãn bên cạnh ghi cổng dẫn đi đâu (cổng tông môn → vùng của thế
+        /// giới), để người chơi thấy tông môn nối với thế giới ở đâu. Nhãn nằm ngang vòng, về phía trong bản đồ: cổng ở mép
+        /// tây thì nhãn bên phải, còn lại bên trái (bên phải Cổng Tạp Dịch là nhãn truyền tống trận cùng tên).
+        /// </summary>
+        private void ShowGates(RectTransform area, Font font)
+        {
+            int shown = 0;
+            foreach (CongChuyenCanh gate in CongChuyenCanh.All)
+            {
+                Vector2 at = gate.MapPoint;
+                if (gate.gameObject.scene != gameObject.scene || !mapBounds.Contains(at))
+                    continue;
+                if (shown >= gateMarkers.Count)
+                {
+                    var marker = new GameObject("Cổng (bản đồ)", typeof(RectTransform)).GetComponent<RectTransform>();
+                    marker.SetParent(area, false);
+                    marker.sizeDelta = new Vector2(16f, 16f);
+                    var ring = marker.gameObject.AddComponent<Image>();
+                    ring.sprite = AmbienceSprites.Ring;
+                    ring.color = GateColor;
+                    ring.raycastTarget = false;
+                    var label = new GameObject("Tên", typeof(RectTransform)).GetComponent<RectTransform>();
+                    label.SetParent(marker, false);
+                    label.sizeDelta = new Vector2(240f, 20f);
+                    var text = label.gameObject.AddComponent<Text>();
+                    text.font = font;
+                    text.fontSize = 14;
+                    text.fontStyle = FontStyle.Bold;
+                    text.color = GateColor;
+                    text.raycastTarget = false;
+                    label.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+                    gateMarkers.Add(marker);
+                }
+                RectTransform m = gateMarkers[shown++];
+                m.gameObject.SetActive(true);
+                m.anchorMin = m.anchorMax = Normalized(at);
+                m.anchoredPosition = Vector2.zero;
+                bool right = at.x < mapBounds.center.x - mapBounds.width * 0.25f;
+                Text caption = m.GetComponentInChildren<Text>();
+                var tag = (RectTransform)caption.transform;
+                tag.anchorMin = tag.anchorMax = new Vector2(right ? 1f : 0f, 0.5f);
+                tag.pivot = new Vector2(right ? 0f : 1f, 0.5f);
+                tag.anchoredPosition = new Vector2(right ? 3f : -3f, 0f);
+                caption.alignment = right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                caption.text = gate.MapLabel;
+                m.SetAsLastSibling();
+            }
+            for (int i = shown; i < gateMarkers.Count; i++)
+                gateMarkers[i].gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Vòng sáng và tên đánh số trên bản đồ lớn cho mỗi truyền tống trận dịch chuyển tới được; ngoài thế giới, trận
+        /// đã thấy mà chưa kích hoạt hiện vòng mờ, không số.
+        /// </summary>
         private void ShowArrays()
         {
-            IReadOnlyList<TruyenTongTran> arrays = TruyenTongTran.All;
             if (!(fullMapMarker.parent is RectTransform area))
                 return;
-            Font font = null;
-            Text sample = fullMap.GetComponentInChildren<Text>(true);
-            if (sample == null && minimap != null)
-                sample = minimap.GetComponentInChildren<Text>(true);
-            font = sample != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            WorldMap world = World;
+            if (world != null)
+                world.Refresh();
+            CollectSpots();
+            Font font = LabelFont;
 
-            for (int i = 0; i < arrays.Count; i++)
+            int number = 0;
+            for (int i = 0; i < spots.Count; i++)
             {
                 if (i >= arrayMarkers.Count)
                 {
@@ -274,7 +443,7 @@ namespace PhamNhanVanDao.World
                     marker.SetParent(area, false);
                     marker.sizeDelta = new Vector2(26f, 26f);
                     var ring = marker.gameObject.AddComponent<Image>();
-                    ring.sprite = AmbienceSprites.FlagSeal;
+                    ring.sprite = world == null ? AmbienceSprites.FlagSeal : AmbienceSprites.Ring;
                     ring.color = ArrayColor;
                     ring.raycastTarget = false;
                     var label = new GameObject("Tên", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -282,29 +451,35 @@ namespace PhamNhanVanDao.World
                     label.anchorMin = label.anchorMax = new Vector2(0.5f, 0f);
                     label.pivot = new Vector2(0.5f, 1f);
                     label.anchoredPosition = new Vector2(0f, -1f);
-                    label.sizeDelta = new Vector2(220f, 22f);
+                    label.sizeDelta = new Vector2(260f, 22f);
                     var text = label.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                     text.font = font;
                     text.fontSize = 15;
                     text.fontStyle = FontStyle.Bold;
                     text.alignment = TextAnchor.UpperCenter;
-                    text.color = Cream;
                     text.raycastTarget = false;
                     label.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
                     arrayMarkers.Add(marker);
                 }
+                Spot spot = spots[i];
                 RectTransform m = arrayMarkers[i];
                 m.gameObject.SetActive(true);
-                m.anchorMin = m.anchorMax = Normalized(arrays[i].transform.position);
+                m.anchorMin = m.anchorMax = Normalized(spot.At);
                 m.anchoredPosition = Vector2.zero;
-                m.GetComponentInChildren<Text>().text = (i + 1) + ". " + arrays[i].DisplayName;
+                m.sizeDelta = spot.Ready ? new Vector2(26f, 26f) : new Vector2(20f, 20f);
+                m.GetComponent<Image>().color = spot.Ready ? ArrayColor : SleepColor;
+                Text caption = m.GetComponentInChildren<Text>();
+                caption.text = spot.Ready ? ++number + ". " + spot.Name : spot.Name + " (chưa kích hoạt)";
+                caption.color = spot.Ready ? Cream : SleepColor;
+                caption.fontSize = spot.Ready ? 15 : 13;
                 m.SetAsLastSibling();
             }
-            for (int i = arrays.Count; i < arrayMarkers.Count; i++)
+            for (int i = spots.Count; i < arrayMarkers.Count; i++)
                 arrayMarkers[i].gameObject.SetActive(false);
+            ShowGates(area, font);
             fullMapMarker.SetAsLastSibling();
 
-            if (arrays.Count == 0)
+            if (spots.Count == 0 && world == null)
                 return;
             if (hint == null)
             {
@@ -327,7 +502,15 @@ namespace PhamNhanVanDao.World
                 hint.raycastTarget = false;
                 rect.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
             }
-            hint.text = $"Dịch chuyển bằng vòng sáng hoặc phím 1–{Mathf.Min(9, arrays.Count)}    ·    Shift khinh công";
+            hint.transform.SetAsLastSibling();
+            if (readySpots.Count == 0)
+                hint.text = "Đứng lên một truyền tống trận để kích hoạt, rồi dịch chuyển tới đó từ bản đồ này · M: đóng bản đồ";
+            else if (world != null)
+                hint.text = "Bấm vào trận đã kích hoạt hoặc phím 1–" + Mathf.Min(9, readySpots.Count) +
+                            " để dịch chuyển · M: đóng bản đồ";
+            else
+                hint.text = "Bấm vào một truyền tống trận (vòng sáng) hoặc phím 1–" + Mathf.Min(9, readySpots.Count) +
+                            " để dịch chuyển · Shift: khinh công · M: đóng bản đồ";
         }
     }
 }

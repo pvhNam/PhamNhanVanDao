@@ -476,7 +476,7 @@ namespace PhamNhanVanDao.World
             int count = Physics2D.CircleCast(feet, radius, delta.normalized, solid, hits, delta.magnitude);
             for (int i = 0; i < count; i++)
             {
-                if (forAttack && (yardBases.Contains(hits[i].collider) || view.Backdrop.IsRailing(hits[i].collider))) continue;
+                if (forAttack && (yardBases.Contains(hits[i].collider) || (view.Backdrop != null && view.Backdrop.IsRailing(hits[i].collider)))) continue;
                 if (!hits[i].transform.IsChildOf(view.transform)) return false;
             }
             return count < hits.Length;

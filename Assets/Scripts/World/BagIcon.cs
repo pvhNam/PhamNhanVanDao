@@ -81,6 +81,39 @@ namespace PhamNhanVanDao.World
                 Bar(cream,-16,-7,3,10);
             }
             else if (kind=="jade") Gem(39);
+            else if (kind=="herb")
+            {
+                // linh thảo: thân mảnh, ba lá hai màu, nụ vàng trên ngọn
+                Color leaf = new Color32(126,205,96,255), vein = new Color32(46,128,74,255);
+                void Leaf(Vector2 from, Vector2 tip, float width)
+                {
+                    Vector2 mid = (from + tip) * .5f, side = new Vector2(-(tip - from).y, (tip - from).x).normalized * width;
+                    Shape(vein, from, mid + side, tip, mid - side);
+                    Shape(leaf, from, mid + side, tip);
+                }
+                Shape(vein, new(-2,-36), new(3,-36), new(2,30), new(-1,30));
+                Leaf(new(0,-18), new(-31,6), 10);
+                Leaf(new(1,-6), new(31,16), 10);
+                Leaf(new(0,6), new(-20,32), 8);
+                Shape(amber, new(1,40), new(8,31), new(1,22), new(-6,31));
+                Shape(cream, new(1,40), new(-6,31), new(1,31));
+            }
+            else if (kind=="stone")
+            {
+                // linh thạch: ba khối tinh thể lục giác mọc trên đá
+                Color glow = new Color32(132,226,255,255), deep = new Color32(38,116,190,255);
+                Color rock = new Color32(122,108,96,255);
+                void Crystal(float x, float bottom, float top, float half)
+                {
+                    Shape(deep, new(x,top), new(x+half,top-half*1.3f), new(x+half,bottom), new(x,bottom-half*.6f),
+                        new(x-half,bottom), new(x-half,top-half*1.3f));
+                    Shape(glow, new(x,top), new(x,bottom-half*.6f), new(x-half,bottom), new(x-half,top-half*1.3f));
+                }
+                Crystal(-19, -24, 14, 9);
+                Crystal(20, -24, 18, 9);
+                Crystal(0, -26, 40, 12);
+                Shape(rock, new(-38,-26), new(38,-26), new(30,-38), new(-30,-38));
+            }
             else if (kind=="leap" || kind=="flight" || kind=="swift")
             {
                 if(kind=="flight") {jade=new Color32(117,202,255,255);teal=new Color32(51,78,193,255);}

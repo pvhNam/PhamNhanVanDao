@@ -166,9 +166,11 @@ namespace PhamNhanVanDao.World
         // Follow the outlines and gaps for roads, gates and streams in tong_mon_layout.py.
         private void PrepareRamparts()
         {
-            BoundaryRun(Boundary.Rampart,0,2.7f,new(-64.2f,-26.1f),new(-69,-30.9f),new(-69,-62),new(-7.65f,-62));
+            BoundaryRun(Boundary.Rampart,0,2.7f,new(-64.2f,-26.1f),new(-69,-30.9f),new(-69,-42.2f));
+            BoundaryRun(Boundary.Rampart,0,2.7f,new(-69,-47.8f),new(-69,-62),new(-7.65f,-62));
             BoundaryRun(Boundary.Rampart,0,2.7f,new(7.65f,-62),new(58.2f,-62));
-            BoundaryRun(Boundary.Rampart,0,2.7f,new(61.4f,-62),new(69,-62),new(69,-30.9f),new(64.2f,-26.1f));
+            BoundaryRun(Boundary.Rampart,0,2.7f,new(61.4f,-62),new(69,-62),new(69,-47.8f));
+            BoundaryRun(Boundary.Rampart,0,2.7f,new(69,-42.2f),new(69,-30.9f),new(64.2f,-26.1f));
             BoundaryRun(Boundary.Rampart,3.2f,2.5f,new(-62.6f,23.4f),new(-62.6f,-25.4f),new(-53.4f,-34.6f),new(-3.4f,-34.6f));
             BoundaryRun(Boundary.Rampart,3.2f,2.5f,new(3.4f,-34.6f),new(36.8f,-34.6f));
             BoundaryRun(Boundary.Rampart,3.2f,2.5f,new(40.4f,-34.6f),new(53.4f,-34.6f),new(62.6f,-25.4f),new(62.6f,23.4f));
@@ -186,6 +188,11 @@ namespace PhamNhanVanDao.World
                 // End-on view: two posts stand north and south of the road.
                 // The arch has its own fade ID and no collision across the lane.
                 int gate = s < 0 ? 4 : 5;
+                // The two world gates face east/west. Their posts are the
+                // terminal piers of the ramparts on either side of the road.
+                float sideX = s * 69;
+                Detail(Front.SideGate,WallCell(new Vector2(sideX,-45)),sideX,-21.44f,-48.1f,4.24f,4.62f,s<0);
+
                 float gx = s * 40.2f;
                 trims[gate] = new Vector4(-depthHalf, 0, -1, 0);
                 for (int j=-1; j<=1; j+=2)
@@ -218,6 +225,13 @@ namespace PhamNhanVanDao.World
             }
             Detail(Front.Lintel,2,0,-11.96f,-35.98f,7.62f,.83f);
             Detail(Front.Lintel,3,0,5.5f,-7.99f,7.62f,.83f);
+            // Northern pass behind the sanctuary, centred on BACK_GATE.
+            int north = WallCell(new Vector2(20,70.5f));
+            float gateFoot = ElevationAt(new Vector2(20,70.5f),11.6f);
+            foreach (int side in new[] {-1,1})
+                Detail(Front.GatePier,north,20+2.28f*side,gateFoot-.21f,69.51f,1.36f,3.25f);
+            Detail(Front.Lintel,north,20,gateFoot+2.54f,69.42f,5.3f,.7f);
+            PlaceArt("Cổng hậu sơn",tiledArt,north,20,gateFoot+3.1f,69.25f,7.2f,2.9f);
             StairRails(-36,0,3.2f,7);
             StairRails(-8,3.2f,7.2f,7);
             StairRails(16,7.2f,11.6f,8);

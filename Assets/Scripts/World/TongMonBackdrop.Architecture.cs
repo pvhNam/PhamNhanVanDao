@@ -409,7 +409,7 @@ namespace PhamNhanVanDao.World
         {
             foreach (var (image, id) in facades)
             {
-                float k = fades[id];
+                float k = WorldLook.FadeFor(id);
                 float alpha = 1 - k * seeThrough;
                 if (Mathf.Approximately(image.color.a, alpha)) continue;
                 var material = Surface(image.sprite.texture, k > .02f);

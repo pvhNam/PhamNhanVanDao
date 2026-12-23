@@ -59,6 +59,12 @@ namespace PhamNhanVanDao.World
         // and the birds fly this far in front of the camera, over every roof
         private const float SkyDistance = 30f;
 
+        /// <summary>Vật liệu sprite không chịu ánh sáng chung (sáng cả lúc đêm), cho thứ phát sáng như điểm hái.</summary>
+        internal Material Glow => glowMaterial;
+
+        /// <summary>Vật liệu sprite tối đi lúc đêm như cảnh vật.</summary>
+        internal Material Lit => litMaterial;
+
         private DayNightCycle cycle;
         private Camera view;
         private bool upright;

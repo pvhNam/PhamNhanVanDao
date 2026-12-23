@@ -6,7 +6,8 @@ using UnityEngine;
 namespace PhamNhanVanDao.Core
 {
     /// <summary>
-    /// Mọi thứ cần lưu của một lần chơi, ghi thành một tệp JSON: người chơi (kèm túi đồ), cốt truyện, sư môn và nhiệm vụ.
+    /// Mọi thứ cần lưu của một lần chơi, ghi thành một tệp JSON: người chơi (kèm trang bị và túi vật phẩm), cốt truyện,
+    /// sư môn, nhiệm vụ và trạng thái thế giới (giờ hồi điểm hái).
     /// Thêm dữ liệu mới thì thêm trường vào đây (có giá trị mặc định), tăng <see cref="SaveGame.Version"/> nếu
     /// cần chuyển đổi dữ liệu cũ.
     /// </summary>
@@ -19,6 +20,7 @@ namespace PhamNhanVanDao.Core
         public SectStory story = new();
         public PeakProgress peaks = new();
         public QuestLog quests = new();
+        public WorldState world = new();
         public HerbGarden garden = new();
 
         internal static SaveData Fresh()
@@ -35,12 +37,14 @@ namespace PhamNhanVanDao.Core
             story ??= new SectStory();
             peaks ??= new PeakProgress();
             quests ??= new QuestLog();
+            world ??= new WorldState();
             garden ??= new HerbGarden();
             garden.Validate();
             player.Validate();
             story.Validate();
             peaks.Validate();
             quests.Validate();
+            world.Validate();
             player.FollowStory(story.step, false);
         }
     }
@@ -54,7 +58,11 @@ namespace PhamNhanVanDao.Core
     /// </summary>
     internal static class SaveGame
     {
-        public const int Version = 1;
+        /// <summary>
+        /// Phiên bản cấu trúc tệp lưu. 1: bản đầu. 2: Khinh Thân Đan chuyển từ con số <c>bag.pills</c> sang túi vật phẩm
+        /// <see cref="PlayerState.inventory"/> (xem <see cref="FromVersion1"/>).
+        /// </summary>
+        public const int Version = 2;
         internal const string FileName = "save0.json";
         internal const string LegacyStory = "PNVD.ThanhHuyenTong.Story.v1";
         internal const string LegacyPeaks = "PNVD.ThanhHuyenTong.Peaks.v1";
@@ -144,11 +152,11 @@ namespace PhamNhanVanDao.Core
             string main = Path.Combine(folder, FileName), backup = main + ".bak";
             if (File.Exists(main) || File.Exists(backup))
             {
-                var data = TryRead(main);
+                var data = TryRead(main, out string text);
                 if (data == null)
                 {
                     if (File.Exists(main)) SetAside(main);
-                    data = TryRead(backup);
+                    data = TryRead(backup, out text);
                     Debug.LogWarning(data != null
                         ? $"[Lưu game] Tệp lưu hỏng, dùng bản sao lưu trước đó. Tệp hỏng đổi tên thành {main}.hong"
                         : "[Lưu game] Tệp lưu hỏng và không có bản sao lưu dùng được: bắt đầu lại từ đầu.");
@@ -158,6 +166,7 @@ namespace PhamNhanVanDao.Core
                     if (data.version > Version)
                         Debug.LogWarning($"[Lưu game] Tệp lưu của bản game mới hơn (phiên bản {data.version}), có thể thiếu dữ liệu.");
                     data.Validate();
+                    if (data.version < 2) FromVersion1(data, text);
                     return data;
                 }
                 return SaveData.Fresh();
@@ -177,8 +186,32 @@ namespace PhamNhanVanDao.Core
             Overwrite(story, data.story);
             Overwrite(peaks, data.peaks);
             Overwrite(bag, data.player.bag);
+            var oldBag = new V1Bag();
+            Overwrite(bag, oldBag);
             data.Validate();
+            data.player.inventory = FromBag(oldBag);
             return data;
+        }
+
+        // Tệp lưu phiên bản 1 và túi đồ PlayerPrefs cũ: Khinh Thân Đan chỉ là con số player.bag.pills (mặc định 3).
+        [Serializable] private sealed class V1Save { public V1Player player = new(); }
+        [Serializable] private sealed class V1Player { public V1Bag bag = new(); }
+        [Serializable] private sealed class V1Bag { public int pills = Inventory.StartingPills; public int herbs; }
+
+        /// <summary>Chuyển tệp phiên bản 1: số Khinh Thân Đan trong <c>bag.pills</c> thành túi vật phẩm.</summary>
+        private static void FromVersion1(SaveData data, string json)
+        {
+            var old = new V1Save();
+            Overwrite(json, old);
+            data.player.inventory = FromBag(old.player?.bag ?? new V1Bag());
+        }
+
+        private static Inventory FromBag(V1Bag bag)
+        {
+            var inventory = Inventory.Empty();
+            inventory.Add(Inventory.KhinhThanDan, bag.pills, int.MaxValue);
+            inventory.Add(Inventory.LinhThao, bag.herbs, int.MaxValue);
+            return inventory;
         }
 
         /// <summary>Ghi <paramref name="data"/> vào <paramref name="folder"/>: tệp tạm trước, rồi thay tệp chính và giữ bản cũ làm .bak.</summary>
@@ -206,12 +239,13 @@ namespace PhamNhanVanDao.Core
             return Array.FindAll(new[] { main, main + ".bak", main + ".tmp", main + ".hong" }, File.Exists);
         }
 
-        private static SaveData TryRead(string path)
+        private static SaveData TryRead(string path, out string text)
         {
+            text = null;
             try
             {
                 if (!File.Exists(path)) return null;
-                string text = File.ReadAllText(path);
+                text = File.ReadAllText(path);
                 if (string.IsNullOrWhiteSpace(text)) return null;
                 var data = JsonUtility.FromJson<SaveData>(text);
                 return data != null && data.version > 0 ? data : null;

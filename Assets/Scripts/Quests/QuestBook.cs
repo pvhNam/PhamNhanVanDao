@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PhamNhanVanDao.Core;
 using PhamNhanVanDao.Interaction;
+using PhamNhanVanDao.Items;
 using PhamNhanVanDao.UI;
 using PhamNhanVanDao.World;
 using UnityEngine;
@@ -20,17 +21,19 @@ namespace PhamNhanVanDao.Quests
 
     /// <summary>
     /// Sổ nhiệm vụ phụ: đọc mọi <see cref="QuestDefinition"/> trong Resources/NhiemVu, cho NPC giao việc, nghe sự kiện
-    /// chung (<see cref="GameEvents"/>, NPC nói chuyện xong, người chơi tới nơi) để đẩy mục tiêu, trao thưởng khi xong.
+    /// chung (<see cref="GameEvents"/>, NPC nói chuyện xong, người chơi tới nơi, nhận vật phẩm) để đẩy mục tiêu, trao
+    /// thưởng khi xong.
     /// Mọi thay đổi ghi ngay vào bản lưu (<see cref="SaveGame"/>) rồi mới phát sự kiện cho giao diện.
     /// Chạy ở mọi scene: thắng trận ở sân thử chiêu cũng được tính.
     /// </summary>
     internal static class QuestBook
     {
         internal const string Folder = "NhiemVu";
-        internal const string PillId = "khinh_than_dan";
         private const float DefaultRadius = 2.5f;
 
         private static QuestDefinition[] all;
+        // vật phẩm vừa trao làm phần thưởng: phát ItemCollected sau khi đã ghi bản lưu và báo nhiệm vụ xong
+        private static readonly List<(string id, int quantity)> granted = new();
 
         /// <summary>Mọi nhiệm vụ, xếp theo tên asset (Q01_…, Q02_…).</summary>
         public static IReadOnlyList<QuestDefinition> All => all ??= Load();
@@ -39,13 +42,18 @@ namespace PhamNhanVanDao.Quests
 
         // Project tắt nạp lại domain khi bấm Play: đọc lại asset ở lần dùng đầu của mỗi lần Play.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Unload() => all = null;
+        private static void Unload()
+        {
+            all = null;
+            granted.Clear();
+        }
 
         // Sau SubsystemRegistration (lúc GameEvents và Npc xoá người nghe cũ) mới đăng ký.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Hook()
         {
             GameEvents.EnemyDefeated += OnEnemyDefeated;
+            GameEvents.ItemCollected += OnItemCollected;
             GameEvents.RealmChanged += OnRealmChanged;
             Npc.Script = ScriptFor;
             Npc.VerbFor = VerbOf;
@@ -148,6 +156,7 @@ namespace PhamNhanVanDao.Quests
                 ObjectiveKind.Reach => "Tới " + objective.target,
                 ObjectiveKind.Defeat => "Đánh bại " + objective.target,
                 ObjectiveKind.Realm => "Đạt " + GameHud.RealmText(objective.realm, objective.stage),
+                ObjectiveKind.Collect => "Thu thập " + ItemBook.NameOf(objective.target),
                 _ => objective.target
             };
         }
@@ -157,8 +166,12 @@ namespace PhamNhanVanDao.Quests
         {
             if (!TryCurrent(quest, out var objective, out int count)) return "";
             string text = ObjectiveText(objective);
-            return objective.Needed > 1 ? $"{text}  ({count}/{objective.Needed})" : text;
+            return objective.Needed > 1 ? $"{text}  ({Progress(objective, count)}/{objective.Needed})" : text;
         }
+
+        /// <summary>Số đã làm được của một mục tiêu: số trận đã thắng, hoặc số món đang có trong túi (không quá số cần).</summary>
+        internal static int Progress(QuestDefinition.Objective objective, int count) =>
+            objective.kind == ObjectiveKind.Collect ? Mathf.Min(ItemBook.Count(objective.target), objective.Needed) : count;
 
         internal static string RewardText(QuestDefinition quest)
         {
@@ -167,13 +180,14 @@ namespace PhamNhanVanDao.Quests
             if (quest.cultivation > 0) parts.Add($"+{quest.cultivation} tu vi");
             foreach (var item in quest.items)
                 if (!string.IsNullOrEmpty(item.itemId))
-                    parts.Add($"{ItemName(item.itemId)} ×{Mathf.Max(1, item.quantity)}");
+                    parts.Add($"{ItemBook.NameOf(item.itemId)} ×{Mathf.Max(1, item.quantity)}");
             return parts.Count > 0 ? string.Join("   ", parts) : "Không có";
         }
 
-        private static string ItemName(string itemId) => itemId == PillId ? "Khinh Thân Đan" : itemId;
-
-        /// <summary>Chỗ đứng để làm mục tiêu: trước mặt NPC cần gặp, hoặc giữa vùng cần tới. Thắng trận, cảnh giới thì không có.</summary>
+        /// <summary>
+        /// Chỗ đứng để làm mục tiêu: trước mặt NPC cần gặp, giữa vùng cần tới, hoặc cạnh điểm hái gần nhất đang hái
+        /// được (mục tiêu thu thập). Thắng trận, cảnh giới thì không có.
+        /// </summary>
         internal static bool TryLocate(QuestDefinition.Objective objective, out Vector2 spot)
         {
             spot = default;
@@ -184,10 +198,25 @@ namespace PhamNhanVanDao.Quests
                 case ObjectiveKind.Reach:
                     spot = objective.point;
                     return true;
+                case ObjectiveKind.Collect:
+                    var hero = UnityEngine.Object.FindAnyObjectByType<Player.PlayerController>();
+                    var node = GatherNode.Nearest(objective.target, hero != null ? (Vector2)hero.transform.position : Vector2.zero);
+                    if (node == null) return false;
+                    spot = node.StandPoint;
+                    return true;
                 default:
                     return false;
             }
         }
+
+        /// <summary>Tên chỗ cần tới của mục tiêu, hiện trên nút "Tới chỗ" trong sổ.</summary>
+        internal static string PlaceName(QuestDefinition.Objective objective) => objective.kind switch
+        {
+            ObjectiveKind.Talk => NpcName(objective.target),
+            ObjectiveKind.Collect => (GatherSpawner.All.FirstOrDefault(k => k.itemId == objective.target)?.title ??
+                                      ItemBook.NameOf(objective.target)) + " gần nhất",
+            _ => objective.target,
+        };
 
         /// <summary>Chỗ đứng trước mặt một NPC.</summary>
         internal static bool TryFront(string npcId, out Vector2 spot)
@@ -293,6 +322,7 @@ namespace PhamNhanVanDao.Quests
             SaveGame.Save();
             GameEvents.RaiseQuestStarted(quest.id);
             if (finished) GameEvents.RaiseQuestCompleted(quest.id);
+            RaiseGranted();
             return true;
         }
 
@@ -305,10 +335,11 @@ namespace PhamNhanVanDao.Quests
             SaveGame.Save();
             if (finished) GameEvents.RaiseQuestCompleted(quest.id);
             else GameEvents.RaiseQuestAdvanced(quest.id);
+            RaiseGranted();
         }
 
         /// <summary>
-        /// Bỏ qua các mục tiêu đã đạt sẵn (cảnh giới đủ, đối thủ đã thắng). Hết mục tiêu thì trao thưởng và trả true.
+        /// Bỏ qua các mục tiêu đã đạt sẵn (cảnh giới đủ, đối thủ đã thắng, đủ vật phẩm). Hết mục tiêu thì trao thưởng và trả true.
         /// Không ghi bản lưu, không phát sự kiện: người gọi ghi trước rồi mới phát.
         /// </summary>
         private static bool Settle(QuestDefinition quest, QuestRecord record)
@@ -327,6 +358,7 @@ namespace PhamNhanVanDao.Quests
         {
             ObjectiveKind.Realm => AtLeast(SaveGame.Player.realm, SaveGame.Player.stage, objective.realm, objective.stage),
             ObjectiveKind.Defeat => objective.Needed == 1 && Beaten(objective.target),
+            ObjectiveKind.Collect => ItemBook.Count(objective.target) >= objective.Needed,
             _ => false
         };
 
@@ -337,14 +369,26 @@ namespace PhamNhanVanDao.Quests
             record.count = 0;
             SaveGame.Current.story.merit += quest.merit;
             SaveGame.Player.GainCultivation(quest.cultivation);
+            // nộp đồ trước, rồi mới nhận thưởng (thưởng có thể cùng loại với đồ vừa nộp)
+            foreach (var objective in quest.objectives)
+                if (objective.kind == ObjectiveKind.Collect && objective.consume)
+                    ItemBook.Take(objective.target, objective.Needed);
             foreach (var item in quest.items)
             {
                 if (string.IsNullOrEmpty(item.itemId)) continue;
-                int quantity = Mathf.Max(1, item.quantity);
-                // TODO(vật phẩm): chuyển sang ItemDefinition và phát ItemCollected khi có hệ thống vật phẩm
-                if (item.itemId == PillId) SaveGame.Player.bag.pills += quantity;
-                else Debug.LogWarning($"[Nhiệm vụ] {quest.id}: chưa có hệ thống vật phẩm, chưa trao {item.itemId} ×{quantity}.");
+                int added = ItemBook.Put(item.itemId, Mathf.Max(1, item.quantity));
+                if (added > 0) granted.Add((item.itemId, added));
             }
+        }
+
+        /// <summary>Phát ItemCollected cho phần thưởng vừa trao. Gọi sau khi đã ghi bản lưu và báo tin nhiệm vụ.</summary>
+        private static void RaiseGranted()
+        {
+            if (granted.Count == 0) return;
+            // chép ra trước: người nghe có thể làm xong nhiệm vụ khác và trao thêm thưởng ngay trong lúc này
+            var items = granted.ToArray();
+            granted.Clear();
+            foreach (var (id, quantity) in items) GameEvents.RaiseItemCollected(id, quantity);
         }
 
         /// <summary>Đã từng thắng đối thủ này: ghi trong sổ, hoặc là trận trong cốt truyện mà người chơi đã qua.</summary>
@@ -370,6 +414,7 @@ namespace PhamNhanVanDao.Quests
                 SaveGame.Save();
                 if (finished) GameEvents.RaiseQuestCompleted(quest.id);
                 else GameEvents.RaiseQuestAdvanced(quest.id);
+                RaiseGranted();
             }
         }
 
@@ -407,6 +452,18 @@ namespace PhamNhanVanDao.Quests
                 }
             }
             if (changed) SaveGame.Save();
+        }
+
+        /// <summary>Vừa nhận vật phẩm: mục tiêu "thu thập" món này đủ số thì qua, chưa đủ thì báo số mới cho giao diện.</summary>
+        private static void OnItemCollected(string itemId, int quantity)
+        {
+            foreach (var quest in All)
+            {
+                if (!TryCurrent(quest, out var objective, out _) || objective.kind != ObjectiveKind.Collect ||
+                    objective.target != itemId) continue;
+                if (Reached(objective)) Advance(quest, RecordOf(quest));
+                else GameEvents.RaiseQuestAdvanced(quest.id);
+            }
         }
 
         private static void OnRealmChanged(Realm realm, int stage) => SettleAll();

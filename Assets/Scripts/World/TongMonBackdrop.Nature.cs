@@ -79,6 +79,8 @@ namespace PhamNhanVanDao.World
                 float x = reader.ReadSingle(), y = reader.ReadSingle();
                 float z = reader.ReadSingle(), size = reader.ReadSingle();
                 lastPlant = id;
+                // Keep the new pass and the stairs beyond the northern gate clear.
+                if (Mathf.Abs(x - 20) < 3f && y >= 70 && y <= 86) continue;
                 // The stream starts a little south of the waterfall mask. Set
                 // the decorative bushes at that join back on the dry banks.
                 if (shoreSheet && cell/8 == 6 && y > 72.5f && y < 76 &&

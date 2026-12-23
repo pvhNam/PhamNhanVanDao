@@ -1,5 +1,5 @@
 using System;
-using PhamNhanVanDao.Player;
+using PhamNhanVanDao.Items;
 
 namespace PhamNhanVanDao.Core
 {
@@ -35,7 +35,12 @@ namespace PhamNhanVanDao.Core
             return remaining > GrowMs/2 ? Crop.Sprout : Crop.Leaf;
         }
 
-        internal bool Tend(int i, HeroBag bag, long now)
+        private static int Limit(string id) => ItemBook.Find(id)?.maxStack ?? 0;
+
+        internal bool CanHarvest(Inventory bag) => bag.Count(Inventory.LinhThao) <= Limit(Inventory.LinhThao) - Yield;
+        internal bool RoomForPill(Inventory bag) => bag.Count(Inventory.KhinhThanDan) < Limit(Inventory.KhinhThanDan);
+
+        internal bool Tend(int i, Inventory bag, long now)
         {
             switch (Stage(i, now))
             {
@@ -43,8 +48,8 @@ namespace PhamNhanVanDao.Core
                     readyAt[i] = now + GrowMs;
                     return true;
                 case Crop.Ripe:
-                    if (bag.herbs > int.MaxValue - Yield) return false;
-                    bag.herbs += Yield;
+                    if (!CanHarvest(bag)) return false;
+                    bag.Add(Inventory.LinhThao, Yield, Limit(Inventory.LinhThao));
                     readyAt[i] = -1;
                     return true;
                 default:
@@ -52,21 +57,21 @@ namespace PhamNhanVanDao.Core
             }
         }
 
-        internal bool CanBrew(HeroBag bag) => !Brewing && bag.herbs >= Cost && bag.pills < int.MaxValue;
+        internal bool CanBrew(Inventory bag) => !Brewing && bag.Count(Inventory.LinhThao) >= Cost && RoomForPill(bag);
 
-        internal bool StartBrew(HeroBag bag, long now)
+        internal bool StartBrew(Inventory bag, long now)
         {
             if (!CanBrew(bag)) return false;
-            bag.herbs -= Cost;
+            bag.Remove(Inventory.LinhThao, Cost);
             brewUntil = now + BrewMs;
             return true;
         }
 
-        internal bool FinishBrew(HeroBag bag, long now)
+        internal bool FinishBrew(Inventory bag, long now)
         {
-            if (!Brewing || now < brewUntil || bag.pills == int.MaxValue) return false;
+            if (!Brewing || now < brewUntil || !RoomForPill(bag)) return false;
             brewUntil = 0;
-            ++bag.pills;
+            bag.Add(Inventory.KhinhThanDan, 1, Limit(Inventory.KhinhThanDan));
             return true;
         }
     }

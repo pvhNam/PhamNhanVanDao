@@ -122,6 +122,9 @@ path(1.10,[[3.5,-55],[11,-55],[11,-47.625]]);
 path(1.57,[[10.75,-55],[11.25,-55]]);
 path(.96,[[56.43,-47.56],[57.49,-46.61],[57.49,-44.45],[54.35,-42.73],[53.07,-42.64]],1.6);
 path(.75,[[53.32,-42.64],[52.35,-42.99],[51.56,-44.22]],.75);
+// Side gates lead out of the village to the open world.
+path(1.12,[[-73.28,-45],[-65.2,-45],[-61.25,-49.43],[-58.94,-49.43]],1.45);
+path(1.12,[[57.49,-46.61],[60.35,-45],[73.28,-45]],1.45);
 // These stop at the edges of the original paved areas, stairs and bridges.
 level=3.2;
 for(const s of [-1,1])path(1.125,[[s*4.1,-22.125],[s*9.5,-22.125]]);
@@ -138,7 +141,8 @@ path(1.14,[[30.35,2.5],[41,2.5],[41,6]],1.35);
 path(.82,[[23.1,2.5],[23.1,9.9],[24.45,14.2],[24.6,16.1],[25.34,18.08],[26.24,19]],.78);
 path(.73,[[23.1,5.08],[25.35,5.08],[25.97,5.44]],.5);
 path(.78,[[31.2,19],[32.17,19],[32.13,15],[31.65,11],[31.75,6.5],[32.1,2.5]],.83);
-path(.84,[[33.5,2.5],[33.5,-4.72],[37.50,-4.72],[37.5,-4.42]],1.32);
+// Keep the bend clear of the new gate posts before turning north.
+path(.84,[[33.5,2.5],[33.5,-4.98],[37.50,-4.98],[37.5,-4.42]],1.32);
 // Swing south of the two stone jambs rather than cutting into their feet.
 path(1.125,[[-25,2.25],[-26.25,2.25],[-28.15,.375],[-35,.375],[-35,3.30]],1.64);
 path(1.34,[[-16.5,9.55],[-16.5,10.05]]);
@@ -304,9 +308,9 @@ function farmMap(x,y){
 function render(mode){
  const world=mode==='world',trial=mode==='trial',mini=mode==='mini';
  const P=world?48:trial?34:6, sy=world?.5:trial?.635:1, sz=world?.8660254:trial?.81:0;
- const img=surface(world?816:trial?672:888,world?576:trial?378:828);
+ const img=surface(world?816:trial?672:888,world?576:trial?378:876);
  if(mini)drawOverview(img,route,noise,farmMap);
- const cx=mini?345:img.w/2,cy=mini?(66-C.y)*P:trial?img.h*.54:img.h/2;
+ const cx=mini?345:img.w/2,cy=mini?(74-C.y)*P:trial?img.h*.54:img.h/2;
  function put(i,j,c,z){
   if(!world){img.dot(i,j,c);return}
   img.dot(i,j,c,32+60*z);

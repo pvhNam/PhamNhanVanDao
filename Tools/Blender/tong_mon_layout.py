@@ -90,6 +90,9 @@ SURFACES = [
     ("Đảo Thủy Tạ", Z1, chamfer_rect(25.4, -24.4, 28.6, -21.2, 0.8), "paving"),
     ("Sân Khu Chân Truyền", ZH, rect(-55, 30, -36, 52), "paving"),
     ("Sân Tháp Truyền Thừa", ZH, rect(36, 30, 55, 52), "paving"),
+    # đường đất qua cổng tây, cổng đông: từ chân rừng ngoài tường vào giữa xóm Tạp Dịch
+    ("Đường cổng tây", Z0, _road(-77.0, -63.0, -46.6, -43.4), "road"),
+    ("Đường cổng đông", Z0, _road(63.0, 77.0, -46.6, -43.4), "road"),
 ]
 
 # Bàn thái cực lát trên sân: x, y, z, bán kính
@@ -103,11 +106,14 @@ TAIJI = [
 # ------------------------------------------------------------------ tường thành
 
 # Tường lớn: tên, z chân, cao, dày, kiểu ("battlement" lỗ châu mai | "tiled" mái ngói), đường đi.
-# Chỗ suối chảy qua để trống (cửa nước), đầu tường ăn vào trụ cổng (x = ±3.4).
+# Chỗ suối chảy qua để trống (cửa nước), đầu tường ăn vào trụ cổng (Cổng Tạp Dịch x = ±3.4; cổng tây, cổng đông
+# y = −45 ± 2.8).
 WALLS = [
-    ("Tường ngoài phía tây", Z0, 2.7, 1.0, "battlement", [(-64.2, -26.1), (-69, -30.9), (-69, -62), (-7.65, -62)]),
+    ("Tường ngoài phía tây", Z0, 2.7, 1.0, "battlement", [(-64.2, -26.1), (-69, -30.9), (-69, -42.2)]),
+    ("Tường ngoài phía tây nam", Z0, 2.7, 1.0, "battlement", [(-69, -47.8), (-69, -62), (-7.65, -62)]),
     ("Tường ngoài phía đông", Z0, 2.7, 1.0, "battlement", [(7.65, -62), (58.2, -62)]),
-    ("Tường ngoài góc đông", Z0, 2.7, 1.0, "battlement", [(61.4, -62), (69, -62), (69, -30.9), (64.2, -26.1)]),
+    ("Tường ngoài góc đông", Z0, 2.7, 1.0, "battlement", [(61.4, -62), (69, -62), (69, -47.8)]),
+    ("Tường ngoài phía đông bắc", Z0, 2.7, 1.0, "battlement", [(69, -42.2), (69, -30.9), (64.2, -26.1)]),
     ("Tường Ngoại Môn phía tây", Z1, 2.5, 0.9, "battlement", [(-62.6, 23.4), (-62.6, -25.4), (-53.4, -34.6), (-3.4, -34.6)]),
     ("Tường Ngoại Môn phía đông", Z1, 2.5, 0.9, "battlement", [(3.4, -34.6), (36.8, -34.6)]),
     ("Tường Ngoại Môn góc đông", Z1, 2.5, 0.9, "battlement", [(40.4, -34.6), (53.4, -34.6), (62.6, -25.4), (62.6, 23.4)]),
@@ -145,7 +151,20 @@ GATES = [
     # cổng nhỏ vào hai khu ở Ngoại Môn, mở ra phía trong (sân luyện võ, khu học tập); tường rào ăn vào hai trụ
     ("Cổng Khu ở Ngoại Môn tây", -40.2, -22.5, 90, 0.6),
     ("Cổng Khu ở Ngoại Môn đông", 40.2, -22.5, -90, 0.6),
+    # cổng tây, cổng đông ra thế giới (đường sang Vạn Yêu Lâm, Huyết Thú Nguyên), mặt cổng quay ra ngoài
+    ("Cổng tây", -69.0, -45.0, -90, 1.2),
+    ("Cổng đông", 69.0, -45.0, 90, 1.2),
 ]
+
+# Cổng hậu sơn: chân núi sau Sân Triệu Tập, phía đông Sảnh Chính (giữa sau lưng Sảnh Chính thì mái che mất), mặt quay về
+# nam; sau cổng là bậc đá lên rừng núi (lối lên Huyền Tinh Sơn Mạch). Dựng sau vật rải (build_scatter dùng chung một
+# RNG: cổng mà dựng trước thì đổi chỗ trống của vật rải mép tầng, cảnh xê dịch khắp map).
+BACK_GATE = ("Cổng hậu sơn", 20.0, 70.5, 0, 1.2)
+# bậc sau cổng: x giữa, y chân bậc, z chân, z đỉnh, bề rộng. Sườn núi dốc gần 1 m mỗi mét, bậc 0,59: bậc lên tới
+# y ≈ 80 thì chạm sườn, đỉnh bậc như lối đi vào rừng
+BACK_STAIR = ("Bậc hậu sơn", 20.0, 71.3, Z3, Z3 + 5.2, 3.0)
+# lối rừng sau cổng không mọc cây: x giữa, nửa bề rộng, y0, y1
+BACK_PATH = (20.0, 3.0, 71.0, 86.0)
 
 
 # ------------------------------------------------------------------ nước
@@ -261,7 +280,6 @@ FIELDS = [
 # Chuồng (hàng rào gỗ): đa giác
 PENS = [
     [(44.5, -59.5), (52.5, -59.5), (52.5, -53.5), (44.5, -53.5)],
-    [(-66.5, -49.5), (-62.5, -49.5), (-62.5, -42.0), (-66.5, -42.0)],
 ]
 HAYSTACKS = [(-51.5, -48.0), (-38.5, -48.5), (-25.5, -47.5), (26.5, -48.0), (39.0, -49.5), (63.0, -38.5)]
 WOODPILES = [(-63.0, -38.5), (-15.75, -40.3), (14.0, -38.5), (64.0, -48.0)]
@@ -353,7 +371,7 @@ VIEW_U = (-78.0, 78.0)
 VIEW_V = (-38.0, 62.0)
 # Vùng xuất bản đồ độ cao và va chạm (toạ độ mặt bằng)
 DATA_X = (-74.0, 74.0)
-DATA_Y = (-72.0, 66.0)
+DATA_Y = (-72.0, 74.0)      # tới chân núi sau Sân Triệu Tập (cổng hậu sơn)
 DATA_CELL = 0.25
 
 

@@ -171,7 +171,7 @@ namespace PhamNhanVanDao.World
                 leafPoints[v+3] = center + right - up;
 
                 float alpha = Mathf.Clamp01(age/.25f) * Mathf.Clamp01((leaf.duration + .85f-age)/.64f);
-                alpha *= 1 - fades[leaf.tree] * seeThrough;
+                alpha *= 1 - WorldLook.FadeFor(leaf.tree) * seeThrough;
                 leafColors[v] = leafColors[v+1] = leafColors[v+2] = leafColors[v+3] =
                     new Color32(255, 255, 255, (byte)(alpha*255));
             }

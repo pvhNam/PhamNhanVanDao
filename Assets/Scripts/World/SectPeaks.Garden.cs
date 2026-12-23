@@ -1,4 +1,5 @@
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Items;
 using UnityEngine;
 using UnityEngine.UI;
 using Crop = PhamNhanVanDao.Core.HerbGarden.Crop;
@@ -27,7 +28,7 @@ namespace PhamNhanVanDao.World
             return img;
         }
 
-        private void GardenRecipe(Transform box,bool pill)
+        private void GardenRecipe(Transform box, ItemDefinition item)
         {
             Center(box,12,316,310,26,"ĐAN PHƯƠNG   ·   KHINH THÂN ĐAN",16,Brass,true);
             var recipe = Frame(box,18,349,298,116,Border,Panel);
@@ -39,9 +40,9 @@ namespace PhamNhanVanDao.World
             Center(recipe,5,77,129,26,$"{HerbGarden.Cost} linh thảo",17,Paper,true);
             Center(recipe,162,77,129,26,"1 viên đan",17,Paper,true);
             Center(box,16,470,300,46,$"Lò Đan phong   ·   {HerbGarden.BrewMs/1000} giây mỗi mẻ",17,Mint);
-            if (pill && Gear.Boost<=0)
-                Button(box,17,533,300,50,"Dùng một viên",Jade,()=>{ Gear.Drink(); DrawBag(BagPage.Supplies,bagIndex); });
-            else Center(box,17,533,300,50,pill ? "Đang tăng tốc" : "Đóng túi rồi nhấn M để tìm lò",17,Gold,true);
+            if (ItemBook.CanUse(item, out string reason))
+                Button(box,17,533,300,50,"Dùng một viên",Jade,()=>{ ItemBook.Use(item); DrawBag(BagPage.Supplies,bagIndex); });
+            else Center(box,17,533,300,50,item.id == Inventory.KhinhThanDan ? reason : "Đóng túi rồi nhấn M để tìm lò",17,Gold,true);
         }
 
         private void SetupGarden()
@@ -96,9 +97,9 @@ namespace PhamNhanVanDao.World
         {
             if (!player.enabled || !LabelsVisible || !GardenFree) return false;
             var garden = SaveGame.Current.garden;
-            if (station.Furnace) return garden.CanBrew(Gear);
+            if (station.Furnace) return garden.CanBrew(SaveGame.Player.inventory);
             var stage = garden.Stage(station.Index,HerbGarden.Now);
-            return stage is Crop.Empty or Crop.Ripe;
+            return stage == Crop.Empty || (stage == Crop.Ripe && garden.CanHarvest(SaveGame.Player.inventory));
         }
 
         private void AnnounceGarden(string text)
@@ -116,17 +117,19 @@ namespace PhamNhanVanDao.World
             var garden = SaveGame.Current.garden;
             if (station.Furnace)
             {
-                if (!garden.StartBrew(Gear,now)) return;
+                if (!garden.StartBrew(SaveGame.Player.inventory,now)) return;
                 AnnounceGarden("Đã nhóm lửa luyện Khinh Thân Đan");
             }
             else
             {
-                if (!garden.Tend(station.Index,Gear,now)) return;
+                if (!garden.Tend(station.Index,SaveGame.Player.inventory,now)) return;
                 AnnounceGarden(garden.readyAt[station.Index]<0 ?
                     $"Thu hoạch   +{HerbGarden.Yield} linh thảo" : "Đã gieo hạt linh thảo");
             }
             lastTendFrame = Time.frameCount;
             SaveGame.Save();
+            if (!station.Furnace && garden.readyAt[station.Index] < 0)
+                GameEvents.RaiseItemCollected(Inventory.LinhThao, HerbGarden.Yield);
             gardenMap.ShowGarden(garden,now);
         }
 
@@ -135,9 +138,10 @@ namespace PhamNhanVanDao.World
             if (!gardenCard) return;
             long now = HerbGarden.Now;
             var garden = SaveGame.Current.garden;
-            if (garden.FinishBrew(Gear,now))
+            if (garden.FinishBrew(SaveGame.Player.inventory,now))
             {
                 SaveGame.Save();
+                GameEvents.RaiseItemCollected(Inventory.KhinhThanDan, 1);
                 AnnounceGarden("Luyện thành   +1 Khinh Thân Đan");
                 if (inBag && book.gameObject.activeSelf && bagPage==BagPage.Supplies)
                     DrawBag(BagPage.Supplies,bagIndex);
@@ -166,18 +170,21 @@ namespace PhamNhanVanDao.World
             plantIcon.enabled = !stove;
             flaskIcon.enabled = stove;
             gardenName.text = stove ? "Lò luyện đan" : $"Linh điền   {nearby.Index+1} / {HerbGarden.Plots}";
-            gardenCount.text = $"{Gear.herbs} linh thảo    ·    {Gear.pills} viên đan";
+            int herbs = ItemBook.Count(Inventory.LinhThao);
+            gardenCount.text = $"{herbs} linh thảo    ·    {ItemBook.Count(Inventory.KhinhThanDan)} viên đan";
             long left = (stove ? garden.brewUntil : garden.readyAt[nearby.Index]) - now;
             float progress = Mathf.Clamp01(1f - left/(float)(stove?HerbGarden.BrewMs:HerbGarden.GrowMs));
             string caption;
             if (stove)
             {
-                gardenHelp.text = garden.Brewing ? "Đan thành sẽ tự vào túi" :
-                    Gear.herbs < HerbGarden.Cost ? "Hái linh thảo ở cổng Tạp Dịch" :
+                gardenHelp.text = !garden.RoomForPill(SaveGame.Player.inventory) ? "Túi đan đầy, hãy dùng bớt đan" :
+                    garden.Brewing ? "Đan thành sẽ tự vào túi" :
+                    herbs < HerbGarden.Cost ? "Hái linh thảo ở cổng Tạp Dịch" :
                     $"{HerbGarden.Cost} linh thảo luyện 1 Khinh Thân Đan";
-                caption = garden.Brewing ? $"Đang luyện   {(left+999)/1000} giây" :
-                    Gear.herbs < HerbGarden.Cost ? $"Thiếu {HerbGarden.Cost-Gear.herbs} linh thảo" : $"Luyện đan   ·   {HerbGarden.BrewMs/1000} giây";
-                if (!garden.Brewing) progress=Mathf.Min(1f,Gear.herbs/(float)HerbGarden.Cost);
+                caption = garden.Brewing && left <= 0 ? "Đan đã luyện xong, chờ chỗ trống" :
+                    garden.Brewing ? $"Đang luyện   {(left+999)/1000} giây" :
+                    herbs < HerbGarden.Cost ? $"Thiếu {HerbGarden.Cost-herbs} linh thảo" : $"Luyện đan   ·   {HerbGarden.BrewMs/1000} giây";
+                if (!garden.Brewing) progress=Mathf.Min(1f,herbs/(float)HerbGarden.Cost);
             }
             else
             {
@@ -186,7 +193,7 @@ namespace PhamNhanVanDao.World
                 gardenHelp.text = stage switch
                 {
                     Crop.Empty => $"Có sẵn hạt giống   ·   {HerbGarden.GrowMs/1000} giây mỗi vụ",
-                    Crop.Ripe => "Mang linh thảo đến lò ở Đan phong",
+                    Crop.Ripe => garden.CanHarvest(SaveGame.Player.inventory) ? "Mang linh thảo đến lò ở Đan phong" : "Túi đầy, hãy dùng bớt linh thảo",
                     Crop.Sprout => "Hạt đã nảy mầm",
                     _ => "Linh thảo đang ra lá"
                 };

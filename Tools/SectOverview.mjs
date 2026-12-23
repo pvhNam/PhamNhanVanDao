@@ -7,7 +7,7 @@ const dye=(c,n)=>c.map(x=>x+n);
 const ink=color(0x182736),gold=color(0xe5ad51),cream=color(0xf2e3b9);
 const rock=color(0x48605b),stone=color(0xbabbb0),water=color(0x237b88);
 const bark=color(0x643735),tile=color(0x146071),leaf=color(0x457849);
-const offset=([x,y])=>[round((x+74)*6),round((66-y)*6)];
+const offset=([x,y])=>[round((x+74)*6),round((74-y)*6)];
 const eachSide=[-1,1];
 
 export function drawOverview(img,route,noise,farm) {
@@ -75,13 +75,14 @@ export function drawOverview(img,route,noise,farm) {
     area(pts,kind==='sand'?(x,y)=>dye(color(0xb59466),noise(x,y)*15):paving);
   }
   for(let j=0;j<img.h;j++)for(let i=0;i<img.w;i++){
-    const x=(i+.5)/6-74,y=66-(j+.5)/6,d=route(x,y),b=farm(x,y);
+    const x=(i+.5)/6-74,y=74-(j+.5)/6,d=route(x,y),b=farm(x,y);
     if(b)put(i,j,b);
     if(d>0)put(i,j,d<.22?color(0x83928b):paving(i,j));
   }
   // Twin bands of forest surround the four terraces.
   for(let j=-4;j<img.h+8;j+=10)for(let i=-6;i<img.w+10;i+=11){
-    const x=abs(i/6-74),y=66-j/6;
+    const x=abs(i/6-74),y=74-j/6;
+    if ((abs(i/6-94)<3.5 && y>55) || (x>66 && abs(y+45)<3)) continue;
     if(y>56+noise(i,j)*4 || x>(y>23?62:y> -24?65:71)+noise(i,j)*3 || (y< -64&&x>10&&noise(i,j)>.51))
       tree(i+round(noise(i,j)*7),j,7+floor(6*noise(j,i)),dye(leaf,noise(i*3,j)*22-16));
   }
@@ -210,7 +211,7 @@ export function drawOverview(img,route,noise,farm) {
     const peak=y+3*n-8*(n-1)-11;
     rect(x-1,peak-4,3,6,ink);rect(x,peak-6,1,7,gold);disk(x,peak-3,2,2,gold);
   }
-  for(const [,a,b,rot] of L.GATES){
+  for(const [,a,b,rot] of [...L.GATES,L.BACK_GATE]){
     const [x,y]=offset([a,b]);
     if(b===-62){
       for(const s of eachSide)roof(x+s*34,y+1,36,11);

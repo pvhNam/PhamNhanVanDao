@@ -67,6 +67,7 @@ namespace PhamNhanVanDao.World
 
         private void SetPaving(Material tile)
         {
+            if (IsRegion) return;
             tile.SetTexture("_SectRoutes", routes);
             tile.SetTexture("_SectTerrain", terrain);
             tile.SetTexture("_InnerDais", dais);

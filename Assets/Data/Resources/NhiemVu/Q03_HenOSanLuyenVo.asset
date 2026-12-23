@@ -38,6 +38,7 @@ MonoBehaviour:
     realm: 1
     stage: 5
     lines: []
+    consume: 0
   - kind: 2
     target: "giao_tap_ngoai_mon"
     text: "Th\u1EAFng Gi\u00E1o t\u1EADp trong kh\u1EA3o h\u1EA1ch Ngo\u1EA1i M\u00F4n"
@@ -47,6 +48,7 @@ MonoBehaviour:
     realm: 0
     stage: 0
     lines: []
+    consume: 0
   - kind: 0
     target: "su_huynh_ngoai_mon"
     text: "Quay l\u1EA1i S\u00E2n Luy\u1EC7n V\u00F5 t\u00ECm S\u01B0 Huynh Ngo\u1EA1i M\u00F4n"
@@ -60,6 +62,7 @@ MonoBehaviour:
       text: "Th\u1EBB \u0111\u1EC7 t\u1EED Ngo\u1EA1i M\u00F4n \u0111\u00E2y r\u1ED3i! Ta \u0111\u00E3 b\u1EA3o m\u00E0, th\u00E2n th\u1EC3 v\u1EEFng th\u00EC tay ki\u1EBFm m\u1EDBi v\u1EEFng."
     - speaker: ""
       text: "Vi\u00EAn Khinh Th\u00E2n \u0110an n\u00E0y c\u1EE7a \u0111\u1EC7. U\u1ED1ng v\u00E0o b\u01B0\u1EDBc ch\u00E2n nh\u1EB9 h\u1EB3n, ch\u1EA1y vi\u1EC7c cho c\u00E1c phong c\u0169ng \u0111\u1EE1 m\u1EC7t."
+    consume: 0
   merit: 100
   cultivation: 40
   items:
