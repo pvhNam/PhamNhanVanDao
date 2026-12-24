@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q05_DocPhong
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: doc_phong
+  title: "\u0110\u1ED9c Phong"
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 2"
+  hp: 55
+  damage: 3
+  walkSpeed: 1.2
+  runSpeed: 5.2
+  sight: 6.5
+  leash: 17
+  roam: 2.5
+  lunge: 2.4
+  biteRadius: 0.7
+  windup: 0.55
+  cooldown: 2.6
+  recover: 0.5
+  turnSpeed: 720
+  biters: 2
+  hover: 0.35
+  poisonPerSecond: 1
+  poisonSeconds: 3
+  drops:
+  - itemId: noc_ong
+    chance: 0.5
+    min: 1
+    max: 1
+  - itemId: mat_linh_hoa
+    chance: 0.25
+    min: 1
+    max: 1
+  respawnSeconds: 180
+  atlas: {fileID: 2800000, guid: 5c97bc0190554a8fa204c6c986b48709, type: 3}
+  frames: {fileID: 4900000, guid: ee9d765dea78486baae3a55286540654, type: 3}
+  walkStride: 1
+  runStride: 1
+  shadow: {x: 0.8, y: 0.6}
+  muzzle: 0.2
+  radius: 0.34
+  camps:
+  - id: doc_phong_than_thao
+    scene: Vung_than_thao
+    spots:
+    - {x: 75.125, y: -154.875}
+    - {x: 80.375, y: -150.375}
+    - {x: 81.625, y: -157.625}
+    - {x: 86.125, y: -154.875}
+    - {x: 78.375, y: -162.125}
