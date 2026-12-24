@@ -21,6 +21,7 @@ namespace PhamNhanVanDao.Core
         public PeakProgress peaks = new();
         public QuestLog quests = new();
         public WorldState world = new();
+        public HerbGarden garden = new();
 
         internal static SaveData Fresh()
         {
@@ -37,6 +38,8 @@ namespace PhamNhanVanDao.Core
             peaks ??= new PeakProgress();
             quests ??= new QuestLog();
             world ??= new WorldState();
+            garden ??= new HerbGarden();
+            garden.Validate();
             player.Validate();
             story.Validate();
             peaks.Validate();
@@ -186,27 +189,28 @@ namespace PhamNhanVanDao.Core
             var oldBag = new V1Bag();
             Overwrite(bag, oldBag);
             data.Validate();
-            data.player.inventory = PillsOnly(oldBag.pills);
+            data.player.inventory = FromBag(oldBag);
             return data;
         }
 
         // Tệp lưu phiên bản 1 và túi đồ PlayerPrefs cũ: Khinh Thân Đan chỉ là con số player.bag.pills (mặc định 3).
         [Serializable] private sealed class V1Save { public V1Player player = new(); }
         [Serializable] private sealed class V1Player { public V1Bag bag = new(); }
-        [Serializable] private sealed class V1Bag { public int pills = Inventory.StartingPills; }
+        [Serializable] private sealed class V1Bag { public int pills = Inventory.StartingPills; public int herbs; }
 
         /// <summary>Chuyển tệp phiên bản 1: số Khinh Thân Đan trong <c>bag.pills</c> thành túi vật phẩm.</summary>
         private static void FromVersion1(SaveData data, string json)
         {
             var old = new V1Save();
             Overwrite(json, old);
-            data.player.inventory = PillsOnly(old.player?.bag?.pills ?? Inventory.StartingPills);
+            data.player.inventory = FromBag(old.player?.bag ?? new V1Bag());
         }
 
-        private static Inventory PillsOnly(int pills)
+        private static Inventory FromBag(V1Bag bag)
         {
             var inventory = Inventory.Empty();
-            inventory.Add(Inventory.KhinhThanDan, pills, int.MaxValue);
+            inventory.Add(Inventory.KhinhThanDan, bag.pills, int.MaxValue);
+            inventory.Add(Inventory.LinhThao, bag.herbs, int.MaxValue);
             return inventory;
         }
 

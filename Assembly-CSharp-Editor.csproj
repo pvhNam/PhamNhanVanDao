@@ -70,6 +70,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Editor\SaveGameMenu.cs" />
+    <Compile Include="Assets\Scripts\Editor\TheGioiSetup.cs" />
     <Compile Include="Assets\Scripts\Editor\TongMonPlayMode.cs" />
     <Compile Include="Assets\SkillTrial\Editor\SkillTrialMenu.cs" />
     <Compile Include="Assets\Scripts\Editor\TongMonSetup.cs" />

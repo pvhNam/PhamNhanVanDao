@@ -67,6 +67,7 @@ Shader "PhamNhanVanDao/Realm Sky"
                 float ratio = (_ScreenParams.x/_ScreenParams.y)*(_MainTex_TexelSize.w/_MainTex_TexelSize.z);
                 float2 span = min(float2(ratio,1/ratio),1);
                 float windup=smoothstep(-1.25,-.09,_Crest.y)*(1-smoothstep(-.04,.4,_Crest.y));
+                if (_Crest.w!=5) windup*=.17;
                 float2 sampleAt = (uv-.5)*span*(.959+.04*_Reveal.y-.079*windup)+.5;
                 sampleAt.y+=.028*windup;
                 float grid = max(1,floor(_ScreenParams.y/399+.5));
@@ -112,7 +113,7 @@ Shader "PhamNhanVanDao/Realm Sky"
                 float2 roll=shockFront(scene,impact);
                 float2 wake=shockFront(float2(ground.x,ground.y*3.2),_Crest.x+.24);
                 float2 normal=scene/max(.008,length(scene));
-                float2 displacement=(normal*roll.x+float2(sign(ground.x)*wake.x,wake.x*.36))*(wide*.012);
+                float2 displacement=(normal*roll.x+float2(sign(ground.x)*wake.x,wake.x*.36))*(wide*(_Crest.w==5 ? .012 : .002));
                 float3 shade=mountains(saturate(i.uv+displacement/scale),tint,hit);
                 shade += tint*(.16+.10*_Reveal.w)*exp(-dist*.006);
                 float2 c=floor(p*.45)*2.22222-float2(0,261);

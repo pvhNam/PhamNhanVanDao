@@ -78,6 +78,27 @@ namespace PhamNhanVanDao.Core
 
     internal enum CultivationPhase { Gathering, Channel, Thunder, Success, Failure }
 
+    // All tracks sample the same clock. No animation event can award progress or outlive the trial.
+    internal readonly struct SpiritRite
+    {
+        public readonly float Time;
+        public SpiritRite(float seconds) => Time = seconds;
+        public float Ramp(float start, float end) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,Time));
+        public float Window(float start,float up,float down,float end) => Ramp(start,up)*(1-Ramp(down,end));
+        public float Mirror => Window(1.65f,3.1f,7.35f,8.2f);
+        public float Panorama => Window(7.35f,8.2f,10.94f,11.82f);
+        public float Array => Window(11.34f,12.82f,27.92f,28.57f);
+        public float CloseUp => Window(18.92f,20.96f,24.38f,25.45f);
+        public float Gather => Ramp(18.87f,21.15f);
+        public float Giant => Window(22.18f,Cultivation.SpiritImpact,27.9f,28.65f);
+        public float Rotation => -.54f*Ramp(12.25f,16.04f)-5.7431853f*Ramp(15.61f,19.47f);
+        public float Radius(float aspect) => Mathf.Min(.608f,aspect*.365f)*(.66f+.34f*Ramp(11.34f,12.82f)
+            +.92f*CloseUp-.32f*Ramp(24.38f,25.5f)-.36f*Ramp(27.92f,28.53f));
+        public float Appear(int i) => Ramp(12.35f+i*.47f,12.94f+i*.47f);
+        public float Return(int i) => Ramp(18.63f+i*.24f,19.43f+i*.24f);
+        public float Strike(float at, float falloff) => Time<at ? 0 : Mathf.Exp(-(Time-at)*falloff);
+    }
+
     /// <summary>Phiên tu luyện chỉ sống trong cảnh. Đóng giữa chừng không thể mua cảnh giới hay bỏ qua sét.</summary>
     internal sealed class Cultivation
     {
@@ -107,30 +128,43 @@ namespace PhamNhanVanDao.Core
         // Keep the core intact throughout the trial. The inner spirit can only be born after a successful last strike.
         public const float CoreLiftStart = .56f, CoreAtApex = 2.08f, CoreBreak = 2.82f, SpiritFormed = 3.55f;
         public bool Birth => Phase == CultivationPhase.Success && Path.From == Realm.KetDan && Path.To == Realm.NguyenAnh;
-        public const float SpiritRisen = 1.92f, BodyFormed = 4.52f;
+        public const float SpiritRisen = 2.62f, BodyFormed = 5.08f;
+        public const float SpiritImpact = 24.65f, SpiritDuration = 30.4f;
+        public bool SpiritTrial => Path.Major && Path.To == Realm.HoaThan;
+        public SpiritRite Rite => new(Manifesting ? TimeInPhase : -1);
         public bool Manifesting => Phase == CultivationPhase.Success && Path.From == Realm.NguyenAnh && Path.To == Realm.HoaThan;
         public float BodyGrowth => Manifesting ? Mathf.SmoothStep(0,1,Mathf.InverseLerp(SpiritRisen, BodyFormed, TimeInPhase)) : 0;
         public bool Revelation => Phase == CultivationPhase.Success && Path.Major;
         // The sound, camera, sky and sprites key off the same instant of contact, even in preview.
         public float CrestTime => Path.To switch
         {
-            Realm.LuyenKhi => .94f, Realm.TrucCo => 1.28f, Realm.KetDan => 2.11f,
-            Realm.NguyenAnh => CoreBreak, Realm.HoaThan => BodyFormed, Realm.LuyenHu => 1.93f,
-            Realm.HopThe => 2.45f, Realm.DaiThua => 2.06f, Realm.ChanTien => 2.60f,
+            Realm.LuyenKhi => 1.32f, Realm.TrucCo => 1.86f, Realm.KetDan => 2.48f,
+            Realm.NguyenAnh => CoreBreak, Realm.HoaThan => SpiritImpact, Realm.LuyenHu => 2.96f,
+            Realm.HopThe => 3.36f, Realm.DaiThua => 3.62f, Realm.ChanTien => 3.95f,
             _ => 0
         };
         public float CrestAge => TimeInPhase - CrestTime;
-        public float ResultSeconds => !Revelation ? 2.6f : Manifesting ? 9.25f :
-            Birth ? 6.44f : CrestTime + 2.84f + Path.Intensity * 1.03f;
+        public float ResultSeconds => !Revelation ? 2.6f : Manifesting ? SpiritDuration :
+            CrestTime + 3.98f + 1.34f*Path.Intensity;
+        // Leave time for the motif to settle before the cultivation panel returns.
+        public float Homecoming => HomecomingAt(TimeInPhase);
+        public float HomecomingAt(float seconds) => Revelation && !Manifesting ?
+            Mathf.SmoothStep(0,1,Mathf.InverseLerp(ResultSeconds-3.34f,ResultSeconds-1.47f,seconds)) : 0;
+        public float ImpactStrength => SpiritTrial ? 1 : .36f + .36f*Path.Intensity;
         public float BodyFocus => BodyGrowth * Mathf.SmoothStep(0,1,(ResultSeconds-TimeInPhase-1.02f)/1.22f);
         public float Finale => Revelation ? Mathf.SmoothStep(0,1,(ResultSeconds-TimeInPhase-1.06f)/.66f) :
             LastWave && Impact && Blocked >= Path.Required ? Mathf.SmoothStep(0,1,(1-Flash)*2.3f) : 0;
-        public float Recoil => Revelation && CrestAge>=0 ? Mathf.Exp(-CrestAge*5.1f)*(.36f+.64f*Path.Intensity) : 0;
+        public float Recoil => Manifesting ? Rite.Strike(1.42f,6)*.57f + Rite.Strike(11.38f,6)*.49f +
+            Rite.Strike(SpiritImpact,4)*1.46f + Rite.Strike(28.14f,7)*.53f :
+            Revelation && CrestAge>=0 ? Mathf.Exp(-CrestAge*6f)*(.065f+.225f*Path.Intensity) : 0;
         public float Opening => Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.055f,.43f,CrestAge));
-        public float AscensionLift => Phase == CultivationPhase.Success && Path.Major
-            ? (Path.To == Realm.ChanTien ? .76f : .12f + .2f * Path.Intensity) *
-              Mathf.SmoothStep(0, 1, TimeInPhase / 1.2f) * Mathf.SmoothStep(0, 1, (ResultSeconds - TimeInPhase) / .92f)
-            : 0;
+        public float AscensionLift => !Revelation ? 0 : Manifesting ?
+            .22f * Mathf.SmoothStep(0,1,TimeInPhase/1.2f) * Mathf.SmoothStep(0,1,(ResultSeconds-TimeInPhase)/.92f) :
+            (Path.To switch
+            {
+                Realm.TrucCo => .06f, Realm.LuyenHu => .36f, Realm.ChanTien => .78f,
+                _ => .09f + .14f * Path.Intensity
+            }) * Mathf.SmoothStep(0,1,TimeInPhase/CrestTime) * (1-Homecoming);
         public float Flash => Mathf.Clamp01(impactLeft / ImpactSeconds);
         public float GuardFrom => .55f + .016f * ((int)Path.To - 1);
         public float BoltProgress => Impact ? 1 : Mathf.Clamp01(boltTime / BoltSeconds);
@@ -142,6 +176,7 @@ namespace PhamNhanVanDao.Core
             2.05f - .045f * (int)Path.To - .034f * Strikes + (Strikes % 2 == 0 ? .23f : 0f);
         private float remainder, boltTime, impactLeft, checkpoint;
         public bool IsPreview { get; private set; }
+        public bool WatchingStorm { get; private set; }
 
         // Both the in-game realm picker and the Editor menu run the same trial on an isolated character.
         public static Cultivation Preview(Realm target, int robe, bool automatic)
@@ -157,15 +192,25 @@ namespace PhamNhanVanDao.Core
             state.GainCultivation(trial.Path.Cost);
             trial.Press();
             if (!automatic) return trial;
+            if (trial.SpiritTrial)
+            {
+                trial.WatchingStorm = true;
+                return trial;
+            }
+            trial.SeekLastBolt();
+            return trial;
+        }
+
+        private void SeekLastBolt()
+        {
             // Skip to the shield just before the final hit, with the actual animation clock intact.
             for (int frame = 0; frame < 1000; frame++)
             {
-                trial.Tick(.04f);
-                if (!trial.CanGuard) continue;
-                trial.Press();
-                if (trial.LastWave) return trial;
+                if (CanGuard) Press();
+                if (LastWave && Guarded) return;
+                Tick(.04f);
             }
-            throw new System.InvalidOperationException("Chưa đến đạo lôi kiếp cuối của " + target);
+            throw new System.InvalidOperationException("Chưa đến đạo lôi kiếp cuối của " + Path.To);
         }
 
         public Cultivation(PlayerState player, bool nearArray, bool hasMaster)
@@ -191,6 +236,12 @@ namespace PhamNhanVanDao.Core
 
         public void Press()
         {
+            if (WatchingStorm)
+            {
+                WatchingStorm = false;
+                SeekLastBolt();
+                return;
+            }
             if (Phase == CultivationPhase.Thunder)
             {
                 if (Impact || Pressed) return;
@@ -265,6 +316,7 @@ namespace PhamNhanVanDao.Core
                 return;
             }
             boltTime += dt;
+            if (WatchingStorm && CanGuard && BoltProgress >= .76f) Guarded = Pressed = true;
             if (boltTime < BoltSeconds) return;
             impactLeft = ImpactSeconds;
             Strikes++;
@@ -285,6 +337,7 @@ namespace PhamNhanVanDao.Core
 
         private void Resolve(bool passed)
         {
+            WatchingStorm = false;
             // Capture the cost once. Quest listeners can award more XP during RealmChanged.
             if (passed && Ready && Player.realm == Path.From && Player.stage == Path.Stage)
             {

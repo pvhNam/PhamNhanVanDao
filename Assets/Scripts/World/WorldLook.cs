@@ -28,6 +28,9 @@ namespace PhamNhanVanDao.World
         /// <summary>Các nền đang nạp, theo thứ tự nạp.</summary>
         internal static IReadOnlyList<TongMonBackdrop> Loaded => loaded;
 
+        // Pixel sprites and the terrain shader must follow the same occlusion state.
+        internal static float FadeFor(int id) => fades[id];
+
         /// <summary>Bàn chân nhân vật trên màn hình (u, v, độ sâu của hình).</summary>
         internal static Vector3 HeroFeet { get; private set; }
 

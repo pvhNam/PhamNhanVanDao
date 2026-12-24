@@ -65,19 +65,21 @@ namespace PhamNhanVanDao.UI
                 Clip("CP07-1",Ground,488,Repeat(time/4,1),.85f,Turquoise);
             }
             if (session.Phase==CultivationPhase.Channel)
-                Clip("CP27-2",Ground,520,session.TimeInPhase/Cultivation.ChannelSeconds,.85f,RealmColor(session.Path.To));
+                Clip("CP27-2",Ground,session.Path.Major ? 520 : 296,session.TimeInPhase/Cultivation.ChannelSeconds,
+                    session.Path.Major ? .85f : .49f,RealmColor(session.Path.To));
             if (session.Path.Major && Unfold>0)
             {
                 RealmSprites();
                 if(session.Phase==CultivationPhase.Thunder) StrikeSprites();
             }
             else if(session.Phase==CultivationPhase.Success && !session.Path.Major)
-                Clip("CP09-2",Ground,275,Triumph/session.ResultSeconds,1);
+                Clip("CP09-2",Ground,229,Triumph/session.ResultSeconds,.68f);
             if (!session.Path.Major || Unfold<=0 || session.Path.To is Realm.LuyenKhi or Realm.NguyenAnh or Realm.HoaThan)
             {
                 // The pad and the seated robe share the character's feet even while the camera is moving.
                 float span=247+34*session.BodyGrowth;
-                DrawTile("RealmLotus",new(0,0,1,1),Ground,new(span,span*.5f),0,1);
+                float visible=session.Manifesting ? 1-session.Rite.Window(.3f,1.7f,28.85f,30.25f) : 1;
+                DrawTile("RealmLotus",new(0,0,1,1),Ground,new(span,span*.5f),0,visible);
             }
             for(int i=activePixels;i<previous;i++)
             {
@@ -112,7 +114,7 @@ namespace PhamNhanVanDao.UI
         }
 
         private void DrawTile(string key,Rect uv,Vector2 middle,Vector2 size,float angle,float alpha,Color dye=default,
-            bool foregroundArt=false)
+            bool foregroundArt=false, Material special=null)
         {
             if(alpha<=.002f || size.x<1) return;
             var texture=Atlas(key);
@@ -125,7 +127,7 @@ namespace PhamNhanVanDao.UI
                 pixels.Add(raw);
             }
             var image=pixels[activePixels++];
-            image.material=foregroundArt ? null : pixelMaterial;
+            image.material=special ? special : foregroundArt ? null : pixelMaterial;
             image.texture=texture;
             image.color=Alpha(dye.a>0 ? dye : Color.white,Clamp01(alpha));
             image.uvRect=uv;
@@ -210,120 +212,94 @@ namespace PhamNhanVanDao.UI
             float t=Triumph;
             bool won=session.Phase==CultivationPhase.Success;
             float a=Unfold*(won ? 1 : session.Phase==CultivationPhase.Thunder ? .53f : .73f);
-            float rise=SmoothStep(0,1,t/1.06f);
-            float blast=won ? session.Opening : 0;
             float age=session.CrestAge;
+            float fade=a*(1-Return);
             switch(session.Path.To)
             {
                 case Realm.LuyenKhi:
-                    Clip("CP03-1",new(0,-109),327+rise*84,Repeat(time/2.4f,1),a);
-                    if(won)
-                    {
-                        Strip("Zuujis/wind_twister",new(0,6),286+132*rise,t/1.16f,.57f*a);
-                        Clip("CP18-2",Ground,523+147*blast,(t-.58f)/2.55f,.85f*a);
-                        Clip("CP16-2",new(-205+50*Sin(t),-21+45*t),187,t/3.23f,a);
-                        Clip("CP16-2",new(172+86*Sin(age),-116+108*t),135,(t-.64f)/2.57f,.81f*a,default,true);
-                    }
+                    Clip("CP03-1",Ground,235+116*Arrival,Repeat(time/3.4f,1),a*.77f);
+                    if (!won) break;
+                    Clip("CP18-2",Ground,378,(age+.61f)/2.96f,.59f*fade);
+                    Clip("CP16-2",new(-164+33*Sin(t*2),-28+40*t),136,t/3.62f,fade);
+                    Clip("CP16-2",new(164+36*Cos(t),-42+54*t),124,(t-.58f)/3.26f,.8f*fade,default,true);
                     break;
                 case Realm.TrucCo:
-                    Clip("CP07-1",new(0,-124),649,Repeat(time/3.7f,1),a,Azure);
+                    Clip("CP07-1",new(0,-122),498,Repeat(time/4.8f,1),a*.6f,Azure);
                     for(int s=-1;s<=1;s+=2)
+                    for(int i=0;i<3;i++)
                     {
-                        if(won) Strip("Zuujis/earth_heave",new(s*218,-28),368,(age+.36f)/1.38f,.9f*a,Azure);
-                        for(int i=0;i<3;i++)
-                        {
-                            float lift=SmoothStep(0,1,(Unfold-.19f*i)*2);
-                            // Each pair is driven into the rock in sequence, from the altar outward.
-                            float fall=won ? SmoothStep(0,1,(age+.35f-.112f*i)/.23f) : 0;
-                            float size=(i==1?238:154)*(1+.46f*rise);
-                            float y=-94-(1-lift)*117+6*Sin(time*1.9f+i)+rise*(132-22*i)*(1-fall);
-                            var p=new Vector2(s*((124+i*87)*(1+.23f*fall)),y);
-                            DrawTile("RealmRelics",TrialVisuals.Tile(1,new(2,2)),p+Vector2.up*size*.39f,
-                                Vector2.one*size,0,lift*a);
-                            if(won) Strip("Zuujis/ground_arcs",p,182,(age+.17f-.112f*i)/.82f,a,Azure);
-                            if(i==1) Clip("CP49-1",p+Vector2.up*(size*.76f),112,Repeat(time/3,1),a*lift);
-                        }
-                        if(won) Clip("CP12-2",new(s*68,-118),354,t/3.8f,a,default,s<0);
+                        float rise=PillarRise(i);
+                        float size=(i==1 ? 285 : 181-17*i)*(.28f+.72f*rise);
+                        var foot=new Vector2(s*(142+84*i),-85-15*i);
+                        // Buried sockets stay still while the three pairs grow from the rock.
+                        DrawTile("RealmRelics",TrialVisuals.Tile(1,new(2,2)),foot+Vector2.up*(size*.39f),
+                            Vector2.one*size,0,a*(.48f+.52f*rise));
+                        if (!won)continue;
+                        Strip("Zuujis/ground_arcs",foot,138,(t-.46f*i)/1.32f,a*.68f,Azure);
+                        Clip("CP49-1",foot+Vector2.up*(size*.75f),95,Repeat(time/3.6f,1),fade*rise);
                     }
                     break;
                 case Realm.KetDan:
-                    var sun=new Vector2(0,124+29*rise+5*Sin(time*2.6f));
-                    float gather=SmoothStep(0,1,(t-.55f)/1.56f);
                     for(int i=0;i<3;i++)
                     {
-                        float angle=Turn*i/3+time*1.63f;
-                        Vector2 pos=Vector2.Lerp(Point(angle,248,.4f)+Vector2.down*21,sun,gather);
-                        Clip("CP17-1",pos,169,Repeat(time/2+i*.32f,1),a*(1-gather*gather),i==0?Fire:i==1?Sun:Brass);
+                        Clip("CP17-1",Ember(i,0)+Vector2.down*36,134,Repeat(time/2+i*.32f,1),
+                            a*(1-FireGather*FireGather),i==0?Fire:i==1?Sun:Brass);
                     }
                     if(won)
                     {
-                        Clip("CP30-1",Ground,622,Repeat(t/3.45f,1),a);
-                        if(blast>0)
-                            Strip("Zuujis/fiery_bloom",Ground,554,(age-.06f)/1.51f,blast*a*.75f);
-                        Strip("Zuujis/fiery_bloom",sun,489,(t-1.87f)/1.24f,a);
-                        Clip("CP42-1",sun,275,t/session.ResultSeconds,a*(.5f+.5f*gather));
+                        Strip("Zuujis/fiery_bloom",GoldenSeat,236,(age+.24f)/1.41f,.72f*fade);
+                        Clip("CP42-1",GoldenSeat,205,t/session.ResultSeconds,fade*.62f*Arrival);
                     }
-                    Pearl(sun,GoldRadius,Unfold);
+                    Pearl(GoldenSeat,GoldRadius,fade);
                     break;
                 case Realm.NguyenAnh:
                     if(won)
                     {
-                        Clip("CP19-1",new(0,-96),509,t/5.74f,a);
-                        Strip("Zuujis/crystal_detonation",LotusSoul,413,(t-Cultivation.CoreBreak)/.97f,a,Brass);
-                        Clip("CP32-2",LotusSoul,397,(t-Cultivation.CoreBreak)/2.92f,.81f*a,Rose);
-                        DrawTile("RealmLotus",new(0,0,1,1),LotusSoul-Vector2.up*53,new(141,70.5f),0,a*SpiritBirth);
+                        Strip("Zuujis/crystal_detonation",LotusSoul,264,age/1.08f,fade*.81f,Brass);
+                        DrawTile("RealmLotus",new(0,0,1,1),LotusSoul-Vector2.up*59,new(148,74),0,fade*SpiritBirth);
                     }
-                    Pearl(LotusSoul,ShellRadius,Unfold);
+                    Pearl(LotusSoul,ShellRadius,a);
                     break;
                 case Realm.HoaThan:
                     SpiritSprites(a);
                     break;
                 case Realm.LuyenHu:
-                    for(int s=-1;s<=1;s+=2)
-                    {
-                        var p=VoidCenter(s);
-                        float w=(368+153*rise+blast*149)*(.62f+.38f*Unfold);
-                        Clip("CP40-2",p-Vector2.up*(w*.32f),w,Repeat(time/3.9f,1),a,default,s<0);
-                        if(won) Clip("CP35-2",p+Vector2.down*52,366,(t-(s<0?0:.72f))/2.65f,a,default,s>0);
-                    }
-                    if(won) Strip("Zuujis/static_cage",Vector2.zero,284,(t-1.68f)/1.38f,.73f*a);
+                    if(won)
+                        Strip("Zuujis/static_cage",new(0,76),212,(age+.62f)/1.41f,.36f*fade,Amethyst);
                     break;
                 case Realm.HopThe:
-                    float merge=SmoothStep(0,1,(t-1.48f)/.97f);
                     for(int s=-1;s<=1;s+=2)
                     {
-                        var source=TwinSoul(s)+Vector2.down*103;
-                        Clip("CP17-1",source,265,Repeat(time/2.63f+.18f*s,1),a*(1-merge),s<0?Azure:Fire);
+                        var source=TwinSoul(s)+Vector2.down*96;
+                        Clip("CP17-1",source,166,Repeat(time/2.63f+.18f*s,1),a*(1-Merge),s<0?Azure:Fire);
                     }
                     if(!won)break;
-                    Clip("CP23-1",Ground,740,Repeat(time/2.85f,1),a*(1-merge*.72f));
-                    // The two fish trace opposite sides of the same orbit before the spirits reunite.
                     for(int i=0;i<2;i++)
                     {
-                        float orbit=i*PI-t*1.49f-.77f*merge;
-                        var pos=Point(orbit,311-235*merge,.63f);
-                        var tile=TrialVisuals.Tile(2+i,new(2,2));
-                        DrawTile("RealmRelics",tile,pos,Vector2.one*(169-48*merge),orbit*Rad2Deg-180,
-                            a*(1-merge)*SmoothStep(0,1,t/.44f));
+                        // Offset the two strokes. Increase cadence as the spiral tightens.
+                        float cycle=(i==0 ? .78f*t : .73f*t+.37f)+.29f*Merge;
+                        int frame=FloorToInt(Repeat(cycle,1)*64)%64;
+                        var tile=TrialVisuals.Tile(frame,new(8,8));
+                        var tangent=FishAt(i,t+.012f)-FishAt(i,t-.012f);
+                        float bearing=Vector2.SignedAngle(Vector2.up,tangent);
+                        var size=Vector2.one*((238-22*Merge)*(1-.27f*Return));
+                        DrawTile(i==0 ? "KoiFire" : "KoiIce",tile,FishAt(i,t),size,bearing,
+                            fade*SmoothStep(0,1,t/.78f));
                     }
-                    Strip("Zuujis/moon_seal",Vector2.zero,508,(t-1.96f)/2.17f,.78f*a);
-                    Clip("CP10-2",new(0,-81),759,(t-2.19f)/1.74f,a,Brass);
+                    Strip("Zuujis/moon_seal",Vector2.zero,299,(age+.38f)/2.64f,.46f*fade);
                     break;
                 case Realm.DaiThua:
                     MyriadCourt(a);
                     break;
                 case Realm.ChanTien:
-                    if(won) Clip("CP42-2",new(0,-138),512+314*blast,t/5.9f,a);
-                    float reveal=won ? .54f+.46f*rise : .54f;
-                    float gate=1+.27f*blast;
-                    var top=new Vector2(0,53-(1-Unfold)*95-14*session.AscensionLift+33*blast);
-                    DrawTile("RealmHeavenGate",new(0,.013f,1,.987f),top,new Vector2(825,458)*gate,0,Unfold*reveal);
+                    DrawTile("RealmHeavenGate",new(0,.013f,1,.987f),GateSeat,new Vector2(890,494),
+                        0,a*(.29f+.71f*Arrival)*(1-Return));
                     if(!won)break;
                     for(int s=-1;s<=1;s+=2)
                     {
-                        var p=new Vector2(s*369*gate,-126-session.AscensionLift*64);
-                        Clip("CP09-2",p,278,Repeat(time/3f+s*.117f,1),a);
-                        Strip("Zuujis/star_burst",p+Vector2.up*227,410,(age+(s<0?.31f:.16f))/2.29f,a,Brass);
+                        var p=GateSeat+new Vector2(s*288,-172);
+                        Clip("CP09-2",p,170,Repeat(time/4f+s*.117f,1),fade*.7f);
+                        Strip("Zuujis/star_burst",p+Vector2.up*212,181,(age+(s<0?.35f:.06f))/2.29f,fade*.74f,Brass);
                     }
                     break;
             }
@@ -331,78 +307,89 @@ namespace PhamNhanVanDao.UI
 
         private void SpiritSprites(float a)
         {
-            float t=Triumph;
-            float growth=session.BodyGrowth;
-            float height=SpiritHeight;
+            var r=session.Rite;
+            float h=SpiritHeight;
             var p=SpiritCenter;
-            var crown=p+Vector2.up*(height*.142f);
-            float show=a*Presence;
-            Clip("CP17-1",p-Vector2.up*48,182,Repeat(time/2.28f,1),show*(1-growth));
-            DrawTile("RealmLotus",new(0,0,1,1),p-Vector2.up*(height*.48f),new(109,54.5f),0,
-                show*(1-SmoothStep(0,1,growth*3)));
-            if(!session.Manifesting)return;
-            Awakening(UltimateSequence.Gale,Ground,503,t/2.24f,show);
-            float open=SmoothStep(0,1,growth*3);
-            if(open<=0)return;
-            // The seal radiates behind the player's portrait as the camera pulls back.
-            float diameter=height*.81f;
-            DrawTile("MyriadSeal",new Rect(0,0,1,1),crown,Vector2.one*diameter,-time*7,.42f*open*show);
-            for(int sign=-1;sign<=1;sign+=2)
+            var glint=Color.Lerp(Brass,Ice,SpiritPower);
+            float infant=1-session.BodyGrowth;
+            float show=Unfold*Presence;
+            if (infant>0)
             {
-                var shoulder=new Vector2(sign*(.34f*height+76),-95);
-                Clip("CP17-1",shoulder,101+growth*218,Repeat(time*.38f+sign*.21f,1),.76f*show*open);
-                var scatter=shoulder+Vector2.up*(.31f*height+16);
-                Clip("CP32-2",scatter,280+185*growth,(t-2.61f-.26f*sign)/3.75f,
-                    .81f*open*show,Turquoise,sign<0);
+                Clip("CP17-1",p-Vector2.up*58,215,Repeat(time/2.28f,1),show*infant,glint);
+                DrawTile("RealmLotus",new(0,0,1,1),p-Vector2.up*(h*.32f),new(98,49),0,show*infant);
             }
-            Awakening(UltimateSequence.Lotus,Ground,436+growth*632,(t-3.39f)/4.2f,open*show*.82f);
+            if (!session.Manifesting)return;
+            Awakening(UltimateSequence.Gale,Ground,552,Triumph/2.12f,a);
+            Strip("Zuujis/crystal_detonation",Vector2.zero,ViewHeight*.74f,(Triumph-1.39f)/1.13f,a*.73f,Ice);
+            if (show>0 && session.BodyGrowth>0)
+            {
+                DrawTile("MyriadSeal",new Rect(0,0,1,1),p+Vector2.up*(h*.13f),
+                    Vector2.one*(h*.775f),-time*6,.32f*show*session.BodyGrowth,Ice);
+                Strip("Zuujis/star_burst",p+Vector2.up*h*.24f,h*.68f,(Triumph-4.98f)/1.27f,show*.59f,Ice);
+            }
+            if (r.Array>0)
+            {
+                for(int i=0;i<8;i++)
+                {
+                    var seat=Seat(i,out float height,out float alpha);
+                    if (alpha<=0) continue;
+                    Strip("Zuujis/star_burst",seat-Vector2.up*83,height*1.6f,
+                        (Triumph-12.36f-i*.47f)/.93f,alpha,Aspects[i]);
+                }
+                Clip("CP46-1",Ground,283,Repeat(time*.26f,1),r.CloseUp*.8f,Ice);
+                Awakening(UltimateSequence.Lotus,Ground,ViewHeight*.76f,(session.CrestAge+.16f)/2.82f,a*.86f);
+                Strip("Zuujis/ground_arcs",Ground,ViewHeight*.88f,session.CrestAge/1.16f,a*.88f,Ice);
+            }
+            float script=r.Window(20.5f,21.61f,24.31f,24.94f);
+            if(script>0 && pixelMaterial)
+            {
+                if (!glyphMaterial)
+                {
+                    glyphMaterial=new Material(pixelMaterial);
+                    glyphMaterial.SetFloat("_Glyph",1);
+                }
+                // Isolate individual handwritten characters from the scroll atlas; no opaque strips.
+                for(int i=0;i<33;i++)
+                {
+                    float u=Repeat(Noise(126+i)+time*(.31f+.19f*Noise(74+i)),1);
+                    float angle=i*2.4f+4.2f*u;
+                    float radius=ViewHeight*(.121f+.32f*(1-u));
+                    var pos=Point(angle,radius,.47f)+Vector2.up*(ViewHeight*(.54f*u-.18f)-83);
+                    var uv=new Rect((i%4*64+9)/256f,1-(i%3*368+77+i%6*49.6f)/1472f,46/256f,46/1472f);
+                    var size=Vector2.one*(ViewHeight*(.038f+Noise(i+8)*.033f));
+                    DrawTile("ScriptureWall",uv,pos,size,22*Sin(angle),script*Sqrt(Sin(u*PI)),
+                        i%3==0 ? Brass : Ice,special:glyphMaterial);
+                }
+            }
         }
 
         private void MyriadCourt(float a)
         {
-            float t=Triumph;
             float age=session.CrestAge;
-            float bowOut=session.Revelation ? session.Opening : 0;
-            float fold=SmoothStep(0,1,(t-1.08f)/.91f)*(1-bowOut);
-            var center=new Vector2(0,4);
-            if(t>0)
-            {
-                for(int s=-1;s<=1;s+=2)
-                    Clip("CP15-2",new(s*317,-119),361,(t-(s<0?0:.22f))/3.52f,.69f*a,Brass,s<0);
-                // The outer ranks turn edge-on, then launch past the inner court in staggered pairs.
-                for(int s=-1;s<=1;s+=2)
-                for(int i=0;i<11;i++)
-                {
-                    float u=(age-.035f*i)/.98f;
-                    if (u<0 || u>1) continue;
-                    float angle=PI*.5f-s*(.21f+i*.199f);
-                    var wing=Point(angle,1);
-                    float reach=235+791*u*u;
-                    float blade=142+75*u;
-                    Vector2 pos=Vector2.Scale(wing,new Vector2(reach,reach*.87f));
-                    DrawTile("MyriadJian",TrialVisuals.Tile(1,new(1,3)),pos,
-                        new(blade,blade*.25f),angle*Rad2Deg,Sin(PI*u)*a);
-                }
-            }
-            DrawTile("MyriadSeal",new Rect(0,0,1,1),center,Vector2.one*(385+135*bowOut-89*fold),time*12+51*bowOut,.82f*a,Brass);
-            // Actual three sword skins, with the handle at the inner end of each radius.
+            float salute=session.Revelation ? SmoothStep(0,1,InverseLerp(-.82f,.14f,age)) : 0;
+            float halo=(.24f+.32f*Arrival)*(1-Return);
+            DrawTile("MyriadSeal",new Rect(0,0,1,1),Vector2.zero,Vector2.one*(271+77*Arrival),time*5,a*halo,Brass);
+            // Each rank lifts by the hilt, bows to the central blade and returns along the same path.
             for(int side=-1;side<=1;side+=2)
-            for(int i=0;i<9;i++)
+            for(int i=0;i<6;i++)
             {
-                float f=i/8f;
-                float bow=SmoothStep(0,1,(t-.58f+.46f*f)/.74f);
-                float appear=SmoothStep(0,1,Unfold*1.67f-f*.64f);
-                float angle=PI*.5f-side*(.32f+f*1.65f+.23f*bow+.04f*Sin(time*1.7f)-.16f*fold);
-                var d=Point(angle,1);
-                float length=(114+32*f+(i%2==0?38:0)+6*Sin(time*2.6f+i))*appear;
-                length*=1+.25f*bowOut;
-                Vector2 pivot=center+Vector2.Scale(d,new Vector2(171+72*bow,104))*(1-.34f*fold+.29f*bowOut);
-                Vector2 axis=Point(angle-.21f*bow*side,1);
-                DrawTile("MyriadJian",TrialVisuals.Tile(i%2==0?2:1,new(1,3)),pivot+axis*(length*.5f),
-                    new(length,length*.25f),(angle-.21f*bow*side)*Rad2Deg,a);
+                float f=i/5f;
+                float lift=SmoothStep(0,1,(Triumph-f*1.27f)/1.23f);
+                float bow=session.Revelation ? SmoothStep(0,1,(age+1.63f-.78f*f)/.85f) : 0;
+                float leave=SmoothStep(0,1,(Return-.32f*f)/.68f);
+                float theta=90+side*Lerp(-13*f,14+7*f,bow*(1-leave));
+                Vector2 axis=Point(theta*Deg2Rad,1);
+                float length=(i%2==0?167:128)*(.65f+.35f*lift);
+                Vector2 hand=new(side*(143+56*i),-112+lift*(184-91*f*f)-143*leave+4*Sin(time*2+i));
+                var tile=TrialVisuals.Tile(i%2==0?2:1,new(1,3));
+                DrawTile("MyriadJian",tile,hand+axis*length*.5f,new(length,length*.25f),theta,
+                    a*(.24f+.76f*lift)*(1-leave));
             }
-            var main=158+Sin(time*2.5f)*9+83*bowOut;
-            DrawTile("MyriadJian",TrialVisuals.Tile(2,new(1,3)),new(0,94+main*.5f),new(main,main*.25f),90,a);
+            float main=136+94*salute+Sin(time*2.5f)*5;
+            DrawTile("MyriadJian",TrialVisuals.Tile(2,new(1,3)),new(0,91+main*.5f),
+                new(main,main*.25f),90,a*(1-Return*Return));
+            if(session.Revelation)
+                Strip("Zuujis/star_burst",new(0,93+main*.79f),140,(age+.17f)/1.27f,a*(1-Return),Brass);
         }
     }
 }

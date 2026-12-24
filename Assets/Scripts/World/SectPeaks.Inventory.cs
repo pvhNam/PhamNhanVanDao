@@ -138,8 +138,16 @@ namespace PhamNhanVanDao.World
             return items;
         }
 
+        private static bool IsIngredient(Entry entry) =>
+            entry.item != null && entry.item.id is Inventory.LinhThao or Inventory.KhinhThanDan;
+
         private void Icon(Transform parent,Entry item,int index,float x,float y,float w)
         {
+            if (IsIngredient(item) && gardenMap && gardenMap.GardenArt)
+            {
+                GardenIcon(parent,x,y,w,item.item.id==Inventory.KhinhThanDan);
+                return;
+            }
             if(item.item!=null && item.item.icon)
             {
                 var picture=Rect(parent,x,y,w,w).gameObject.AddComponent<Image>();
@@ -378,7 +386,8 @@ namespace PhamNhanVanDao.World
                 page==BagPage.Swords ? "Dùng khi ngự kiếm và ra đòn K." :
                 page==BagPage.Robes ? "Đổi diện mạo trong tông môn." :
                 page==BagPage.Keepsakes ? "Ghi nhận theo tiến độ hành trình." :
-                item.item!=null ? $"Đang có {item.count}" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
+                item.item != null && item.item.id == Inventory.LinhThao ? $"Có {item.count} linh thảo\n{HerbGarden.Cost} cây luyện được 1 viên" :
+                item.item != null ? $"Đang có {item.count}" : item.icon=="paper" ? "Không tiêu hao" : "Chỉ đeo một ngọc bội mỗi lần.";
             if(page==BagPage.Swords)
             {
                 string style=WeaponForm.For(Mathf.Max(0,index-3)).Description;
@@ -386,6 +395,11 @@ namespace PhamNhanVanDao.World
             }
             var block=Frame(box,18,222,298,84,Border,Night);
             Center(block,7,2,280,78,description,18,Mint,true);
+            if (page==BagPage.Supplies && IsIngredient(item) && gardenMap && gardenMap.GardenArt)
+            {
+                GardenRecipe(box,item.item);
+                return;
+            }
             var sum=TreasureStats.Sum(page==BagPage.Swords?Mathf.Max(0,index-3):Gear.weapon,
                 page==BagPage.Relics?index+1:Gear.relic);
             Center(box,10,311,314,28,"THƯỞNG VŨ KHÍ VÀ PHÁP BẢO",16,Brass,true);

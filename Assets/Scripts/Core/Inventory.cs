@@ -23,6 +23,7 @@ namespace PhamNhanVanDao.Core
     {
         /// <summary>Khinh Thân Đan. Người chơi mới có sẵn <see cref="StartingPills"/> viên như túi đồ cũ.</summary>
         internal const string KhinhThanDan = "khinh_than_dan";
+        internal const string LinhThao = "linh_thao";
         internal const int StartingPills = 3;
 
         public List<ItemStack> stacks = new() { new ItemStack { id = KhinhThanDan, count = StartingPills } };

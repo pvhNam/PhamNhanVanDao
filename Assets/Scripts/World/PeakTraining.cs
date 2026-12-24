@@ -133,7 +133,7 @@ namespace PhamNhanVanDao.World
             new("sword","Kiếm phong","Lý Thanh Phong","Sân Luyện Võ Nội Môn",
                 "Đọc nhịp đối thủ, né đòn rồi phản kích. Khi đã giữ vững tâm thế, hãy thử điều khiển Vạn Kiếm Quy Tông.",-12,1,0x77D6FF),
             new("alchemy","Đan phong","Mộc Trường Sinh","Nhà Luyện Đan",
-                "Nhận biết linh thảo, luyện đan và hồi phục. Thử chọn đồng môn bị thương để luyện cứu người.",-17,26.75f,0x92E78F),
+                "Hái linh thảo ở hai bên cổng Tạp Dịch. Đến lò bên cạnh cờ Đan phong để luyện Khinh Thân Đan.",-21.7f,29.35f,0x92E78F),
             new("formation","Trận phong","Thiên Cơ Tử","Đài phía đông Sân Triệu Tập",
                 "Đặt mắt trận, nối các trận kỳ rồi kích hoạt trận đồ. Hãy thử khống chế một khu vực trước khi địch ra đòn.",15,28,0xAAB0FF),
             new("forge","Khí phong","Hàn Thiết Sơn","Đình Khí Cụ",

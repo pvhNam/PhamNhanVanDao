@@ -124,8 +124,29 @@ namespace PhamNhanVanDao.EditorTools
         {
             var watch = Cultivation.Preview(path.To, 2, true);
             var play = Cultivation.Preview(path.To, 3, false);
-            Require(watch.IsPreview && watch.LastWave && watch.Guarded && watch.Blocked == path.Bolts-1 &&
-                watch.Player.bag.robe == 2 && !watch.Manifesting, "Xem thử " + path.To);
+            if (path.To == Realm.HopThe)
+            {
+                foreach (string fish in new[]{"KoiFire","KoiIce"})
+                {
+                    var sheet=Resources.Load<Texture2D>("SkillTrial/PixelFX/"+fish);
+                    Require(sheet && sheet.width==8*184 && sheet.height==8*184 &&
+                        sheet.filterMode==FilterMode.Point && sheet.mipmapCount==1, "Hoạt ảnh cá " + fish);
+                }
+            }
+            Require(watch.IsPreview && watch.Player.bag.robe == 2 && !watch.Manifesting, "Xem thử " + path.To);
+            if (path.To == Realm.HoaThan)
+            {
+                Require(watch.Phase == CultivationPhase.Channel && watch.Strikes == 0, "Phải xem đủ sáu đạo Lục Hợp");
+                for (int i=0; !watch.Finished && i<1200; i++) watch.Tick(.03f);
+                Require(watch.Manifesting && watch.Blocked == 6 && watch.ResultSeconds > 28.5f,
+                    "Tự độ đủ sáu đạo trước khi hiện Bát Tướng");
+                var skip = Cultivation.Preview(path.To, 1, true);
+                skip.Tick(.6f);
+                skip.Press();
+                Require(!skip.WatchingStorm && skip.LastWave && skip.Blocked == 5 && skip.Guarded,
+                    "Bỏ qua vẫn phải đỡ đủ các đạo trước");
+            }
+            else Require(watch.LastWave && watch.Guarded && watch.Blocked == path.Bolts-1, "Đạo cuối " + path.To);
             Require(play.IsPreview && play.Phase == CultivationPhase.Channel && play.Strikes == 0 &&
                 play.Player.bag.robe == 3 && play.Player != watch.Player, "Tự độ kiếp " + path.To);
             Finish(watch,.03f,0);
@@ -136,7 +157,16 @@ namespace PhamNhanVanDao.EditorTools
             Finish(timed,.017f,0);
             timed.Tick(timed.CrestTime);
             Require(timed.Recoil>0 && timed.Finale==1, "Chấn động khi vượt kiếp " + path.To);
+            if (!timed.Manifesting)
+            {
+                var note=Resources.Load<AudioClip>("SkillTrial/Resonance/Realm"+path.To);
+                Require(note && note.length>0 && note.length<timed.ResultSeconds-timed.CrestTime, "Âm thanh " + path.To);
+                Require(timed.Homecoming==0 && timed.Recoil<=.3f && timed.AscensionLift>0 &&
+                    timed.ResultSeconds>=5 && timed.ResultSeconds<10, "Nhịp hiện cảnh " + path.To);
+            }
             timed.Tick(timed.ResultSeconds-timed.CrestTime-.87f);
+            if (!timed.Manifesting)
+                Require(timed.Homecoming==1 && timed.AscensionLift==0, "Hạ xuống trước khi mở bảng " + path.To);
             Require(timed.Finale==0 && timed.Phase==CultivationPhase.Success && timed.Recoil<.001f,
                 "Hiện lại bảng chỉ số " + path.To);
             timed.Tick(1f);

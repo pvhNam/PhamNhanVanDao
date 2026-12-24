@@ -18,7 +18,7 @@ namespace PhamNhanVanDao.UI
         private const float Span = 716;
         private readonly Font font;
         private readonly RectTransform root, top, ladder, stats, meter, zone, marker, samples;
-        private readonly Text example, exitLabel, ladderCaption;
+        private readonly Text example, exitLabel, ladderCaption, skipLabel;
         private readonly Image[] choices = new Image[(int)Realm.ChanTien + 1];
         private Realm chosenRealm = Realm.HoaThan;
         private readonly CultivationEffects effects;
@@ -29,9 +29,10 @@ namespace PhamNhanVanDao.UI
         private readonly Text[] names = new Text[(int)Realm.ChanTien + 1];
         private readonly AudioSource sound, resonance;
         private readonly AudioClip thunder, bloom, inhale, resound;
+        private AudioClip chime;
         private readonly CanvasGroup reading, gauges, signature;
         private readonly Text realmCaption, visionCaption;
-        private int cue;
+        private int cue, seatCue;
         private CultivationPhase lastPhase;
         private int lastStrike, lastXP, lastHp, lastQi, birthStep;
         private bool lastInput, lastGuard, lastFlash, first;
@@ -69,6 +70,9 @@ namespace PhamNhanVanDao.UI
             exit.color = CardBack;
             Border(leave,9,Line);
             exitLabel = Centre(leave,0,0,176,46,16,Paper);
+            skipLabel=Shadowed(Centre(leave,-28,51,232,29,15,Paper));
+            skipLabel.text="Space    Bỏ qua lôi kiếp";
+            skipLabel.raycastTarget=false;
 
             ladder = Side("Thứ bậc", false, 444);
             ladderCaption = Centre(ladder,0,12,230,32,16,Gold);
@@ -187,15 +191,16 @@ namespace PhamNhanVanDao.UI
                 choices[i].color = i==(int)target ? Jade : CardBack;
         }
 
-        public void Open(Cultivation session,Sprite hero)
+        public void Open(Cultivation session,Sprite hero,Texture map)
         {
             first = true;
             lastFlash=false;
             sound.Stop();
             resonance.Stop();
             cue=0;
+            seatCue=0;
             exitLabel.text = session.IsPreview ? "C    /    Dừng thử" : "C    /    Xuất định";
-            effects.SetHero(hero);
+            effects.SetHero(hero,map);
             site.text = session.NearArray ? "Truyền tống trận  +3/s" : "Gần truyền tống trận  +3/s";
             if (session.HasMaster) site.text += "\nĐã bái sư  +2/s";
             root.SetAsLastSibling();
@@ -231,12 +236,13 @@ namespace PhamNhanVanDao.UI
                 {
                     float force = c.Path.Intensity;
                     sound.pitch = 1.12f - .32f*force - (c.LastWave ? .11f : 0);
-                    sound.PlayOneShot(thunder, .36f + .25f*force + (c.Guarded ? 0 : .13f) + (c.LastWave ? .12f : 0));
+                    float volume=.36f+.25f*force+(c.Guarded ? 0 : .13f)+(c.LastWave ? .12f : 0);
+                    sound.PlayOneShot(thunder,volume*c.ImpactStrength);
                 }
                 if (c.Phase == Success && lastPhase != Success && !c.Path.Major && bloom)
                 {
                     sound.pitch = 1f;
-                    sound.PlayOneShot(bloom,.44f);
+                    sound.PlayOneShot(bloom,.23f);
                 }
                 Redraw(c);
                 birthStep = -1;
@@ -257,7 +263,6 @@ namespace PhamNhanVanDao.UI
                     heading.text = step < 2 ? "THIÊN KIẾP ĐÃ QUA" : "PHÁ ĐAN KẾT ANH";
                     title.text = step < 2 ? RealmName(Realm.KetDan) : RealmText(c.Player.realm,c.Player.stage);
                     next.text = step == 0 ? "Kim Đan rời đan điền" : step == 1 ? "Vỏ đan rạn nứt" : "Nguyên Anh thành hình";
-                    if (step == 2 && bloom) sound.PlayOneShot(bloom,.35f);
                 }
             }
             if (c.Manifesting)
@@ -284,6 +289,17 @@ namespace PhamNhanVanDao.UI
             float wide=c.Finale;
             gauges.alpha=reading.alpha=1-wide;
             gauges.blocksRaycasts=wide<.5f;
+            skipLabel.enabled=c.WatchingStorm;
+            if (c.WatchingStorm)
+            {
+                gauges.alpha=reading.alpha=0;
+                gauges.blocksRaycasts=false;
+                realmCaption.text="NGUYÊN ANH";
+                visionCaption.text="Lục Hợp Thiên Kiếp";
+                signature.alpha=1-Mathf.SmoothStep(0,1,(c.Elapsed-2.52f)/.84f);
+                signature.transform.localScale=Vector3.one;
+                return;
+            }
             if (!c.Revelation)
             {
                 signature.alpha=0;
@@ -291,10 +307,12 @@ namespace PhamNhanVanDao.UI
                 return;
             }
             float age=c.CrestAge;
+            if(c.Manifesting) StageSpirit(c.Rite);
             if (cue==0)
             {
                 realmCaption.text=RealmName(c.Path.To).ToUpperInvariant();
                 visionCaption.text=c.Path.Manifestation;
+                chime=c.Manifesting ? null : Resources.Load<AudioClip>("SkillTrial/Resonance/Realm"+c.Path.To);
                 cue=1;
             }
             if (cue==1 && age>=-1.16f)
@@ -302,16 +320,21 @@ namespace PhamNhanVanDao.UI
                 if (inhale && age<-.12f)
                 {
                     resonance.pitch=Mathf.Clamp(1.16f/-age,1,1.4f);
-                    resonance.PlayOneShot(inhale,.42f+.24f*c.Path.Intensity);
+                    resonance.PlayOneShot(inhale,c.Manifesting ? .54f : .09f+.11f*c.Path.Intensity);
                 }
                 cue=2;
             }
             if (cue==2 && age>=0)
             {
                 resonance.Stop();
-                resonance.pitch=1.17f-.34f*c.Path.Intensity;
-                if (resound) resonance.PlayOneShot(resound,.46f+.33f*c.Path.Intensity);
-                if (bloom) sound.PlayOneShot(bloom,.21f);
+                resonance.pitch=c.Manifesting ? 1.17f-.34f*c.Path.Intensity : 1;
+                if (c.Manifesting)
+                {
+                    if (resound) resonance.PlayOneShot(resound,.46f+.33f*c.Path.Intensity);
+                    if (bloom) sound.PlayOneShot(bloom,.21f);
+                }
+                else if (chime) resonance.PlayOneShot(chime,.33f+.16f*c.Path.Intensity);
+                else if (bloom) resonance.PlayOneShot(bloom,.24f);
                 cue=3;
             }
             if (cue==3 && c.Manifesting && age>=1.07f)
@@ -319,9 +342,78 @@ namespace PhamNhanVanDao.UI
                 if (thunder) { sound.pitch=.75f; sound.PlayOneShot(thunder,.32f); }
                 cue=4;
             }
+            if (c.Manifesting) return;
             float appear=Mathf.SmoothStep(0,1,(age-.26f)/.37f);
             signature.alpha=appear*Mathf.SmoothStep(0,1,(wide-.83f)/.17f);
             signature.transform.localScale=Vector3.one*(.96f+.04f*appear);
+        }
+
+        private void StageSpirit(SpiritRite r)
+        {
+            // One cue per event, even if a slow frame steps across the boundary.
+            if (cue==0) cue=1;
+            if (seatCue==0 && r.Time>=1.42f)
+            {
+                if (thunder) { sound.pitch=.78f; sound.PlayOneShot(thunder,.48f); }
+                seatCue=1;
+            }
+            if (seatCue==1 && r.Time>=Cultivation.BodyFormed)
+            {
+                if (bloom) { sound.pitch=.93f; sound.PlayOneShot(bloom,.45f); }
+                seatCue=2;
+            }
+            if (seatCue==2 && r.Time>=8.37f)
+            {
+                if (thunder) { sound.pitch=.58f; sound.PlayOneShot(thunder,.41f); }
+                seatCue=3;
+            }
+            if (seatCue==3 && r.Time>=11.34f)
+            {
+                if (resound) { resonance.pitch=1.17f; resonance.PlayOneShot(resound,.44f); }
+                seatCue=4;
+            }
+            while(seatCue>=4 && seatCue<12 && r.Time>=12.52f+(seatCue-4)*.47f)
+            {
+                sound.pitch=.79f+.088f*(seatCue-4);
+                if (bloom) sound.PlayOneShot(bloom,.19f);
+                seatCue++;
+            }
+            if (seatCue==12 && r.Time>=18.92f)
+            {
+                if (inhale) { resonance.pitch=.66f; resonance.PlayOneShot(inhale,.59f); }
+                seatCue++;
+            }
+            if (seatCue==13 && r.Time>=21.32f)
+            {
+                if (thunder) { sound.pitch=.61f; sound.PlayOneShot(thunder,.32f); }
+                seatCue++;
+            }
+            if (seatCue==14 && r.Time>=28.14f)
+            {
+                if (bloom) { sound.pitch=.75f; sound.PlayOneShot(bloom,.58f); }
+                seatCue++;
+            }
+            float alpha;
+            if (r.Time<8)
+            {
+                alpha=r.Window(4.65f,5.22f,7.14f,7.76f);
+                realmCaption.text="TÂM CẢNH";
+                visionCaption.text="Tinh Hà Phản Chiếu";
+            }
+            else if (r.Time<21)
+            {
+                alpha=r.Window(11.78f,12.38f,14.5f,15.25f);
+                realmCaption.text="THÁI CỰC";
+                visionCaption.text="Bát Tướng Luân Chuyển";
+            }
+            else
+            {
+                alpha=r.Window(25.73f,26.47f,27.93f,28.57f);
+                realmCaption.text="HÓA THẦN";
+                visionCaption.text="Thanh Huyền Tiên Tướng";
+            }
+            signature.alpha=alpha;
+            signature.transform.localScale=Vector3.one*(.95f+.05f*alpha);
         }
 
         private void Redraw(Cultivation c)

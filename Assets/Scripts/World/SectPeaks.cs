@@ -40,7 +40,6 @@ namespace PhamNhanVanDao.World
         private int frame;
         private Peak Current => Peak.All[selected];
         internal PlayerInteractor Interactor { get; private set; }
-        internal Sprite Pixel { get; private set; }
         internal bool LabelsVisible => map.Minimap.activeInHierarchy && !book.gameObject.activeSelf && !DialogueBox.IsOpen;
         internal string TaskTitle => taskIndex<0 ? "Cơ duyên" :
             Peak.All[taskIndex].Tasks[progress.Step(Peak.All[taskIndex].Group)].Title;
@@ -88,14 +87,13 @@ namespace PhamNhanVanDao.World
             journal=HudCard.Create(hud,20,20,368,62,"J",font,OpenJournal,accent:true);
             shortcut=HudCard.Create(hud,20,90,154,58,"P",font,()=>Open(-1));
             AddBagShortcut();
-            Pixel=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,Texture2D.whiteTexture.width,Texture2D.whiteTexture.height),
-                new Vector2(.5f,.5f),Texture2D.whiteTexture.width);
             unlit=new Material(Shader.Find("Sprites/Default"));
             for(int i=0;i<flags.Length;i++)
                 flags[i]=Place(i-1,i==0 ? Peak.Ceremony : Peak.All[i-1].Position);
             book=Box(hud,0,0,0,0,new Color(.01f,.035f,.045f,.78f));
             book.anchorMin=Vector2.zero;book.anchorMax=Vector2.one;book.offsetMin=book.offsetMax=Vector2.zero;
             book.gameObject.SetActive(false);
+            SetupGarden();
             Refresh();
             RefreshStory();
         }
@@ -173,7 +171,6 @@ namespace PhamNhanVanDao.World
         {
             foreach(var preview in previews) if(preview) Destroy(preview);
             if(cutout) Destroy(cutout);
-            if (Pixel) Destroy(Pixel);
             if (unlit) Destroy(unlit);
         }
 
@@ -184,6 +181,7 @@ namespace PhamNhanVanDao.World
             bool opened=book.gameObject.activeSelf;
             bool controls=LabelsVisible && player.enabled && !Combat.ScrollCinematic;
             ShowShortcuts(controls);
+            UpdateGarden(controls);
             UpdateSkillBar(controls);
             if (!opened)
             {

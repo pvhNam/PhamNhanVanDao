@@ -20,30 +20,38 @@ namespace PhamNhanVanDao.UI
             _ => CultivationScreen.Mint
         };
 
-        private float opacity, scale, flourish;
+        private float opacity, scale;
         private float Unfold => session.Phase switch
         {
             CultivationPhase.Channel => SmoothStep(0,1,session.TimeInPhase/1.15f),
             CultivationPhase.Thunder => 1,
-            CultivationPhase.Success => SmoothStep(0,1,(session.ResultSeconds-session.TimeInPhase)/.65f),
+            CultivationPhase.Success => SmoothStep(0,1,(session.ResultSeconds-session.TimeInPhase)/(session.Manifesting ? .65f : 1.38f)),
             _ => 0
         };
         private float Triumph => session.Phase==CultivationPhase.Success ? session.TimeInPhase : 0;
+        private float Arrival => session.Revelation ? SmoothStep(0,1,Triumph/session.CrestTime) : 0;
+        private float Return => session.Homecoming;
+        private float Merge => FusionAt(Triumph);
+        private float FusionAt(float seconds) => SmoothStep(0,1,InverseLerp(-1.54f,0,seconds-session.CrestTime));
         private Vector2 At(float x,float y) => heart+new Vector2(x,y)*scale;
         private float CoreRise => SmoothStep(0,1,InverseLerp(Cultivation.CoreLiftStart,Cultivation.CoreAtApex,Triumph));
         private float SpiritBirth => SmoothStep(0,1,InverseLerp(Cultivation.CoreBreak,Cultivation.SpiritFormed,Triumph));
-        private Vector2 LotusSoul => new(8*Sin((Triumph-Cultivation.CoreBreak)*1.86f)*SpiritBirth,
-            Lerp(-40,147,CoreRise)+8*Sin((Triumph-Cultivation.CoreBreak)*2.64f)*SpiritBirth);
+        // The golden pearl returns along the right of the face. It follows that path back out at birth.
+        private Vector2 LotusSoul => new(104*Sin(PI*CoreRise)+8*Sin((Triumph-Cultivation.CoreBreak)*1.86f)*SpiritBirth,
+            Lerp(-40,172,CoreRise)+6*Sin((Triumph-Cultivation.CoreBreak)*2.64f)*SpiritBirth-42*Return);
+        private Vector2 GoldenSeat => new(104*Sin(PI*Return),Lerp(128+42*Arrival+5*Sin(time*2.2f),-37,Return));
         private Vector2 TwinSoul(int sign)
         {
-            float merge = SmoothStep(0,1,(Triumph-.84f)/1.72f);
-            return new Vector2(sign*(213+23*Cos(time*1.76f))*(1-merge),sign*Sin(time*1.76f)*46*(1-merge));
+            return new Vector2(sign*(208+21*Cos(time*1.53f)),sign*Sin(time*1.53f)*48)*(1-Merge);
         }
 
         private readonly Image[] spirits = new Image[2];
         private readonly RawImage[] cranes = new RawImage[6];
-        public void SetHero(Sprite portrait)
+        public void SetHero(Sprite portrait, Texture map)
         {
+            sectTexture = map;
+            HideReflections();
+            MaskPlayer(mirrorMaterial,portrait);
             if (projection) projection.enabled=false;
             ResetPixelEffects();
             MaskPlayer(pixelMaterial,portrait);
@@ -72,12 +80,13 @@ namespace PhamNhanVanDao.UI
             float k = rectTransform.rect.height*relativeHeight/166;
             if (pixelStage) pixelStage.localScale=new Vector3(k,k,1);
             PlaceProjection(infant,evolving,k);
+            PlaceReflections(evolving,k);
             for(int i=0;i<spirits.Length;i++)
             {
                 Image body=spirits[i];
                 if (!body) continue;
                 int sign=i*2-1;
-                float fade=twin ? 1-SmoothStep(0,1,(Triumph-1.5f)/.88f) : 1;
+                float fade=twin ? 1-SmoothStep(0,1,InverseLerp(.53f,1,Merge)) : 1;
                 body.enabled=body.sprite && (twin && fade>0);
                 if(!body.enabled)continue;
                 Color tint=i==0 ? Azure : new Color(1,.52f,.36f);
@@ -87,7 +96,7 @@ namespace PhamNhanVanDao.UI
                 r.anchoredPosition=(Vector2.up*83+TwinSoul(sign))*k;
                 r.sizeDelta=Vector2.one*(183*k*open);
             }
-            bool fly=realm==Realm.ChanTien && Triumph>.2f && open>0 && session.Path.Major;
+            bool fly=realm==Realm.ChanTien && session.Revelation && session.CrestAge> -1.36f && open>0;
             for(int i=0;i<cranes.Length;i++)
             {
                 var bird=cranes[i];
@@ -101,24 +110,24 @@ namespace PhamNhanVanDao.UI
                 }
                 int sign=i%2==0 ? -1 : 1;
                 int row=i/2;
-                float age=Clamp01((Triumph-.2f-row*.38f)/3.25f);
+                float age=Clamp01((session.CrestAge+1.36f-row*.44f)/3.61f);
                 bird.enabled=bird.texture && age>0 && age<1;
                 if(!bird.enabled)continue;
                 int frame=(int)(time*11+i*1.4f)%8;
                 bird.uvRect=new Rect(frame/8f,0,1/8f,1);
-                bird.color=Alpha(Color.white,Sin(age*PI)*open);
+                bird.color=Alpha(Color.white,SmoothStep(0,1,age*5)*SmoothStep(0,1,(1-age)*3)*open);
                 var r=bird.rectTransform;
-                r.localScale=new Vector3(-sign,1,1);
+                r.localScale=new Vector3(sign,1,1);
                 r.anchorMin=r.anchorMax=anchor;
-                r.sizeDelta=Vector2.one*((112-20*row)*k);
-                r.anchoredPosition=new Vector2(sign*(640-520*age),118+153*age-row*63+33*Sin(age*Turn))*k;
+                r.sizeDelta=Vector2.one*((108-11*row)*(1+age*.51f)*k);
+                float height=26+279*SmoothStep(0,1,(age-.17f)/.76f)-row*41+12*Sin(age*Turn+i);
+                r.anchoredPosition=new Vector2(sign*(112+643*age),83+height)*k;
             }
         }
 
         private void DrawRealm(Color element)
         {
             scale=unit;
-            flourish=SmoothStep(0,1,Triumph/1.06f);
             switch(session.Path.To)
             {
                 case Realm.LuyenKhi: OpenMeridians(); break;
@@ -134,13 +143,9 @@ namespace PhamNhanVanDao.UI
             // The base follows the feet even during the final ascension.
             if(session.Path.To is Realm.LuyenKhi or Realm.NguyenAnh or Realm.HoaThan) return;
             Vector2 p=feet-Vector2.up*7*unit;
-            Glow(p,140,.26f,element,.63f);
-            Ring(p,107*unit,.22f,1.8f,Ivory);
-            for(int i=0;i<24;i++)
-            {
-                Vector2 d=Point(i*Turn/24+time*.43f,unit,.22f);
-                Streak(p+d*110,p+d*(i%3==0 ? 129 : 116),2,element);
-            }
+            Glow(p,140,.26f,element,.47f);
+            if (session.Path.To is Realm.TrucCo or Realm.HopThe or Realm.ChanTien) return;
+            Ring(p,94*unit,.18f,1.5f,Alpha(Ivory,.72f));
         }
 
         private void Glow(Vector2 p,float radius,float aspect,Color tone,float alpha) =>
@@ -175,36 +180,91 @@ namespace PhamNhanVanDao.UI
             Streak(p-axis,p+axis,1,Alpha(Ivory,.58f));
         }
 
+        // A gust carries leaves inward. As the channels open, the same leaves ride the updraft.
         private void OpenMeridians()
         {
-            for(int i=0;i<30;i++)
+            float clear=1-Return;
+            for(int i=0;i<24;i++)
             {
-                float f=Repeat(Noise(i+28)+time*.33f,1);
-                float a=Noise(i)*Turn+f*2;
-                var p=heart+Point(a,(89+244*(1-f))*scale,.71f);
-                Spark(p,Sin(f*PI)*5*scale,Alpha(Jade,Sin(f*PI)));
+                float f=Repeat(Noise(i+28)+time*(.17f+.05f*Noise(i)),1);
+                float a=Noise(i)*Turn+f*3.7f;
+                float x=Cos(a)*(124+(1-Arrival)*147+81*f);
+                float y=-120+f*(218+127*Arrival)+18*Sin(3*a);
+                if (Abs(x)<64 && y<94) continue;
+                float lit=Sin(f*PI)*clear;
+                Vector2 p=At(x,y);
+                if (i%3==0) Spark(p,lit*6*scale,Ivory);
+                else
+                {
+                    Vector2 axis=Point(a+time,scale*(6+9*Noise(73+i))*lit);
+                    Vector2 v=Vector2.Perpendicular(axis)*(.32f+.22f*Sin(a*2));
+                    Quad(p-axis,p+v,p+axis,p,new Color(.2f,.63f,.39f),Jade,Ivory,Jade);
+                    Quad(p-axis,p,p+axis,p-v,Jade,Alpha(Ivory,.84f),Jade,new Color(.1f,.58f,.32f));
+                }
+            }
+            if(!session.Revelation) return;
+            for(int i=0;i<3;i++)
+            {
+                float u=Clamp01((Triumph-.34f*i)/2.12f);
+                int sign=i%2==0 ? 1 : -1;
+                float x=sign*(117+33*Sin(u*PI));
+                float y=Lerp(-112,123,u);
+                float old=opacity;
+                opacity*=.47f*Sin(u*PI);
+                Silk(At(.67f*x,y),At(x*1.75f,y+59),At(x*.58f,y+106),At(x,y+163),5,Jade);
+                opacity=old;
             }
         }
+
+        private float PillarRise(int row) => session.Revelation ?
+            SmoothStep(0,1,(Triumph-row*.46f)/(session.CrestTime-.92f))*(1-Return) : 0;
 
         private void JadeFoundation()
         {
-            float k=Unfold;
-            float rise=(1-k)*110;
+            var foot=At(0,-108);
             for(int i=0;i<3;i++)
             {
-                Vector2 baseAt=At(0,-147+i*19-rise);
-                float r=(298-27*i+flourish*24)*scale;
-                Band(baseAt,r*.82f,r,.15f,Alpha(Azure,0),Alpha(Azure,.29f),8);
-                Band(baseAt,r-2,r,.15f,Alpha(Ivory,.7f),Azure,8);
+                float lift=PillarRise(i);
+                Vector2 p=foot+Vector2.down*i*13*unit;
+                float r=(138+76*i)*unit;
+                Band(p,r*.86f,r,.18f,Alpha(Azure,0),Alpha(Azure,.14f+.27f*lift),8);
+                Band(p,r-2,r,.18f,Alpha(Ice,.44f+.54f*lift),Alpha(Azure,.82f),8);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float latched=SmoothStep(0,1,(lift-.52f)*2.08f);
+                    if(latched<=0)continue;
+                    var at=At(side*(142+84*i),-85-15*i);
+                    Glow(at,67,.25f,Azure,latched*.68f);
+                    Ring(at,(39+24*latched)*unit,.19f,1.5f,Alpha(Ice,latched));
+                }
             }
         }
 
-        private float GoldRadius => 26+31*SmoothStep(0,1,Triumph/1.8f)+2*Sin(time*4)+
-            (session.Revelation ? session.Recoil*38 : 0);
+        private float GoldRadius => (15+38*Arrival+1.5f*Sin(time*3.4f))*(1-.91f*Return);
+        private float FireGather => session.Revelation ? SmoothStep(0,1,InverseLerp(-2.12f,0,session.CrestAge)) : 0;
+        private Vector2 Ember(int i,float trail)
+        {
+            float u=Clamp01(FireGather-trail*.095f);
+            float a=i*Turn/3+time*1.53f+u*2.81f-trail*.76f;
+            return Vector2.Lerp(new Vector2(0,16),GoldenSeat,u)+Point(a,233*(1-u),.57f);
+        }
+
         private void GoldenCore()
         {
-            var sun=At(0,124+29*flourish+5*Sin(time*2.6f));
+            var sun=heart+GoldenSeat*scale;
+            float old=opacity;
+            opacity*=1-Return;
             CoreOrb(sun,GoldRadius*scale);
+            if (session.Revelation && FireGather<1)
+            {
+                opacity*=.76f*(1-FireGather*FireGather);
+                for(int i=0;i<3;i++)
+                {
+                    Vector2 Tail(float f) => heart+Ember(i,f)*scale;
+                    Silk(Tail(1),Tail(.67f),Tail(.33f),Tail(0),9,i==0?Fire:i==1?Sun:Brass);
+                }
+            }
+            opacity=old;
         }
 
         private void CoreOrb(Vector2 sun,float r)

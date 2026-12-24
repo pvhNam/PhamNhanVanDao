@@ -31,8 +31,9 @@ namespace PhamNhanVanDao.World
         private static readonly Color GateColor = new Color(1f, 0.8f, 0.32f, 1f);
         private static readonly Color SleepColor = new Color(0.7f, 0.76f, 0.78f, 0.75f);
         private static readonly Color Cream = new Color(0.953f, 0.902f, 0.773f, 1f);
-        /// <summary>The top-down render of Thanh Huyền Tông (Tools/Blender/tong_mon.py), which gets the district names.</summary>
+        // Districts can initialize before or after the pixel plan replaces the original.
         internal const string MapPictureName = "TongMon_Map";
+        private const string PixelPlanName = "SectPlan";
 
         private InputAction toggleMap;
         private InputAction click;
@@ -46,6 +47,8 @@ namespace PhamNhanVanDao.World
 
         /// <summary>The corner minimap panel (hidden while the full map is open).</summary>
         public GameObject Minimap => minimap;
+        internal Texture MapTexture => minimapMarker && minimapMarker.parent.TryGetComponent(out RawImage map)
+            ? map.texture : null;
 
         /// <summary>The world area the map pictures cover.</summary>
         public Rect MapBounds => mapBounds;
@@ -99,28 +102,20 @@ namespace PhamNhanVanDao.World
         private void Start()
         {
             if (gameObject.scene.name != PeakTraining.Home || !player || !TongMonView.Active) return;
-            Texture2D paths = Resources.Load<Texture2D>("SkillTrial/PixelFX/SectPlan");
-            if (paths)
+            Texture2D plan = Resources.Load<Texture2D>("SkillTrial/PixelFX/"+PixelPlanName);
+            if (plan)
             {
-                ShowPaths(minimapMarker, paths);
-                ShowPaths(fullMapMarker, paths);
+                ShowPlan(minimapMarker, plan);
+                ShowPlan(fullMapMarker, plan);
             }
             var order = new GameObject("Thanh Huyền Tông • Các phong").AddComponent<SectPeaks>();
             order.Setup(player,this);
         }
 
-        private static void ShowPaths(RectTransform marker, Texture2D paths)
+        private static void ShowPlan(RectTransform marker, Texture2D plan)
         {
             if (!marker.parent.TryGetComponent(out RawImage map) || !map.texture || map.texture.name != MapPictureName) return;
-            var roads = new GameObject("Đường và võ đài", typeof(RawImage)).GetComponent<RawImage>();
-            roads.texture = paths;
-            roads.raycastTarget = false;
-            var r = roads.rectTransform;
-            r.SetParent(map.transform, false);
-            r.SetAsFirstSibling();
-            r.anchorMin = Vector2.zero;
-            r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
+            map.texture = plan;
         }
 
         private void OnEnable()
@@ -227,7 +222,7 @@ namespace PhamNhanVanDao.World
         internal void AddOverviewLabel(string name, Vector2 position, Font font)
         {
             if (!fullMapMarker.parent.TryGetComponent(out RawImage overview) ||
-                overview.texture == null || overview.texture.name != MapPictureName)
+                overview.texture == null || (overview.texture.name != MapPictureName && overview.texture.name != PixelPlanName))
                 return;
 
             var item = new GameObject(name, typeof(RectTransform), typeof(PhamNhanVanDao.UI.CrispLabel), typeof(Outline));
@@ -448,7 +443,8 @@ namespace PhamNhanVanDao.World
                     marker.SetParent(area, false);
                     marker.sizeDelta = new Vector2(26f, 26f);
                     var ring = marker.gameObject.AddComponent<Image>();
-                    ring.sprite = AmbienceSprites.Ring;
+                    ring.sprite = world == null ? AmbienceSprites.FlagSeal : AmbienceSprites.Ring;
+                    ring.color = ArrayColor;
                     ring.raycastTarget = false;
                     var label = new GameObject("Tên", typeof(RectTransform)).GetComponent<RectTransform>();
                     label.SetParent(marker, false);
@@ -489,16 +485,19 @@ namespace PhamNhanVanDao.World
             {
                 var rect = new GameObject("Hướng dẫn truyền tống", typeof(RectTransform)).GetComponent<RectTransform>();
                 rect.SetParent(area, false);
-                rect.anchorMin = new Vector2(0f, 0f);
-                rect.anchorMax = new Vector2(1f, 0f);
-                rect.pivot = new Vector2(0.5f, 0f);
-                rect.anchoredPosition = new Vector2(0f, 10f);
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0f, 31f);
                 rect.sizeDelta = new Vector2(0f, 26f);
                 hint = rect.gameObject.AddComponent<PhamNhanVanDao.UI.CrispLabel>();
                 hint.font = font;
                 hint.fontSize = 17;
+                hint.resizeTextForBestFit = true;
+                hint.resizeTextMinSize = 12;
+                hint.resizeTextMaxSize = 17;
                 hint.fontStyle = FontStyle.Bold;
-                hint.alignment = TextAnchor.LowerCenter;
+                hint.alignment = TextAnchor.MiddleCenter;
                 hint.color = Cream;
                 hint.raycastTarget = false;
                 rect.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);

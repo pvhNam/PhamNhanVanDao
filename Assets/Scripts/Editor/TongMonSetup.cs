@@ -119,6 +119,20 @@ namespace PhamNhanVanDao.EditorTools
             backdrop.Configure(shader, tiles, data.depthHalf, bounds, heights, wallGrid, shade,
                 new Vector2(data.grid.x0, data.grid.y0), data.grid.cell, new Vector2Int(data.grid.nx, data.grid.ny),
                 daylight, global);
+            Sprite Art(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/ThanhHuyenTong/{name}Pixel.png")
+                ?? throw new FileNotFoundException(name + "Pixel.png");
+            var architecture = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "TongMonArchitecture.shader");
+            if (!architecture) throw new FileNotFoundException("TongMonArchitecture.shader");
+            const string forest = "Assets/Art/ThanhHuyenTong/";
+            backdrop.ConfigureArchitecture(architecture, Art("CongTamQuan"), Art("MaiNha"), Art("MaiRom"),
+                Art("SuTuDa"), Art("LuHuong"), Art("ThanNha"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "BaoThapPixel.png"));
+            backdrop.ConfigureNature(AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "CayRungPixel.png"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "VachNuiPixel.png"),
+                AssetDatabase.LoadAssetAtPath<TextAsset>(forest + "ThamThucVat.bytes"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "BoSuoiPixel.png"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "CauDaGuongNuocPixel.png"));
+            backdrop.ConfigureVillage(AssetDatabase.LoadAssetAtPath<Texture2D>(forest + "LinhDienPixel.png"));
             if (cover != null && data.cover != null && data.cover.nx > 0)
                 backdrop.ConfigureCover(cover, new Vector2(data.cover.u0, data.cover.v0), data.cover.ppu,
                     new Vector2Int(data.cover.nx, data.cover.ny));
@@ -291,7 +305,8 @@ namespace PhamNhanVanDao.EditorTools
                 level = f.z - grid.At(f.x, f.y),
                 width = f.w,
             }).ToArray();
-            life.Configure(unlit, lit, smoke, ponds, fireflies, falls);
+            life.Configure(unlit, lit, smoke, ponds, fireflies, falls,
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThanhHuyenTong/CaChepPixel.png"));
 
             // đèn 2D sáng lên lúc chạng vạng; nền tự tối theo ánh sáng chung
             daylight.Configure(global, lights.ToArray(), Array.Empty<SpriteRenderer>(), Array.Empty<SpriteRenderer>());

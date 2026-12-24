@@ -75,7 +75,7 @@ namespace PhamNhanVanDao.Interaction
             bool free = player.enabled && !DialogueBox.IsOpen && Time.frameCount != DialogueBox.ClosedFrame;
             Target = free ? FindNearest() : null;
             if (DialogueBox.Instance != null)
-                DialogueBox.Instance.SetPrompt(Target);
+                DialogueBox.Instance.SetPrompt(Target != null && Target.HasOwnPrompt ? null : Target);
             // bấm là được (hành động Interact trong InputSystem_Actions có kiểu giữ, nhưng ở đây tự đếm thời gian giữ)
             if (Target != null && interact.WasPressedThisFrame())
             {

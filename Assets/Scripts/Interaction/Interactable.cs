@@ -37,6 +37,9 @@ namespace PhamNhanVanDao.Interaction
         /// <summary>Phải giữ E chừng này giây mới tương tác (0: bấm là được). Đang giữ thì lời nhắc có thanh tiến độ.</summary>
         public virtual float HoldSeconds => 0f;
 
+        /// <summary>Các trạm có bảng thao tác riêng tự hiển thị phím E.</summary>
+        public virtual bool HasOwnPrompt => false;
+
         public abstract void Interact(PlayerInteractor who);
 
         protected virtual void OnEnable() => all.Add(this);
