@@ -14,8 +14,8 @@ namespace PhamNhanVanDao.World
     /// thì hình hiện lại ngay với nhân vật đứng sẵn ở chỗ tới (<see cref="Arrive"/>) của cổng đó, không mờ dần. Đi dọc
     /// mép khung thì không sao. <see cref="Jump"/> dùng cùng màn đen cho dịch chuyển xa trong thế giới (bản đồ M).
     /// Hộ Sơn Đại Trận: thế giới chưa dựng chung với tông môn (giai đoạn 5), nên dải đất quanh tông môn mà camera thấy ô
-    /// nền tông môn là kết giới. Mỗi đường đi vào kết giới có một trận môn (cổng của thế giới, có quầng sáng và màn sáng)
-    /// đưa vào một cổng của tông môn; ra cổng tây, nam, đông, hậu sơn của tông môn thì tới trận môn Tây, Nam, Đông, Bắc.
+    /// nền tông môn là kết giới. Mỗi đường đi vào kết giới có một trận môn (cổng của thế giới), ghép một đối một với đầu
+    /// một con đường ngoài tường tông môn. Cả hai phía có quầng sáng, màn sáng, và biển ghi nơi đến (<see cref="BienChiDuong"/>).
     /// Cổng của thế giới khai báo ở Tools/Blender/quy_hoach.py (PORTALS), menu Dựng thế giới mở đặt vào TheGioi.unity.
     /// Cổng của tông môn khai báo trong <see cref="SectGates"/>, dựng lúc scene nạp nên không cần chạy lại menu.
     /// Không dừng thời gian: chỉ khoá điều khiển nhân vật trong lúc chuyển.
@@ -31,50 +31,75 @@ namespace PhamNhanVanDao.World
         /// <summary>Một cổng khai báo trong code (phía tông môn).</summary>
         private readonly struct Gate
         {
-            public readonly string Id, Title, Scene, ToScene, ToGate, Hint, MapLabel;
+            public readonly string Id, Title, ToGate, Side, Region, Place, Hint, MapLabel;
             public readonly Rect Area;
-            public readonly Vector2 Arrive, Into, Near;
+            public readonly Vector2 Arrive, Into, Near, Fork;
 
-            public Gate(string scene, string id, string title, Rect area, Vector2 arrive, Vector2 into, string toScene,
-                string toGate, Vector2 near, string hint, string mapLabel)
+            /// <param name="side">Tên ngả đường phía tông môn (biển của trận môn ghép với cổng này ghi tên đó).</param>
+            /// <param name="region">Vùng tới, dòng lớn trên biển chỉ đường.</param>
+            /// <param name="place">Chỗ tới trong vùng, dòng nhỏ trên biển; để trống thì biển một dòng.</param>
+            /// <param name="fork">Ngã rẽ dẫn tới cổng: đứng gần đó thì biển luôn hiện, cổng ngoài khung hình thì biển nằm
+            /// ở mép. Để 0 khi cổng không có ngã rẽ.</param>
+            public Gate(string id, string title, string side, Rect area, Vector2 arrive, Vector2 into, string toGate,
+                string region, string place, Vector2 near, string hint, string mapLabel, Vector2 fork = default)
             {
-                Scene = scene;
                 Id = id;
                 Title = title;
+                Side = side;
                 Area = area;
                 Arrive = arrive;
                 Into = into;
-                ToScene = toScene;
                 ToGate = toGate;
+                Region = region;
+                Place = place;
                 Near = near;
                 Hint = hint;
                 MapLabel = mapLabel;
+                Fork = fork;
             }
         }
 
+        private static readonly Vector2 SouthFork = new Vector2(3f, -66f), EastFork = new Vector2(71.5f, -45f);
+
         /// <summary>
-        /// Cổng của Thanh Huyền Tông. Cổng tây, cổng đông (tường ngoài, y −45), Cổng Tạp Dịch (giữa tường nam) mở ra dải
-        /// đất ngoài tường; khung phủ mép bản đồ của dải đó, nên ra khỏi tường rồi đi tiếp ra ngoài là sang trận môn tương
-        /// ứng. Cổng hậu sơn ở chân núi sau Sân Triệu Tập (20, 70.5): bước qua cổng là sang trận môn Bắc. Chỗ tới đứng
-        /// ngay ngoài cổng (trong tông môn với cổng hậu sơn). Toạ độ soát trên _walk.png của tong_mon.py data.
+        /// Cổng của Thanh Huyền Tông. Mỗi cổng là đầu một con đường ở mép bản đồ và ghép với đúng một trận môn của thế
+        /// giới; khung chỉ phủ đầu đường, chỗ khác của mép bản đồ thì không chuyển cảnh. Ngoài Cổng Tạp Dịch (giữa tường
+        /// nam) có hai đường: đi thẳng, và nhánh rẽ phải. Ngoài cổng đông (tường ngoài, y −45) có ba ngả: bắc, giữa, nam.
+        /// Cổng hậu sơn ở chân núi sau Sân Triệu Tập (20, 70.5): bước qua cổng là sang trận môn Bắc. Đường vẽ bằng
+        /// Tools/SectPaving.mjs (các dòng path "Side gates", "Branches"): dời cổng thì dời cả đường. Toạ độ soát trên
+        /// _walk.png của tong_mon.py data.
         /// </summary>
         private static readonly Gate[] SectGates =
         {
-            new Gate(PeakTraining.Home, "cong_tay", "Cổng tây Thanh Huyền Tông",
-                Rect.MinMaxRect(-75f, -62.5f, -72.6f, -30f), new Vector2(-71f, -45f), Vector2.left,
-                WorldStreamer.SceneName, "tran_mon_tay", new Vector2(-69f, -45f),
+            new Gate("cong_tay", "Cổng tây Thanh Huyền Tông", "Cổng tây",
+                Rect.MinMaxRect(-75f, -47.4f, -72.6f, -42.6f), new Vector2(-71f, -45f), Vector2.left,
+                "tran_mon_tay", "Vạn Yêu Lâm", "", new Vector2(-69f, -45f),
                 "Cổng tây\nRa trận môn Tây · Vạn Yêu Lâm", "Cổng tây → Vạn Yêu Lâm"),
-            new Gate(PeakTraining.Home, "cong_nam", "Cổng Tạp Dịch Thanh Huyền Tông",
-                Rect.MinMaxRect(-75f, -73f, 75f, -70.4f), new Vector2(0f, -66f), Vector2.down,
-                WorldStreamer.SceneName, "tran_mon_nam", new Vector2(0f, -62f),
-                "Cổng Tạp Dịch\nRa trận môn Nam · Thần Thảo Cốc", "Cổng Tạp Dịch → Thần Thảo Cốc"),
-            new Gate(PeakTraining.Home, "cong_dong", "Cổng đông Thanh Huyền Tông",
-                Rect.MinMaxRect(72.6f, -62.5f, 75f, -30f), new Vector2(71f, -45f), Vector2.right,
-                WorldStreamer.SceneName, "tran_mon_dong", new Vector2(69f, -45f),
-                "Cổng đông\nRa trận môn Đông · Huyết Thú Nguyên", "Cổng đông → Huyết Thú Nguyên"),
-            new Gate(PeakTraining.Home, "cong_hau_son", "Cổng hậu sơn Thanh Huyền Tông",
+            new Gate("cong_nam", "Cổng Tạp Dịch Thanh Huyền Tông", "Cổng Tạp Dịch · đường thẳng",
+                Rect.MinMaxRect(-4.2f, -73f, 4.2f, -70.4f), new Vector2(0f, -66f), Vector2.down,
+                "tran_mon_nam", "Thần Thảo Cốc", "Đồng Linh Thảo", new Vector2(0f, -62f),
+                "Cổng Tạp Dịch\nĐi thẳng: Đồng Linh Thảo   ·   Rẽ phải: bờ đông Thần Thảo Cốc",
+                "Cổng Tạp Dịch → Thần Thảo Cốc", SouthFork),
+            new Gate("cong_nam_phai", "Cổng Tạp Dịch Thanh Huyền Tông", "Cổng Tạp Dịch · nhánh phải",
+                Rect.MinMaxRect(19.1f, -73f, 23.9f, -70.4f), new Vector2(16.4f, -67.9f), Vector2.down,
+                "duong_than_thao", "Thần Thảo Cốc", "Bờ đông, bên phải cầu gỗ", new Vector2(21.5f, -69.6f),
+                "Nhánh phải\nRa bờ đông Thần Thảo Cốc, bên phải cầu gỗ", "Rẽ phải → bờ đông Thần Thảo", SouthFork),
+            new Gate("cong_dong", "Cổng đông Thanh Huyền Tông", "Cổng đông · ngả giữa",
+                Rect.MinMaxRect(72.6f, -47.4f, 75f, -42.6f), new Vector2(71f, -45f), Vector2.right,
+                "tran_mon_dong", "Huyết Thú Nguyên", "Sa Nguyên Huyết Thú", new Vector2(69f, -45f),
+                "Cổng đông\nNgả bắc, ngả giữa: Huyết Thú Nguyên   ·   Ngả nam: Bách Dược Sơn",
+                "Ngả giữa → Huyết Thú Nguyên", EastFork),
+            new Gate("cong_dong_bac", "Cổng đông Thanh Huyền Tông", "Cổng đông · ngả bắc",
+                Rect.MinMaxRect(72.6f, -36.4f, 75f, -31.6f), new Vector2(71.3f, -37f), Vector2.right,
+                "tran_mon_dong_bac", "Huyết Thú Nguyên", "Cầu đá, kết giới Trúc Cơ", new Vector2(72f, -34f),
+                "Ngả bắc\nRa Huyết Thú Nguyên, cạnh cầu đá kết giới Trúc Cơ", "Ngả bắc → cầu đá Trúc Cơ", EastFork),
+            new Gate("cong_dong_nam", "Cổng đông Thanh Huyền Tông", "Cổng đông · ngả nam",
+                Rect.MinMaxRect(72.6f, -58.4f, 75f, -53.6f), new Vector2(71.3f, -53f), Vector2.right,
+                "cau_go_bach_duoc", "Bách Dược Sơn", "Cầu gỗ Suối Dược", new Vector2(72f, -56f),
+                "Ngả nam\nRa cầu gỗ Suối Dược · Bách Dược Sơn", "Ngả nam → Bách Dược Sơn", EastFork),
+            new Gate("cong_hau_son", "Cổng hậu sơn Thanh Huyền Tông", "Cổng hậu sơn",
                 Rect.MinMaxRect(18.3f, 71.05f, 21.7f, 72.6f), new Vector2(20f, 68.5f), Vector2.up,
-                WorldStreamer.SceneName, "tran_mon_bac", new Vector2(20f, 70.5f),
+                "tran_mon_bac", "Huyền Tinh Sơn Mạch", "", new Vector2(20f, 70.5f),
                 "Cổng hậu sơn\nRa trận môn Bắc · Huyền Tinh Sơn Mạch", "Cổng hậu sơn → Huyền Tinh"),
         };
 
@@ -105,7 +130,7 @@ namespace PhamNhanVanDao.World
         [SerializeField] private string mapLabel;
 
         private PlayerController player;
-        private bool armed, noticed;
+        private bool armed, noticed, barrier;
         private Veil veil;
 
         /// <summary>Các cổng đang bật (mọi scene đang nạp).</summary>
@@ -117,9 +142,36 @@ namespace PhamNhanVanDao.World
         public Vector2 Arrive => arrive;
         /// <summary>Chỗ đặt dấu trên bản đồ và báo tên khi tới gần.</summary>
         public Vector2 MapPoint => near.sqrMagnitude > 1e-4f ? near : area.center;
-        public string MapLabel => string.IsNullOrEmpty(mapLabel) ? title : mapLabel;
-        /// <summary>Trận môn của thế giới (có quầng sáng), không phải cổng tông môn.</summary>
-        public bool IsBarrierGate => veil != null;
+        public string MapLabel => !string.IsNullOrEmpty(mapLabel) ? mapLabel
+            : TryPair(out Gate home) ? "Về " + home.Side : title;
+        /// <summary>Trận môn của thế giới, không phải cổng tông môn.</summary>
+        public bool IsBarrierGate => barrier;
+
+        /// <summary>Dòng lớn trên biển chỉ đường: vùng tới, hoặc tông môn.</summary>
+        internal string SignTitle => TrySelf(out Gate own) ? own.Region : TryPair(out _) ? "Thanh Huyền Tông" : title;
+        /// <summary>Dòng nhỏ trên biển chỉ đường: chỗ tới trong vùng, hoặc cổng của tông môn; có thể trống.</summary>
+        internal string SignNote => TrySelf(out Gate own) ? own.Place : TryPair(out Gate home) ? home.Side : "";
+        /// <summary>Ngã rẽ dẫn tới cổng này; false khi cổng không có ngã rẽ.</summary>
+        internal bool TryFork(out Vector2 fork)
+        {
+            fork = TrySelf(out Gate own) ? own.Fork : default;
+            return fork.sqrMagnitude > 1e-4f;
+        }
+
+        private bool TrySelf(out Gate gate) => TryGate(id, out gate);
+        private bool TryPair(out Gate gate) => TryGate(toGate, out gate);
+
+        private static bool TryGate(string gateId, out Gate gate)
+        {
+            foreach (Gate g in SectGates)
+                if (g.Id == gateId)
+                {
+                    gate = g;
+                    return true;
+                }
+            gate = default;
+            return false;
+        }
 
         /// <summary>Hướng bước vào cổng (độ dài 1).</summary>
         public Vector2 Into
@@ -189,16 +241,16 @@ namespace PhamNhanVanDao.World
 
         private static void SpawnSectGates(Scene scene)
         {
-            if (!scene.IsValid() || !scene.isLoaded)
+            if (!scene.IsValid() || !scene.isLoaded || scene.name != PeakTraining.Home)
                 return;
             foreach (Gate g in SectGates)
             {
-                if (g.Scene != scene.name || Find(g.Id, scene) != null)
+                if (Find(g.Id, scene) != null)
                     continue;
                 var go = new GameObject("Cổng chuyển cảnh • " + g.Title);
                 SceneManager.MoveGameObjectToScene(go, scene);
-                go.AddComponent<CongChuyenCanh>().Configure(g.Id, g.Title, g.Area, g.Arrive, g.ToScene, g.ToGate,
-                    g.Into, g.Near, g.Hint, g.MapLabel);
+                go.AddComponent<CongChuyenCanh>().Configure(g.Id, g.Title, g.Area, g.Arrive, WorldStreamer.SceneName,
+                    g.ToGate, g.Into, g.Near, g.Hint, g.MapLabel);
             }
         }
 
@@ -222,9 +274,8 @@ namespace PhamNhanVanDao.World
         {
             player = FindAnyObjectByType<PlayerController>();
             armed = player == null || !Inside(player.transform.position);
-            // trận môn của thế giới: quầng sáng trên đất và màn sáng phía kết giới. Cổng tông môn đã có trong ảnh nền.
-            if (WorldStreamer.Active != null)
-                veil = new Veil(this);
+            barrier = WorldStreamer.Active != null;
+            veil = new Veil(this);      // quầng sáng trên đất và màn sáng ở đầu đường, cả hai phía
         }
 
         private bool Inside(Vector2 at) => area.Contains(at);
@@ -238,7 +289,7 @@ namespace PhamNhanVanDao.World
                     return;
             }
             Vector2 feet = player.transform.position;
-            veil?.Tick(feet);
+            veil.Tick(feet);
             if (travelling)
                 return;
             if (WorldStreamer.Active != null && !WorldStreamer.Active.Ready)
@@ -263,7 +314,6 @@ namespace PhamNhanVanDao.World
         /// </summary>
         private void AnnounceNear(Vector2 feet)
         {
-            bool barrier = veil != null;
             if (!barrier && string.IsNullOrEmpty(hint))
                 return;
             float d = Vector2.Distance(feet, MapPoint);
@@ -429,8 +479,8 @@ namespace PhamNhanVanDao.World
         }
 
         /// <summary>
-        /// Hình của trận môn trong thế giới: quầng sáng nằm trên đất phủ khung, vài dải sáng đứng ở mép phía kết giới
-        /// (màn của đại trận) chập chờn, đốm sáng bay lên; ban đêm sáng hơn. Đặt khi nền của vùng chứa cổng đã nạp (cần
+        /// Hình của cổng: quầng sáng nằm trên đất phủ khung, vài dải sáng đứng ở mép ngoài khung, phía bước vào (màn của
+        /// đại trận) chập chờn, đốm sáng bay lên; ban đêm sáng hơn. Đặt khi nền của vùng chứa cổng đã nạp (cần
         /// độ cao mặt đất), đặt lại khi vùng nạp lại.
         /// </summary>
         private sealed class Veil

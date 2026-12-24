@@ -91,6 +91,11 @@ def next_id():
     return OBJECT_IDS[0]
 
 
+def cell_id(x, y):
+    """Số hiệu theo ô mặt bằng chứa (x, y), như của tường (TongMonBackdrop.WallCell trong Unity)."""
+    return CHUNK_BASE + int((y + 104) // CHUNK) * CHUNK_NX + int((x + 120) // CHUNK)
+
+
 def direct(fn, occlude=False, chunked=False):
     """chunked: vật dài (tường, rào, lan can) chia số hiệu theo ô mặt bằng, để chỉ đoạn che nhân vật mờ đi."""
     new, foot, lights, rocks, walk, floors = capture(fn)
@@ -120,7 +125,8 @@ def proto(key, fn):
     return PROTOS[key]
 
 
-def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
+def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True, oid=None):
+    """oid: số hiệu vật che cho sẵn, không lấy số kế tiếp trong dãy (vật thêm sau, để số của các vật khác giữ nguyên)."""
     coll, foot, lights, objs, rocks, walk, floors = proto(key, fn)
     z = ground(x, y) if z is None else z
     M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(scale, 4)
@@ -146,7 +152,7 @@ def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
         WORLD_LIGHTS.append({**li, "pos": list(M @ Vector(li["pos"])), "radius": li["radius"] * scale})
     if occlude:
         OCCLUDERS.append(em)
-        em["oid"] = next_id()
+        em["oid"] = next_id() if oid is None else oid
         em["ochunk"] = 0
         for ob in objs:
             ob["occluder"] = True
@@ -336,7 +342,11 @@ def build_walls():
         direct(lambda: balustrade(name, z, pts), occlude=True, chunked=True)
     for name, x, y, rot, s in L.GATES:
         key, model = ("TamQuan", tam_quan.main_gate) if name == "Cổng Tạp Dịch" else ("SectGate", kit("SectGate"))
-        place(key, model, x, y, L.ground_z(x, y + 0.5), rot, s)
+        # Hai cổng ra thế giới thêm sau. Shader pixel (TongMonBackdrop.shader, TongMonCrossings.hlsl) và các bảng trong
+        # TongMonBackdrop.*.cs ghi cứng số hiệu 1..498, nên hai cổng này dùng số của ô tường, không chen vào dãy: từng
+        # làm mọi số sau nó lệch 2, cầu vòm và bậc cửa bị cỏ, nước vẽ đè.
+        place(key, model, x, y, L.ground_z(x, y + 0.5), rot, s,
+              oid=cell_id(x, y) if name in ("Cổng tây", "Cổng đông") else None)
 
 
 def pond_level(x, y):

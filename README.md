@@ -281,7 +281,19 @@ Vùng mới đã có điểm hái và ba loài quái đầu tiên (Thanh Lang, �
   2. Ở Tiên Phong Doanh, đi ra cổng bắc doanh trại lên Vạn Yêu Lâm, hoặc ra cổng nam rồi rẽ đông qua cầu gỗ sang Thần Thảo Cốc. Bước sang vùng khác thì giữa trên màn hình hiện tên vùng.
   3. Phím **F3** bật bảng đo: vùng nào đã nạp, cách lõi và cách ô nền bao xa, thời gian nạp, khung hình dài nhất lúc nạp và bộ nhớ ảnh. Console cũng ghi một dòng `[Thế giới]` mỗi lần nạp, dỡ.
   4. Hàng cột đá nối dây bùa là **kết giới** của tông môn (Hộ Sơn Đại Trận): đứng ở bên kia thì camera thấy chỗ của tông môn (scene thế giới không có nền tông môn), nên không đi qua được.
-  5. Mỗi đường đi vào kết giới có một **trận môn** (quầng sáng và màn sáng trên đường). Đi thẳng vào trận môn thì màn hình đen ngay, nạp xong thì hiện ngay với nhân vật đã đứng ở cổng của Thanh Huyền Tông (không mờ dần); đi dọc mép thì không sao. Trận môn Tây (đường Vạn Yêu Lâm) vào cổng tây, Nam (trạm Thần Thảo Cốc) vào Cổng Tạp Dịch, Đông (cầu đá Huyết Thú) vào cổng đông, Bắc (dải tuyết Huyền Tinh) vào cổng hậu sơn sau Sân Triệu Tập; cầu gỗ Bách Dược vào cổng đông. Trong tông môn, đi ra một cổng rồi đi tiếp ra ngoài thì về trận môn của cổng đó; tới sát cổng thì giữa trên màn hình báo cổng dẫn đi đâu. Bản đồ M có vòng vàng ở mỗi cổng, trận môn, ghi nơi nó dẫn tới.
+  5. Mỗi đường đi vào kết giới có một **trận môn** (quầng sáng và màn sáng trên đường). Đi thẳng vào trận môn thì màn hình đen ngay, nạp xong thì hiện ngay với nhân vật đã đứng ở cổng của Thanh Huyền Tông (không mờ dần); đi dọc mép thì không sao. Mỗi nơi đến có một con đường riêng ngoài tường tông môn, đi đường nào thì về đúng đường đó:
+
+     | Đường ngoài tông môn | Tới |
+     |---|---|
+     | Cổng tây | Vạn Yêu Lâm |
+     | Cổng Tạp Dịch, đi thẳng | Thần Thảo Cốc · Đồng Linh Thảo |
+     | Cổng Tạp Dịch, nhánh rẽ phải | Thần Thảo Cốc · bờ đông, bên phải cầu gỗ |
+     | Cổng đông, ngả bắc (lên) | Huyết Thú Nguyên · cầu đá, kết giới Trúc Cơ (truyền tống trận thứ hai) |
+     | Cổng đông, ngả giữa (thẳng) | Huyết Thú Nguyên · Sa Nguyên Huyết Thú |
+     | Cổng đông, ngả nam (xuống) | Bách Dược Sơn · cầu gỗ Suối Dược |
+     | Cổng hậu sơn (sau Sân Triệu Tập) | Huyền Tinh Sơn Mạch |
+
+     Đầu mỗi đường có màn sáng và biển ghi nơi đến. Đứng ở ngã rẽ mà đầu đường nằm ngoài khung hình thì biển nằm ở mép màn hình, mũi nhọn chỉ về phía đó. Bản đồ M có vòng vàng ở mỗi cổng, trận môn, ghi nơi nó dẫn tới.
   6. **Bản đồ:** bản đồ góc trên phải hiện một khung quanh nhân vật và tên vùng đang đứng. Bấm **M** mở bản đồ cả thế giới (tông môn ở giữa). Chỗ chưa đi qua bị sương mờ phủ; đi tới đâu sương tan tới đó, lưu vào tệp lưu. Tên vùng luôn hiện, địa danh hiện khi đã tới gần.
   7. **Truyền tống trận:** mỗi vùng có một trận (Huyết Thú Nguyên có hai). Trận chưa kích hoạt có vòng mờ; đứng lên trận một lần thì trận sáng lên, giữa trên màn hình báo **Kích hoạt truyền tống trận**. Trên bản đồ M, trận đã kích hoạt có số: bấm vào vòng sáng hoặc phím số để dịch chuyển (màn đen ngay, hiện ngay ở trận). Trận đã thấy mà chưa kích hoạt hiện vòng xám.
   8. Số đo trong Play mode chỉ để tham khảo: hãy đo lại trong bản build (**File → Build Profiles**, thêm `TheGioi` lên đầu danh sách scene khi build thử).
@@ -301,7 +313,9 @@ Vùng mới đã có điểm hái và ba loài quái đầu tiên (Thanh Lang, �
   - Trước khi render ô, chạy `data <thư mục>` (khoảng 1 phút, soát đường đi) và `preview <thư mục>` (khoảng 2 phút, ảnh góc nhìn trong game của mỗi vùng ở 1/8 độ phân giải).
   - Dừng giữa chừng được: ô đã render giữ nguyên, chạy lại cùng lệnh thêm `--tiep` thì chỉ render ô, lớp còn thiếu (cảnh không được sửa gì trong lúc đó).
   - `tiles <vùng> <thư mục> 32 A,D,O,B,L,M --only=-1_-3` render lại vài ô (nhiều vùng một lần: `tien_phong_doanh,van_yeu`, cảnh chỉ dựng một lần), `cover <vùng> <thư mục vùng>` ghép lại bản đồ che.
-  - `map <thư mục>` (vài phút) render `TheGioi_Map.jpg`, ảnh bản đồ M nhìn thẳng từ trên xuống của cả thế giới, dán ảnh bản đồ tông môn (`Assets/Art/TongMon/TongMon_Map.jpg`) vào giữa. Chạy lại khi đổi cảnh, rồi chép vào `Assets/Art/TheGioi/`.
+  - Bản đồ M là tranh pixel `Assets/Art/TheGioi/TheGioi_Map.png`. Vẽ lại khi đổi cảnh, phần tông môn ở giữa lấy từ `SectPlan.png`:
+    1. `blender -b --factory-startup -P Tools/Blender/the_gioi_lop.py -- <thư mục lớp> --ban-do` (khoảng 2 phút)
+    2. `"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" Tools/Blender/ban_do_pixel.py <thư mục lớp> Assets/Art/TheGioi/TheGioi_Map.png` (khoảng 10 giây)
 - **Cách chia vùng:**
   - Cả thế giới dùng chung một lưới ô nền 32×32, cùng gốc với ô của tông môn. Bảng vùng ở `Tools/Blender/the_gioi_layout.py`: mã vùng, số vùng (1–15), tệp bố cục. Ranh giới vùng (đa giác mặt bằng) lấy trong `quy_hoach.py`.
   - Ô nền không khai báo tay: ô nào camera thấy được từ chỗ đi tới được thì phải có, và thuộc vùng có nhiều mặt đất trong ô nhất. Thêm, bớt công trình có thể làm đổi danh sách ô (xem dòng `ô nền` trong log).

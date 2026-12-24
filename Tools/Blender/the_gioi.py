@@ -20,14 +20,15 @@ mặt đất trong ô nhất. Thêm, bớt công trình có thể làm đổi da
 
 preview: ảnh góc nhìn trong game của cả phần ô nền mỗi vùng (ppu mặc định 8), để duyệt trước khi render ô thật.
 
-map: TheGioi_Map.jpg, ảnh nhìn thẳng từ trên xuống của cả thế giới cho bản đồ phím M (MAP_PPM px/m, khung như mục map
-của TheGioi.json); phần tông môn dán từ Assets/Art/TongMon/TongMon_Map.jpg. Chạy lại khi đổi cảnh (vài phút).
+map: TheGioi_Map.jpg, ảnh chân thật nhìn thẳng từ trên xuống của cả thế giới (MAP_PPM px/m, khung như mục map của
+TheGioi.json); phần tông môn dán từ Assets/Art/TongMon/TongMon_Map.jpg. Chỉ để xem: từ 24/12/2026 bản đồ phím M của game
+là tranh pixel TheGioi_Map.png, vẽ bằng ban_do_pixel.py.
 
 Thư mục ra (chép nguyên vào Assets/Art/TheGioi, trừ _walk.png, _shade.exr và ảnh xem trước):
     TheGioi.json                 danh sách vùng (mã, tên, lõi mặt bằng dạng đa giác), chỗ xuất hiện, cổng chuyển
                                  cảnh (quy_hoach.PORTALS), khung bản đồ, truyền tống trận (mã ghi vào tệp lưu: không
                                  đổi thứ tự dựng trận trong một vùng), tên vùng và địa danh cho bản đồ
-    TheGioi_Map.jpg              bản đồ phím M (chế độ map)
+    TheGioi_Map.jpg              ảnh chân thật nhìn từ trên xuống (chế độ map), không dùng trong game
     _walk.png                    ảnh kiểm tra đi lại (xám tới được, đỏ chặn, xanh không tới được, cam kết giới)
     <vùng>/<vùng>.json           ô nền, lưới độ cao, lõi, vùng màn hình, bản đồ che, va chạm của riêng vùng
     <vùng>/<vùng>_Height.bytes   độ cao đi được (int16 xăng-ti-mét), lưới phủ lõi vùng rộng thêm MARGIN mỗi bên
@@ -356,7 +357,7 @@ def export_data(out_dir):
               f"({sum(w['closed'] for w in walls)} vòng kín)", flush=True)
     sx, sy = spawn()
     portals = [{"id": p["id"], "title": p["title"], "rect": list(p["rect"]), "arrive": list(p["arrive"]),
-                "toScene": p["to"][0], "toGate": p["to"][1]} for p in D.Q.PORTALS]
+                "into": list(p.get("into", (0.0, 0.0))), "toScene": p["to"][0], "toGate": p["to"][1]} for p in D.Q.PORTALS]
     x1, y1 = g.x0 + g.nx * g.cell, g.y0 + g.ny * g.cell
     world = {"regions": regions, "spawn": {"x": sx, "y": sy}, "portals": portals,
              "map": {"x0": g.x0, "y0": g.y0, "x1": x1, "y1": y1}, "teleports": teleport_list(),

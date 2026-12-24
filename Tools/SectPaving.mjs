@@ -125,6 +125,11 @@ path(.75,[[53.32,-42.64],[52.35,-42.99],[51.56,-44.22]],.75);
 // Side gates lead out of the village to the open world.
 path(1.12,[[-73.28,-45],[-65.2,-45],[-61.25,-49.43],[-58.94,-49.43]],1.45);
 path(1.12,[[57.49,-46.61],[60.35,-45],[73.28,-45]],1.45);
+// Branches outside the walls, one road for each destination. Their ends match
+// the gates in CongChuyenCanh.SectGates. South: beneath the tree at x=16.7.
+path(1.12,[[3.5,-66.05],[11.2,-66.2],[15.9,-67.9],[19.2,-68.2],[21.5,-69.4],[21.5,-70.75]],1.45);
+path(1.12,[[71.5,-45],[71.5,-34],[73.28,-34]],1.2);
+path(1.12,[[71.5,-45],[71.5,-56],[73.28,-56]],1.2);
 // These stop at the edges of the original paved areas, stairs and bridges.
 level=3.2;
 for(const s of [-1,1])path(1.125,[[s*4.1,-22.125],[s*9.5,-22.125]]);

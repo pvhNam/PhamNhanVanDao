@@ -86,11 +86,11 @@ namespace PhamNhanVanDao.EditorTools
             }
             else if (name == "TheGioi_Map")
             {
-                // bản đồ M của thế giới: thu nhỏ trên bản đồ lớn, phóng to ở bản đồ góc, nên giữ mipmap
+                // bản đồ M của thế giới: tranh pixel, một điểm vẽ bằng một điểm màn hình ở 1080p (ban_do_pixel.py)
                 importer.sRGBTexture = true;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Trilinear;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
             }
         }
     }

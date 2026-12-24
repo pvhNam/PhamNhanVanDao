@@ -15,7 +15,10 @@ ra hai tệp <ô>_A.npz (đủ cảnh) và <ô>_B.npz (đã bỏ vật che) ở 
 
 Cây, bụi, đá, cỏ, hoa nằm trong THAY không vẽ vào lớp thô (vẫn đổ bóng): pixel_canh.py dán hình vẽ sẵn vào đúng chỗ. Danh
 sách mọi vật đặt theo mẫu (khoá, chỗ, góc, cỡ, số hiệu, đứng trên đất gì) và đèn đêm ở canh.json. Cả thế giới khoảng 50 phút,
-7 GB; thêm --tiep để chạy tiếp phần còn thiếu, --chi-canh để chỉ ghi lại canh.json.
+11 GB; thêm --tiep để chạy tiếp phần còn thiếu, --chi-canh để chỉ ghi lại canh.json.
+
+--ban-do: chỉ xuất lớp thô nhìn thẳng từ trên xuống cho bản đồ phím M (ban_do_pixel.py): ban_do_nen.npz, không có vật đặt
+theo mẫu (nhà, cây, đá… vẽ bằng biểu tượng theo canh.json), khung như mục map của TheGioi.json, khoảng 2 phút.
 """
 import json
 import os
@@ -36,6 +39,7 @@ import tong_mon as TM  # noqa: E402
 MAT_DO = 24          # điểm vẽ mỗi mét, như tông môn (Tools/SectNature.mjs, SectTerrain.mjs)
 SS = 2               # điểm render mỗi điểm vẽ
 MAU = 12             # mẫu mỗi điểm render
+BAN_DO = 5           # điểm render mỗi mét của bản đồ M (ban_do_pixel.py gộp 2 x 2 điểm thành một điểm vẽ)
 LE = 16              # lề quanh mỗi ô (điểm vẽ): viền và bờ nước nhìn sang được ô bên cạnh
 # vật vẽ sẵn thay cho model (đầu tên mẫu)
 THAY = ("Cổ thụ", "Cây green", "Cây maple", "Thông", "Anh đào", "Bụi ", "Đá 0", "Đá 1", "Đá 2", "Đá rêu", "Thụ Yêu",
@@ -149,15 +153,19 @@ def mot_o(t, out, ban, da_in=[False]):
     if not da_in[0]:
         print("[lop] kênh:", " ".join(sorted(L)), flush=True)
         da_in[0] = True
+    np.save(os.path.join(out, f"{t['name']}_{ban}_so.npy"), np.clip(np.round(L["so.X"]), 0, 65535).astype(np.uint16))
+    ghi(L, os.path.join(out, f"{t['name']}_{ban}.npz"))
+
+
+def ghi(L, tep):
     P = ghep(L, "Position", "XYZ")
     f16, u16 = np.float16, np.uint16
     fw = np.array(TM.FORWARD)
-    np.save(os.path.join(out, f"{t['name']}_{ban}_so.npy"), np.clip(np.round(L["so.X"]), 0, 65535).astype(np.uint16))
     dif, glo = ghep(L, "Diffuse Color", "RGB"), ghep(L, "Glossy Color", "RGB")
     trong = np.abs(P).sum(-1) < 1e-6
     so = (P * fw).sum(-1)
     np.savez_compressed(
-        os.path.join(out, f"{t['name']}_{ban}.npz"),
+        tep,
         mau=(dif + np.maximum(glo - 0.08, 0)).astype(f16), sang=ghep(L, "Emission", "RGB").astype(f16),
         nang=(ghep(L, "Diffuse Direct", "RGB") + ghep(L, "Diffuse Indirect", "RGB")).astype(f16),
         huong=ghep(L, "Normal", "XYZ").astype(f16), cao=P[..., 2].astype(np.float32),
@@ -165,6 +173,17 @@ def mot_o(t, out, ban, da_in=[False]):
         vat=np.round(L["Object Index.X"]).astype(u16),
         dat=np.concatenate([ghep(L, "dat1", "RGB"), ghep(L, "dat2", "RGB"), L["dat2a.X"][..., None],
                             L["dat3a.X"][..., None], ghep(L, "dat3", "RGB")], -1).astype(f16))
+
+
+def ban_do(out, ds_vat):
+    """Lớp thô nhìn thẳng từ trên xuống của cả thế giới, cùng khung với ảnh bản đồ (the_gioi.export_map)."""
+    g = D.G["data"]
+    TM.aim_camera(g.x0, g.x0 + g.nx * g.cell, g.y0, g.y0 + g.ny * g.cell, BAN_DO, top_down=True)
+    for ob in ds_vat:
+        ob.visible_camera = False
+    t1 = time.time()
+    ghi(render(os.path.join(out, "_ban_do.exr")), os.path.join(out, "ban_do_nen.npz"))
+    print(f"[lop] bản đồ XONG {time.time() - t1:.1f} s", flush=True)
 
 
 def main():
@@ -222,6 +241,9 @@ def main():
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.filter_width = 0.01
     scene.cycles.max_bounces = 3
+    if "--ban-do" in args:
+        ban_do(out, ds_vat)
+        return
     occ = [ob for ob in TM.occluder_objects() if not ob.get("ghost")]
     for ban in "AB":
         ds = [W.tile(n) for n in o if not (tiep and os.path.exists(os.path.join(out, f"{n}_{ban}.npz")))]

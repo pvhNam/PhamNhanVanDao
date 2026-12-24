@@ -356,6 +356,16 @@ def chon(L, so):
     return r
 
 
+def loi_mon(P, x, y):
+    """Vẽ lối mòn cát (quy_hoach.TRAILS) lên lớp loại đất của các điểm đại diện, x, y là chỗ của điểm trên mặt bằng."""
+    from quy_hoach import trail_cover
+    c = trail_cover(x, y)
+    if c.any():
+        d = P["dat"] = P["dat"].copy()
+        d[..., 6] = np.maximum(d[..., 6], c)                # cát
+        d[..., 1] = np.minimum(d[..., 1], 1 - c)            # không còn đá lộ
+
+
 def trung_vi(a):
     return np.median(np.stack([lan(a, j, i) for j in (-1, 0, 1) for i in (-1, 0, 1)]), 0)
 
@@ -388,6 +398,8 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
     ra = np.zeros((h, w, 3))
     # ---- đất
     la_dat = kieu == "dat"
+    v = v0 + O - (j - le + .5) / G
+    loi_mon(P, u0 + (i - le + .5) / G, S30 * v + C30 * np.where(sau > 5e3, 0, sau))
     d = P["dat"]
     n1 = nhieu(gx, gy, 18, 71) * .6 + nhieu(gx, gy, 6, 72) * .4 - .5
     rang = n1 * .42 + (bam(gx, gy, 73) - .5) * .06

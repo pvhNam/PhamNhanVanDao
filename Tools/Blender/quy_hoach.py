@@ -176,6 +176,26 @@ ROADS = [
     dict(kind="da", w=3.5, pts=[(148, 76), (148, 96)]),
 ]
 
+# Lối mòn chỉ vẽ lên mặt đất (cảnh pixel và bản đồ M): không san đất, không dọn cây, không đổi va chạm hay số hiệu vật
+# che, nên thêm một lối chỉ phải vẽ lại vài ô bằng pixel_canh.py. Điểm uốn phải nằm trên chỗ đi được.
+TRAILS = [
+    # Huyết Thú Nguyên: bến sông (trận môn Đông Bắc) → truyền tống trận thứ hai → chân cầu đá sang Yêu Vương Điện
+    dict(w=3.0, pts=[(105.5, 50.5), (114, 50.9), (122, 51.9), (129.5, 52.5), (134.5, 52.8), (140, 54.0), (144, 55.2),
+                     (148.5, 55.0)]),
+]
+
+
+def trail_cover(x, y):
+    """Độ phủ 0..1 của các lối mòn (TRAILS) tại những điểm mặt bằng x, y; mép mềm 0,5 m."""
+    r = np.zeros(np.broadcast(x, y).shape)
+    for t in TRAILS:
+        for (ax, ay), (bx, by) in zip(t["pts"], t["pts"][1:]):
+            dx, dy = bx - ax, by - ay
+            k = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+            r = np.maximum(r, np.clip(.5 + (t["w"] / 2 - np.hypot(x - ax - k * dx, y - ay - k * dy)) / .5, 0, 1))
+    return r
+
+
 # Cầu: a → b qua sông; go (gỗ) hoặc da (đá). Lội: bãi đá qua sông.
 BRIDGES = [
     dict(a=(-92, -46), b=(-74, -45), w=3.5, kind="go", note="cầu gỗ cổng tây"),
@@ -193,26 +213,32 @@ FORDS = []
 # Trận môn của Hộ Sơn Đại Trận (CongChuyenCanh.cs). Dải đất quanh tông môn mà camera thấy ô nền tông môn (thế giới chưa
 # dựng chung với tông môn, giai đoạn 5) là kết giới của tông môn: cột trấn giới dựng ở mép, không đi vào được. Mỗi
 # đường, cầu đi vào kết giới có một trận môn: bước vào khung `rect` (x0, y0, x1, y1), đang đi về phía kết giới, thì
-# sang cổng `to` (scene, mã cổng) của tông môn. Ra cổng nào của tông môn thì đứng ở `arrive` của trận môn ghép với
-# cổng đó (tây, nam, đông, bắc). Khung phải phủ mép chỗ đi được; arrive nằm trên chỗ tới được, ngoài khung, về phía
-# người chơi đi tới (hướng từ arrive tới giữa khung là hướng bước vào). clear=True: không đặt cột trấn giới trong khung
-# (nới `WARD_CLEAR` m), đổi thì phải render lại ô ở đó. Cổng phía tông môn khai báo trong CongChuyenCanh.cs.
-# Chỗ tới của bốn trận môn chính (ra từ cổng tông môn) đặt trên đường, cách màn sáng 7–21 m về phía vùng: tới sát
-# màn sáng thì nhìn như vẫn đứng ở cửa tông môn (20/12/2026). Hướng bước vào vẫn là hướng từ chỗ tới về giữa khung.
+# sang cổng `to` (scene, mã cổng) của tông môn. Ghép một đối một: mỗi trận môn có một cổng, một nhánh đường riêng phía
+# tông môn (CongChuyenCanh.SectGates), đi ra nhánh nào thì đứng ở `arrive` của trận môn đó. Khung phải phủ mép chỗ đi
+# được; arrive nằm trên chỗ tới được, ngoài khung, về phía người chơi đi tới (hướng từ arrive tới giữa khung là hướng
+# bước vào, trừ khi khai báo `into`). clear=True: không đặt cột trấn giới trong khung (nới `WARD_CLEAR` m), đổi thì phải
+# render lại ô ở đó. Cổng phía tông môn khai báo trong CongChuyenCanh.cs.
+# Chỗ tới đặt trên đường, cách khung chừng 3 m: thấy ngay trận môn vừa ra, đi nhầm thì quay lại mất một hai bước (người
+# chơi chọn 24/12/2026; trước đó cách 7–21 m, thấy xa quá). Dời chỗ tới thì vẽ lại các ô quanh đó (pixel_canh.cho_giu
+# không để cây che chỗ này).
 PORTALS = [
     dict(id="tran_mon_tay", title="Trận môn Tây · Thanh Huyền Tông", rect=(-106.2, -48.4, -104.0, -44.4),
-         arrive=(-119.0, -45.3), to=("ThanhHuyenTong", "cong_tay"), clear=False),
+         arrive=(-109.6, -44.6), into=(1.0, 0.0), to=("ThanhHuyenTong", "cong_tay"), clear=False),
     dict(id="tran_mon_nam", title="Trận môn Nam · Thanh Huyền Tông", rect=(7.5, -115.0, 12.5, -112.8),
-         arrive=(10.0, -131.0), to=("ThanhHuyenTong", "cong_nam"), clear=False),
+         arrive=(10.0, -118.1), to=("ThanhHuyenTong", "cong_nam"), clear=False),
     dict(id="tran_mon_dong", title="Trận môn Đông · Thanh Huyền Tông", rect=(102.0, -44.6, 106.2, -40.7),
-         arrive=(125.0, -32.0), to=("ThanhHuyenTong", "cong_dong")),
+         arrive=(109.4, -42.1), to=("ThanhHuyenTong", "cong_dong")),
     dict(id="tran_mon_bac", title="Trận môn Bắc · Thanh Huyền Tông", rect=(1.0, 150.5, 7.0, 154.0),
-         arrive=(3.3, 161.0), to=("ThanhHuyenTong", "cong_hau_son"), clear=False),
-    # hai đường nữa đi vào kết giới: cầu gỗ Bách Dược (gần cổng đông nhất), đường Thần Thảo Cốc lên cầu gỗ (gần cổng nam)
+         arrive=(3.3, 157.1), to=("ThanhHuyenTong", "cong_hau_son"), clear=False),
+    # các nhánh rẽ ngoài cổng tông môn: nhánh nam của cổng đông → cầu gỗ Bách Dược; nhánh phải của Cổng Tạp Dịch → bờ
+    # đông Thần Thảo Cốc; nhánh bắc của cổng đông → bến sông cạnh truyền tống trận thứ hai của Huyết Thú Nguyên
     dict(id="cau_go_bach_duoc", title="Trận môn cầu gỗ Bách Dược", rect=(102.0, -89.0, 106.4, -85.1),
-         arrive=(110.5, -87.7), to=("ThanhHuyenTong", "cong_dong")),
+         arrive=(109.6, -87.6), to=("ThanhHuyenTong", "cong_dong_nam")),
+    # đường chạy chéo đông bắc qua khung: khai báo hướng bước vào, không theo hướng từ chỗ tới
     dict(id="duong_than_thao", title="Trận môn đường Thần Thảo", rect=(46.5, -115.0, 52.0, -113.3),
-         arrive=(49.2, -117.5), to=("ThanhHuyenTong", "cong_nam")),
+         arrive=(47.5, -118.2), into=(0.4, 1.0), to=("ThanhHuyenTong", "cong_nam_phai")),
+    dict(id="tran_mon_dong_bac", title="Trận môn Đông Bắc · Thanh Huyền Tông", rect=(106.2, 47.8, 108.9, 53.2),
+         arrive=(111.5, 50.5), to=("ThanhHuyenTong", "cong_dong_bac"), clear=False),
 ]
 WARD_CLEAR = 2.5
 
