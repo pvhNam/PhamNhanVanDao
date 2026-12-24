@@ -17,7 +17,7 @@ MonoBehaviour:
   kind: 1
   description: "T\u0103ng 25% t\u1ED1c \u0111\u1ED9 \u0111i, ch\u1EA1y v\u00E0 bay trong 60 gi\u00E2y. Hi\u1EC7u l\u1EF1c k\u1EBFt th\u00FAc khi r\u1EDDi c\u1EA3nh."
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 63bb16c3e9b6f8d5a037b7aaddf1e3df, type: 3}
   iconKey: pill
   use: 1
   power: 0

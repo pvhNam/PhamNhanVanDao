@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q01_ThanhLang
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: thanh_lang
+  title: Thanh Lang
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 3"
+  hp: 160
+  damage: 9
+  walkSpeed: 1.15
+  runSpeed: 5.4
+  sight: 8.5
+  leash: 24
+  roam: 4.5
+  lunge: 2.8
+  biteRadius: 0.85
+  windup: 0.65
+  cooldown: 1.8
+  drops:
+  - itemId: da_soi
+    chance: 0.6
+    min: 1
+    max: 1
+  - itemId: nanh_soi
+    chance: 0.35
+    min: 1
+    max: 2
+  - itemId: yeu_dan_ha
+    chance: 0.12
+    min: 1
+    max: 1
+  respawnSeconds: 180
+  atlas: {fileID: 2800000, guid: db4819229d89482fab3da4a54b4c5ae5, type: 3}
+  frames: {fileID: 4900000, guid: cf0df129ca7c4ace84ee32327c821d62, type: 3}
+  walkStride: 0.77
+  runStride: 2.58
+  shadow: {x: 1.9, y: 0.85}
+  muzzle: 0.85
+  radius: 0.38
+  camps:
+  - id: thanh_lang_van_yeu
+    scene: Vung_van_yeu
+    spots:
+    - {x: -134.625, y: 37.625}
+    - {x: -139.125, y: 33.875}
+    - {x: -129.375, y: 35.375}
+    - {x: -136.125, y: 30.875}

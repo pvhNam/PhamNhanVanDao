@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP11_NocOng
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: noc_ong
+  title: "N\u1ECDc Ong"
+  kind: 0
+  description: "Ng\u00F2i \u0110\u1ED9c Phong c\u00F2n nguy\u00EAn t\u00FAi n\u1ECDc t\u00EDm. M\u1ED9t gi\u1ECDt \u0111\u1EE7 l\u00E0m t\u00EA c\u00E1nh tay, n\u1EEDa gi\u1ECDt l\u1EA1i l\u00E0 thu\u1ED1c gi\u1EA3m \u0111au."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 1128abda4e62d45a2bc3e0c4f633554e, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

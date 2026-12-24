@@ -144,10 +144,10 @@ namespace PhamNhanVanDao.Items
                 case ItemUse.Swift when player.bag.Boost > 0:
                     reason = "Đang tăng tốc";
                     return false;
-                case ItemUse.Heal when player.hp >= PlayerState.MaxHp:
+                case ItemUse.Heal when player.hp >= player.HpLimit:
                     reason = "Khí huyết đang đầy";
                     return false;
-                case ItemUse.Qi when player.qi >= PlayerState.MaxQi:
+                case ItemUse.Qi when player.qi >= player.QiLimit:
                     reason = "Linh lực đang đầy";
                     return false;
                 default:
@@ -166,10 +166,10 @@ namespace PhamNhanVanDao.Items
                     player.bag.StartBoost(item.seconds > 0f ? item.seconds : 60f);
                     break;
                 case ItemUse.Heal:
-                    player.hp = Mathf.Min(PlayerState.MaxHp, player.hp + item.power);
+                    player.hp = Mathf.Min(player.HpLimit, player.hp + item.power);
                     break;
                 case ItemUse.Qi:
-                    player.qi = Mathf.Min(PlayerState.MaxQi, player.qi + item.power);
+                    player.qi = Mathf.Min(player.QiLimit, player.qi + item.power);
                     break;
             }
             Bag.Remove(item.id, 1);

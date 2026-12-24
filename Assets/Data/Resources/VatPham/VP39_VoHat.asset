@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP39_VoHat
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: vo_hat
+  title: "V\u1ECF H\u1EA1t"
+  kind: 0
+  description: "M\u1EA3nh gi\u00E1p l\u01B0ng Sa H\u1EA1t, c\u00E1t m\u00E0i bao n\u0103m v\u1EABn kh\u00F4ng m\u00F2n. Gh\u00E9p l\u00E0m mi\u1EBFng h\u1ED9 t\u00E2m th\u00EC \u0111ao th\u01B0\u1EDDng ch\u00E9m kh\u00F4ng v\u00E0o."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: a93fdb739f40296451bb29bcfd6888cb, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

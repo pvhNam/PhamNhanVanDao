@@ -57,7 +57,7 @@ Hệ quả:
 - **Chiến đấu:**
   - Trận thật nằm trong sân thử `SanThuChieuThuc` (`SkillTrialArena`): scene riêng, toạ độ pixel riêng, vào bằng chuyển scene.
   - Ngoài thế giới mới có động tác đâm kiếm (`HeroActions.Attacking`), chưa có mục tiêu nào nhận đòn.
-- **Vật phẩm:** đã có từ ngày 16/12/2026 (`ItemDefinition`, `ItemBook.Give`, `ItemCollected`, mục tiêu `Collect`), cùng điểm hái linh thảo, linh thạch trong tông môn. Còn thiếu quái rơi đồ.
+- **Vật phẩm:** đã có từ ngày 16/12/2026 (`ItemDefinition`, `ItemBook.Give`, `ItemCollected`, mục tiêu `Collect`), cùng điểm hái linh thảo, linh thạch trong tông môn. Điểm hái ngoài thế giới (34 chỗ, tám loại) có từ ngày 22/12/2026. Quái rơi đồ có từ ngày 23/12/2026 (Thanh Lang, Độc Chu).
 - **Lớp mặt nạ M** chỉ có ba kênh RGB (nước, thác, lá) và đã dùng hết. Dung nham cần thêm kênh.
 
 ## 4. Quy hoạch thế giới
@@ -200,6 +200,18 @@ Mỗi vùng có 1–3 truyền tống trận và một **bia trấn vực**. Ch�
 
 ### 5.5 Quái
 
+> **Đã làm ngày 23/12/2026: Thanh Lang**, một bầy bốn con ở Vạn Yêu Lâm quanh (−134, 36). Khác thiết kế bên dưới ở ba chỗ:
+>
+> - Ổ của từng con khai báo trong asset `EnemyDefinition` (mục `camps`), không xuất từ Blender.
+> - Tìm mục tiêu bằng `Enemy.Within(tâm, bán kính, danh sách)`, không dùng lớp va chạm `Enemy`: quái không có collider nên không chặn đường và không cản đòn.
+> - Không dùng đòn tạm: đòn đánh thường và mọi chiêu thức nối thẳng vào quái (`SectCombat.Foes.cs`).
+>
+> **Độc Chu** (cùng ngày): ổ bốn con quanh (−192, 33) và ổ hai con quanh (−185, 8), nấp trên cây thả tơ xuống, cắn và phun nọc, gây độc theo thời gian (`HeroHealth.Poison`).
+>
+> **Thụ Yêu** (24/12/2026), tinh anh đầu tiên: một con ở (−156, −18) trước cây tím khổng lồ, giả làm cây, giáng hai tay, gọi rễ đâm lên theo vòng báo, đòn nhẹ không làm khựng, sống lại sau 15 phút.
+>
+> Quái đánh người chơi đi qua `HeroHealth.Hurt`. Sát thương dùng đúng công thức của bia tập (`SectCombat.Damage`). Còn phải thống nhất với TV2: đánh quái có bắt buộc tốn linh lực và hồi chiêu không.
+
 - **`EnemyDefinition`** (ScriptableObject, giống `QuestDefinition`):
   - Mã, tên, vùng, cảnh giới, khí huyết, sát thương, tốc độ.
   - Kiểu hành vi, tầm phát hiện, tầm bỏ đuổi.
@@ -262,8 +274,8 @@ Chỉ thêm trường có giá trị mặc định, nên không cần tăng `Sav
 
 **Tiến độ (17/12/2026):**
 - Giai đoạn 1 đã có hệ vật phẩm, `WorldState`, điểm hái và khung tải vùng. Khung tải vùng chạy thử bằng hai vùng xám: hai vùng khớp mép từng điểm ảnh, va chạm không có tường giả ở ranh giới. Hai vùng xám đã bỏ khi có vùng thật.
-- Giai đoạn 2 đang làm: cảnh thật của Tiên Phong Doanh và Vạn Yêu Lâm (bố cục, đi lại, kết giới, ô nền), render đẹp ở 128 mẫu: đường và sân lát đá, đồ trong trại, đá cũ có rêu, dây leo, dương xỉ, nấm, cỏ mọc thành búi. Chưa có quái, NPC, điểm hái và nhiệm vụ ở vùng mới.
-- Cảnh của sáu vùng còn lại (giai đoạn 4, phần Blender) dựng ngày 17/12/2026, cùng lượt với texture ảnh chụp CC0 (Poly Haven) cho mặt đất và vật của cả tám vùng: Thần Thảo Cốc (đồng hoa, ruộng linh mễ, vườn anh đào, tổ ong), Bách Dược Sơn (Dược Các, ruộng thuốc bậc thang, hồ sen, rừng nấm), Linh Thạch Khoáng Động (mỏ lộ thiên, đường ray, cửa hầm, tinh thạch), Huyền Tinh Sơn Mạch (dải núi tuyết, đình, cờ phướn, tinh thể tím), Huyết Thú Nguyên (đất đỏ, Sa Nguyên, hẻm, xương thú khổng lồ), Yêu Vương Điện (thành quỷ, điện, núi lửa, vực dung nham, cầu kết giới Trúc Cơ). Quái, điểm hái, nhiệm vụ của các vùng này làm sau.
+- Giai đoạn 2 đang làm: cảnh thật của Tiên Phong Doanh và Vạn Yêu Lâm (bố cục, đi lại, kết giới, ô nền), render đẹp ở 128 mẫu: đường và sân lát đá, đồ trong trại, đá cũ có rêu, dây leo, dương xỉ, nấm, cỏ mọc thành búi. Chưa có quái, NPC và nhiệm vụ ở vùng mới.
+- Cảnh của sáu vùng còn lại (giai đoạn 4, phần Blender) dựng ngày 17/12/2026, cùng lượt với texture ảnh chụp CC0 (Poly Haven) cho mặt đất và vật của cả tám vùng: Thần Thảo Cốc (đồng hoa, ruộng linh mễ, vườn anh đào, tổ ong), Bách Dược Sơn (Dược Các, ruộng thuốc bậc thang, hồ sen, rừng nấm), Linh Thạch Khoáng Động (mỏ lộ thiên, đường ray, cửa hầm, tinh thạch), Huyền Tinh Sơn Mạch (dải núi tuyết, đình, cờ phướn, tinh thể tím), Huyết Thú Nguyên (đất đỏ, Sa Nguyên, hẻm, xương thú khổng lồ), Yêu Vương Điện (thành quỷ, điện, núi lửa, vực dung nham, cầu kết giới Trúc Cơ). Điểm hái của các vùng có từ ngày 22/12/2026. Quái, nhiệm vụ của các vùng này làm sau.
 - Luật camera (không thấy ô nền tông môn) chặn phần lớn Huyền Tinh (chỉ đi được dải núi tuyết y 150–185), phía bắc Thần Thảo Cốc và phía đông Linh Thạch tới giai đoạn 5. Cầu Tiên Phong Doanh → Thần Thảo Cốc dời xuống y −139, đi từ cổng nam doanh trại (cổng đông vẫn đóng).
 - 18/12/2026: render xong cả 100 ô ở 128 mẫu (ba buổi, nhờ `--tiep`), đã chép vào `Assets/Art/TheGioi`.
 - 19/12/2026: Hồ Linh Dược nằm trên đất thấp hơn mặt nước, nhìn như nổi lơ lửng (mép tròn, dải bóng đen bên dưới). Bờ tây và nam thành hồ đắp có tường đá; đoạn đầu Suối Dược chảy ra từ hồ được kè đá bờ tây. Render lại năm ô quanh hồ và lớp O của mọi ô (một cây mọc trong nước bị dọn làm lệch số hiệu vật che của Bách Dược).
@@ -274,6 +286,11 @@ Chỉ thêm trường có giá trị mặc định, nên không cần tăng `Sav
 - 20/12/2026 (chiều): Nối tông môn và thế giới theo phương án A, Hộ Sơn Đại Trận. Tông môn có thêm cổng tây, cổng đông (tường ngoài, y −45, đúng chỗ đường của thế giới đã chừa) và cổng hậu sơn (chân núi sau Sân Triệu Tập, có bậc đá lên rừng). Dải đất quanh tông môn là kết giới; mỗi đường đi vào kết giới có một trận môn (`quy_hoach.PORTALS`, quầng sáng và màn sáng dựng lúc chạy): Tây ↔ cổng tây, Nam ↔ Cổng Tạp Dịch, Đông ↔ cổng đông, Bắc (dải tuyết Huyền Tinh) ↔ cổng hậu sơn; cầu gỗ Bách Dược vào cổng đông, đường Thần Thảo vào cổng nam. Bỏ cú nhảy trong cùng thế giới giữa cầu gỗ và đường Thần Thảo. Chỉ chuyển khi đang bước về phía kết giới, đi dọc mép thì không. Giai đoạn 5 (online) vẫn gộp tông môn thành một vùng của thế giới (phương án C). Tới sát cổng tông môn thì báo cổng dẫn đi đâu; bản đồ M của tông môn có vòng vàng ở bốn cổng. Bản đồ nắng của tông môn và thế giới bỏ bóng ngọn cỏ (nhân vật không còn tối đi khi đi trên bãi cỏ).
 - 20/12/2026 (tối): Bản đồ M của thế giới (`WorldMap.cs`, ảnh `TheGioi_Map.jpg` từ `the_gioi.py -- map`): cả thế giới với tông môn ở giữa, sương mờ phủ chỗ chưa đi (đi tới đâu tan tới đó, lưu `PlayerState.worldSeen`), tên vùng, địa danh; bản đồ góc là khung 110 m quanh nhân vật, ghi tên vùng. Truyền tống trận của thế giới: đứng lên một lần thì kích hoạt (`PlayerState.worldArrays`), rồi dịch chuyển tới từ bản đồ M. Qua trận môn, cổng và dịch chuyển: màn đen ngay, hiện ngay, nhân vật đứng sẵn ở chỗ tới. Chỗ tới của bốn trận môn chính dời ra 7–21 m theo đường về phía vùng (trước đó đặt sát màn sáng, ra cổng đông nhìn như vẫn đứng ở cửa tông môn). Vào vùng núi cao (Huyền Tinh) nhân vật không còn trượt từ độ cao 0 lên (bị nền che suốt đoạn đó): đặt ngay khi nền vùng nạp xong. Bấm Play ở scene thế giới thì bắt đầu ở tông môn, cạnh Cổng Tạp Dịch. Huyền Tinh: đất quanh truyền tống trận san phẳng (đài từng lún nửa vào sườn tuyết), sân lát, lối đá từ trận môn Bắc, tinh thể băng ở bãi Băng Linh, Băng Tinh Các trên bệ đá phía tây, trạm nghỉ của tu sĩ phía đông, thêm thông, đá, cờ phướn.
 - 22/12/2026: Ảnh nền tươi sáng hơn mà vẫn chân thật: hậu kỳ `Tools/Blender/phong_cach.py` trên ô đã render, không render lại (nâng vùng tối, cỏ lá từ xanh ô liu sang xanh lá tươi, nước trong hơn, chỗ sáng hơi ấm, rõ nét thêm chút); ảnh bản đồ M đổi màu theo. Đã thử kiểu "anime trộn pixel 3D" (làm mờ thành nét cọ, gom khối, viền) nhưng người dùng thấy mất chân thật nên bỏ. Còn để sau: hiệu ứng lúc chạy (bóng mây trôi, màu theo giờ).
+- 23/12/2026: Quái đầu tiên của giai đoạn 2, bầy Thanh Lang ở Vạn Yêu Lâm: hình 3D có động tác, vây và lao cắn có vòng đỏ báo trước, rơi đồ, sống lại, tính cho nhiệm vụ (mục 5.5). Chiêu thức đã trúng quái (việc gắn chiêu của giai đoạn 3, làm trước). Giai đoạn 2 còn thiếu loại quái thường thứ hai (Độc Chu), tinh anh (Thụ Yêu), NPC và nhiệm vụ ở Tiên Phong Doanh.
+- 23/12/2026 (tối): Thanh Lang, 48 biểu tượng vật phẩm và hình sáu loại điểm hái ngoài thế giới đổi sang tranh pixel (`Tools/Blender/pixel.py`), theo bản tông môn pixel mà nhóm đang cân nhắc. Cảnh tám vùng vẫn là ảnh chân thật nên quái và điểm hái còn lệch kiểu với nền. Hình linh thảo, linh thạch (`Assets/Art/Sect3D`, dùng cả trong tông môn) cũng đã đổi.
+- 23/12/2026 (khuya): Độc Chu, loại quái thường thứ hai của Vạn Yêu Lâm, hình pixel ngay từ đầu (mục 5.5). Giai đoạn 2 còn thiếu tinh anh (Thụ Yêu), NPC và nhiệm vụ ở Tiên Phong Doanh.
+- 24/12/2026: Thụ Yêu, tinh anh của Vạn Yêu Lâm, hình pixel (mục 5.5). Quái của giai đoạn 2 đã đủ; còn thiếu NPC và nhiệm vụ ở Tiên Phong Doanh.
+- 24/12/2026 (chiều): Cảnh tám vùng vẽ lại thành tranh pixel cho khớp tông môn pixel của Hoài Nam trên `main`: 100 ô, 24 điểm mỗi mét (`Tools/WorldNature.mjs`, `the_gioi_lop.py`, `pixel_canh.py`), shader riêng `TheGioiPixel.shader` (nước, thác, lửa, lá động theo từng điểm vẽ). Bố cục, va chạm, độ cao, số hiệu vật che giữ nguyên. Ảnh chân thật cất ở `Logs/LuuTru_TheGioiChanThat_20261224`. Bản đồ M vẫn dùng ảnh cũ. Tông môn trên nhánh này vẫn là bản chân thật tới khi gộp `main`.
 - **Còn thiếu:** số đo bộ nhớ và thời gian nạp trong bản build (bảng F3 trong game).
 
 | Giai đoạn | Việc | Xong khi | Vai trò chính |

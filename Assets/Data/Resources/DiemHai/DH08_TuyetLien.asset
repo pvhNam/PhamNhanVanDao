@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e3c1a9b5d2f4c6e8a0b1c2d3e4f5a6b, type: 3}
+  m_Name: DH08_TuyetLien
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.GatherDefinition
+  id: tuyet_lien_huyen_tinh
+  title: "Tuy\u1EBFt Li\u00EAn"
+  verb: "H\u00E1i"
+  scene: Vung_huyen_tinh
+  itemId: tuyet_lien
+  min: 1
+  max: 1
+  holdSeconds: 1.5
+  respawnSeconds: 1800
+  sprite: {fileID: 21300000, guid: 8fcf2a263b88489f8541245ffff90744, type: 3}
+  spent: {fileID: 21300000, guid: 5b33d38ddeae467daa37687e42a69f79, type: 3}
+  glow: {r: 0.75, g: 0.92, b: 1, a: 0.4}
+  block: 0
+  spots:
+  - id: tuyet_lien_huyen_tinh_01
+    point: {x: -9.875, y: 164.125}
+  - id: tuyet_lien_huyen_tinh_02
+    point: {x: 17.625, y: 172.625}

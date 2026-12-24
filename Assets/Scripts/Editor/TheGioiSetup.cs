@@ -16,8 +16,8 @@ namespace PhamNhanVanDao.EditorTools
 {
     /// <summary>
     /// Menu Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng): dựng scene gốc TheGioi.unity và một scene cho mỗi
-    /// vùng (Assets/Scenes/TheGioi/Vung_&lt;mã&gt;.unity) từ dữ liệu Tools/Blender/the_gioi.py xuất ra, đã chép vào
-    /// Assets/Art/TheGioi. Scene vùng chỉ có nền render sẵn (<see cref="TongMonBackdrop"/> kèm lõi mặt bằng dạng đa
+    /// vùng (Assets/Scenes/TheGioi/Vung_&lt;mã&gt;.unity) từ dữ liệu Tools/Blender/the_gioi.py và ô nền pixel
+    /// Tools/Blender/pixel_canh.py xuất ra, đã chép vào Assets/Art/TheGioi. Scene vùng chỉ có nền render sẵn (<see cref="TongMonBackdrop"/> kèm lõi mặt bằng dạng đa
     /// giác) và va chạm. Scene vùng cũ không còn trong TheGioi.json (vùng thử, vùng đổi mã) bị xoá khỏi thư mục và
     /// Build Settings.
     /// Scene gốc chép từ Thanh Huyền Tông rồi bỏ hết phần của tông môn, giữ nhân vật, camera, ánh sáng, ngày đêm và giao
@@ -32,7 +32,7 @@ namespace PhamNhanVanDao.EditorTools
         private const string SectScene = "Assets/Scenes/ThanhHuyenTong.unity";
         private const string WorldScene = "Assets/Scenes/" + WorldStreamer.SceneName + ".unity";
         private const string RegionFolder = "Assets/Scenes/TheGioi";
-        private const string ShaderPath = TongMonImport.Folder + "TongMonBackdrop.shader";
+        private const string ShaderPath = TongMonImport.WorldFolder + "TheGioiPixel.shader";
 
 #pragma warning disable 0649 // JsonUtility điền
         [Serializable] private sealed class WorldData
@@ -179,26 +179,31 @@ namespace PhamNhanVanDao.EditorTools
         /// <summary>
         /// Ảnh ô nền chép vào cùng lúc với thay đổi code có thể được nhập trước khi luật nhập (<see cref="TongMonImport"/>)
         /// kịp biên dịch, nên giữ kiểu mặc định: ảnh độ sâu bị nén 8 bit sRGB, mặt đất "gần" camera hơn và che mất nhân
-        /// vật; số hiệu vật che hỏng nên vật che không mờ. Thấy ảnh D_ hoặc O_ nào chưa đúng kiểu thì nhập lại cả thư mục.
+        /// vật; số hiệu vật che hỏng nên vật che không mờ; ảnh pixel bị nén thì lem màu, nước đứng im. Thấy ảnh nào chưa
+        /// đúng kiểu thì nhập lại cả thư mục.
         /// </summary>
         private static void EnsureTileImport(string folder, RegionData data)
         {
-            string[] values = data.tiles.SelectMany(t => new[] { folder + "D_" + t.name + ".png", folder + "O_" + t.name + ".png" })
-                .ToArray();
+            string[] values = data.tiles.SelectMany(t => new[] { "A_", "B_", "D_", "O_", "L_", "M_" }
+                .Select(layer => folder + layer + t.name + ".png")).ToArray();
             if (!values.Any(WrongImport))
                 return;
-            Debug.Log($"[Thế giới] Ảnh ô nền trong {folder} chưa nhập đúng kiểu (độ sâu, số hiệu 16 bit): nhập lại cả thư mục, " +
-                      "lần đầu mất vài phút vì phải nén ảnh màu.");
+            Debug.Log($"[Thế giới] Ảnh ô nền trong {folder} chưa nhập đúng kiểu (độ sâu, số hiệu 16 bit; ảnh pixel không nén): " +
+                      "nhập lại cả thư mục.");
             AssetDatabase.ImportAsset(folder.TrimEnd('/'), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive);
             string still = values.FirstOrDefault(WrongImport);
             if (still != null)
-                throw new InvalidOperationException($"{still} vẫn chưa ở dạng R16 sau khi nhập lại: kiểm tra TongMonImport.cs.");
+                throw new InvalidOperationException($"{still} vẫn chưa đúng kiểu sau khi nhập lại: kiểm tra TongMonImport.cs.");
         }
 
         private static bool WrongImport(string path)
         {
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
                 return false;
+            if (TongMonImport.IsPixelTile(path))
+                return importer.mipmapEnabled || importer.filterMode != FilterMode.Point ||
+                       importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                       importer.sRGBTexture == Path.GetFileName(path).StartsWith("M_");
             return importer.sRGBTexture || importer.GetPlatformTextureSettings("Standalone").format != TextureImporterFormat.R16;
         }
 
@@ -211,11 +216,11 @@ namespace PhamNhanVanDao.EditorTools
                 {
                     name = t.name,
                     area = new Rect(t.u, t.v, t.w, t.h),
-                    color = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "A_" + t.name + ".jpg"),
-                    behind = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "B_" + t.name + ".jpg"),
+                    color = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "A_" + t.name + ".png"),
+                    behind = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "B_" + t.name + ".png"),
                     depth = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "D_" + t.name + ".png"),
                     ids = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "O_" + t.name + ".png"),
-                    lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".jpg"),
+                    lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".png"),
                     motion = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "M_" + t.name + ".png"),
                 };
                 if (tile.color == null || tile.depth == null)

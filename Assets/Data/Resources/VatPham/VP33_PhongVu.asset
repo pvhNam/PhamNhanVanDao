@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP33_PhongVu
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: phong_vu
+  title: "Phong V\u0169"
+  kind: 0
+  description: "L\u00F4ng c\u00E1nh Phong \u01AFng, bu\u00F4ng tay l\u00E0 t\u1EF1 bay ng\u01B0\u1EE3c gi\u00F3. Kh\u1EAFc tr\u1EADn Khinh Th\u00E2n l\u00EAn \u0111\u00F3 th\u00EC ng\u01B0\u1EDDi c\u0169ng nh\u1EB9 theo."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 0cc2dd067731c455c11f0aec5e5fc105, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

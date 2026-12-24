@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q03_ThuYeu
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: thu_yeu
+  title: "Th\u1ee5 Y\u00eau"
+  rank: "Tinh anh \u00b7 Luy\u1ec7n Kh\u00ed t\u1ea7ng 5"
+  hp: 1600
+  damage: 22
+  walkSpeed: 0.8
+  runSpeed: 1.5
+  sight: 9
+  leash: 16
+  roam: 0
+  lunge: 2.3
+  biteRadius: 1.45
+  windup: 1
+  cooldown: 2.4
+  recover: 1.15
+  turnSpeed: 170
+  steady: 5
+  disguise: 4.2
+  rootRange: {x: 2.6, y: 11}
+  rootDamage: 12
+  rootRadius: 0.95
+  rootCount: 3
+  rootWindup: 0.75
+  rootFuse: 0.85
+  rootGap: 0.55
+  rootCooldown: 7
+  drops:
+  - itemId: linh_moc
+    chance: 1
+    min: 2
+    max: 3
+  - itemId: loi_thu_yeu
+    chance: 0.5
+    min: 1
+    max: 1
+  - itemId: yeu_dan_trung
+    chance: 0.35
+    min: 1
+    max: 1
+  respawnSeconds: 900
+  atlas: {fileID: 2800000, guid: 35117f9b4934493593574fdb9615b3c2, type: 3}
+  frames: {fileID: 4900000, guid: 53432d09021b4ed9b8e6a5b024be9a4b, type: 3}
+  walkStride: 0.64
+  runStride: 0.64
+  shadow: {x: 2.7, y: 2.4}
+  muzzle: 1.3
+  radius: 0.6
+  camps:
+  - id: thu_yeu_van_yeu
+    scene: Vung_van_yeu
+    spots:
+    - {x: -156.125, y: -18.125}

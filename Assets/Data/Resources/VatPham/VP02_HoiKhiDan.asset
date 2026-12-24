@@ -17,7 +17,7 @@ MonoBehaviour:
   kind: 1
   description: "Vi\u00EAn \u0111an m\u00E0u lam nh\u1EA1t, tan tr\u00EAn \u0111\u1EA7u l\u01B0\u1EE1i th\u00E0nh m\u1ED9t lu\u1ED3ng m\u00E1t l\u1EA1nh ch\u1EA3y xu\u1ED1ng \u0111an \u0111i\u1EC1n. H\u1ED3i 40 linh l\u1EF1c."
   maxStack: 99
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3177c8f91ee8375f68f3ce12079fa502, type: 3}
   iconKey: pill
   use: 3
   power: 40

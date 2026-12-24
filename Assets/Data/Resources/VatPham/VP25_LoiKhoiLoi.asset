@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP25_LoiKhoiLoi
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: loi_khoi_loi
+  title: "L\u00F5i Kh\u00F4i L\u1ED7i"
+  kind: 0
+  description: "Tr\u00E1i tim \u0111\u00E1 c\u1EE7a kh\u00F4i l\u1ED7i canh m\u1ECF, v\u00F2ng \u0111\u1ED3ng kh\u1EAFc tr\u1EADn v\u0103n v\u1EABn quay ch\u1EADm. Ng\u01B0\u1EDDi th\u1EDDi c\u1ED5 l\u00E0m ra n\u00F3, nay kh\u00F4ng ai ch\u1EBF l\u1EA1i \u0111\u01B0\u1EE3c."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 5f2e17862811eb9e1ea422739475213d, type: 3}
+  iconKey: stone
+  use: 0
+  power: 0
+  seconds: 0

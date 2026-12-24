@@ -54,6 +54,7 @@ namespace PhamNhanVanDao.World
         }
 
         internal static Vector3 PresentedFeet(SectCombat.Post post) =>
+            post.Foe ? post.Ground+Vector3.up*post.Foe.Lift :
             (post.Seal.Held ? post.Ground : KnockFeet(post))+Vector3.up*post.AirHeight;
 
         private static Vector3 KnockFeet(SectCombat.Post post)
@@ -90,7 +91,8 @@ namespace PhamNhanVanDao.World
                 var post = posts[i];
                 var body = bodies[i];
                 var spark = impacts[i];
-                shadows[i].enabled = body.enabled = post.Placed;
+                // Quái tự vẽ thân và bóng (Enemy.Look), ở đây chỉ vẽ tia trúng đòn.
+                shadows[i].enabled = body.enabled = post.Placed && !post.Foe;
                 spark.enabled = false;
                 if (!post.Placed) continue;
                 bool inSeal=combat.Skill?.id==HeavenScroll.Id &&
@@ -99,6 +101,7 @@ namespace PhamNhanVanDao.World
                 body.sortingOrder=7+order;
                 shadows[i].sortingOrder=1+order;
                 spark.sortingOrder=10+order;
+                if (post.Foe) post.Foe.StageOrder=order;
 
                 float age = post.Age;
                 SkillMotion reaction=post.Source==null ? default :
@@ -150,6 +153,7 @@ namespace PhamNhanVanDao.World
                 }
                 if(post.Seal.Held) { slide=Vector3.zero; rise=0; }
                 rise+=post.AirHeight;
+                if(post.Foe) { slide=Vector3.zero; rise=post.Foe.Lift; }
                 TongMonView.Stand(body.transform, post.Ground + slide + Vector3.up * rise, scale);
                 body.transform.rotation *= Quaternion.Euler(0, 0, -side * lean);
                 Color baseColor=post.SlowUntil>Time.time ? new Color(.53f,.9f,1) :

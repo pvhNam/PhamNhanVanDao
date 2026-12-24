@@ -167,6 +167,7 @@ namespace PhamNhanVanDao.World
                 if (keys?.escapeKey.wasPressedThisFrame==true){ StopCast(); return true; }
                 float before=Age;
                 Age=Min(Age+SkillTempo.FromSeconds(dt),Length);
+                Chase(feet,before);
                 if(Myriad) AdvanceMyriad(feet);
                 else if(Skill.id==HeavenScroll.Id) AdvanceScroll();
                 else if(Skill.Crimson) AdvanceCrimson(feet);
@@ -229,7 +230,7 @@ namespace PhamNhanVanDao.World
         }
 
         private bool InSight(Post post, Vector2 from, float range) =>
-            post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=range*range &&
+            post.Placed && post.Hp>0 && (post.Feet-from).sqrMagnitude<=(range+post.Girth)*(range+post.Girth) &&
             Clear(from,post.Feet-from,.045f,forAttack:true);
 
         private Post FindTarget(Vector2 feet, float range, Vector2 input, int ordinal=-1,bool preferAir=false)
@@ -324,6 +325,7 @@ namespace PhamNhanVanDao.World
             }
             Age=0;
             Beat=Landed=Launched=repeated=0;
+            Lock(target);
             if(scripture || chosen.Crimson)
             {
                 if(scripture) TrackBindings();
@@ -573,9 +575,9 @@ namespace PhamNhanVanDao.World
                         Vector2 delta=post.Feet-feet;
                         if(s.mode is "Cone" or "Combo" or "FocusCone" or "Counter" or "Assassin")
                         {
-                            if(Vector2.Dot(delta.normalized,Aim)<.45f) continue;
+                            if(Vector2.Dot(delta.normalized,Aim)<.45f && !post.Hugging(delta.magnitude)) continue;
                         }
-                        else if(Vector2.Distance(post.Feet,Goal)>.68f) continue;
+                        else if(Vector2.Distance(post.Feet,Goal)>.68f+post.Girth) continue;
                         float power=s.power;
                         if(s.mode=="Counter" && (Time.time<GuardTime || Time.time-lastDash<=2)) power=s.bonusPower;
                         if(s.mode=="Assassin" && Time.time<HiddenTime) power=s.bonusPower;

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP42_HoaTinh
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: hoa_tinh
+  title: "Ho\u1EA3 Tinh"
+  kind: 0
+  description: "Tinh th\u1EC3 sinh trong dung nham, \u0111\u1EC3 c\u1EA1nh gi\u1EA5y l\u00E0 gi\u1EA5y ch\u00E1y. L\u00F2 luy\u1EC7n kh\u00ED c\u1EE1 l\u1EDBn \u0111\u1EC1u m\u1ED3i b\u1EB1ng th\u1EE9 n\u00E0y."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: daca35ccad4737ce8d67e27a58c5268e, type: 3}
+  iconKey: stone
+  use: 0
+  power: 0
+  seconds: 0

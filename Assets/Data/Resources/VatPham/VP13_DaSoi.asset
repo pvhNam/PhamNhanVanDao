@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP13_DaSoi
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: da_soi
+  title: "Da S\u00F3i"
+  kind: 0
+  description: "B\u1ED9 da Thanh Lang cu\u1ED9n tr\u00F2n, s\u1ED1ng l\u01B0ng c\u00F2n m\u1ED9t d\u1EA3i b\u1EDDm ng\u1EA3 m\u00E0u gi\u00F3. \u1EA4m v\u00E0 dai, may gi\u00E1p nh\u1EB9 r\u1EA5t t\u1ED1t."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: ee8988b8a943f972944c6ddb69c40bea, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0
