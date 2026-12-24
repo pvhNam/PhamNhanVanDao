@@ -16,12 +16,12 @@ namespace PhamNhanVanDao.EditorTools
 {
     /// <summary>
     /// Menu Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng): dựng scene gốc TheGioi.unity và một scene cho mỗi
-    /// vùng (Assets/Scenes/TheGioi/Vung_&lt;mã&gt;.unity) từ dữ liệu Tools/Blender/the_gioi.py xuất ra, đã chép vào
-    /// Assets/Art/TheGioi. Scene vùng chỉ có nền render sẵn (<see cref="TongMonBackdrop"/> kèm lõi mặt bằng dạng đa
+    /// vùng (Assets/Scenes/TheGioi/Vung_&lt;mã&gt;.unity) từ dữ liệu Tools/Blender/the_gioi.py và ô nền pixel
+    /// Tools/Blender/pixel_canh.py xuất ra, đã chép vào Assets/Art/TheGioi. Scene vùng chỉ có nền render sẵn (<see cref="TongMonBackdrop"/> kèm lõi mặt bằng dạng đa
     /// giác) và va chạm. Scene vùng cũ không còn trong TheGioi.json (vùng thử, vùng đổi mã) bị xoá khỏi thư mục và
     /// Build Settings.
     /// Scene gốc chép từ Thanh Huyền Tông rồi bỏ hết phần của tông môn, giữ nhân vật, camera, ánh sáng, ngày đêm và giao
-    /// diện bản đồ (đổi sang ảnh TheGioi_Map.jpg, thêm <see cref="WorldMap"/>: sương mờ, tên vùng, truyền tống trận), thêm
+    /// diện bản đồ (đổi sang ảnh TheGioi_Map.png, thêm <see cref="WorldMap"/>: sương mờ, tên vùng, truyền tống trận), thêm
     /// <see cref="WorldStreamer"/> và các cổng chuyển cảnh (<see cref="CongChuyenCanh"/>, mục portals của TheGioi.json).
     /// Truyền tống trận của thế giới (mục teleports) đặt vào scene vùng chứa trận, nên chỉ chạy khi vùng đó đã nạp.
     /// Mọi scene đều thêm vào Build Settings (tông môn vẫn đứng đầu), vì nạp scene lúc chạy cần có trong danh sách đó.
@@ -32,7 +32,7 @@ namespace PhamNhanVanDao.EditorTools
         private const string SectScene = "Assets/Scenes/ThanhHuyenTong.unity";
         private const string WorldScene = "Assets/Scenes/" + WorldStreamer.SceneName + ".unity";
         private const string RegionFolder = "Assets/Scenes/TheGioi";
-        private const string ShaderPath = TongMonImport.Folder + "TongMonBackdrop.shader";
+        private const string ShaderPath = TongMonImport.WorldFolder + "TheGioiPixel.shader";
 
 #pragma warning disable 0649 // JsonUtility điền
         [Serializable] private sealed class WorldData
@@ -48,7 +48,7 @@ namespace PhamNhanVanDao.EditorTools
         [Serializable] private sealed class SectData { public Box map; }
         [Serializable] private sealed class TeleportEntry { public string id, region, name; public float x, y; }
         [Serializable] private sealed class LabelEntry { public string text; public float x, y; public int kind; }
-        [Serializable] private sealed class PortalEntry { public string id, title, toScene, toGate; public float[] rect, arrive; }
+        [Serializable] private sealed class PortalEntry { public string id, title, toScene, toGate; public float[] rect, arrive, into; }
         [Serializable] private sealed class RegionEntry { public string id, title; public float[] core; }
         [Serializable] private sealed class RegionData
         {
@@ -179,26 +179,31 @@ namespace PhamNhanVanDao.EditorTools
         /// <summary>
         /// Ảnh ô nền chép vào cùng lúc với thay đổi code có thể được nhập trước khi luật nhập (<see cref="TongMonImport"/>)
         /// kịp biên dịch, nên giữ kiểu mặc định: ảnh độ sâu bị nén 8 bit sRGB, mặt đất "gần" camera hơn và che mất nhân
-        /// vật; số hiệu vật che hỏng nên vật che không mờ. Thấy ảnh D_ hoặc O_ nào chưa đúng kiểu thì nhập lại cả thư mục.
+        /// vật; số hiệu vật che hỏng nên vật che không mờ; ảnh pixel bị nén thì lem màu, nước đứng im. Thấy ảnh nào chưa
+        /// đúng kiểu thì nhập lại cả thư mục.
         /// </summary>
         private static void EnsureTileImport(string folder, RegionData data)
         {
-            string[] values = data.tiles.SelectMany(t => new[] { folder + "D_" + t.name + ".png", folder + "O_" + t.name + ".png" })
-                .ToArray();
+            string[] values = data.tiles.SelectMany(t => new[] { "A_", "B_", "D_", "O_", "L_", "M_" }
+                .Select(layer => folder + layer + t.name + ".png")).ToArray();
             if (!values.Any(WrongImport))
                 return;
-            Debug.Log($"[Thế giới] Ảnh ô nền trong {folder} chưa nhập đúng kiểu (độ sâu, số hiệu 16 bit): nhập lại cả thư mục, " +
-                      "lần đầu mất vài phút vì phải nén ảnh màu.");
+            Debug.Log($"[Thế giới] Ảnh ô nền trong {folder} chưa nhập đúng kiểu (độ sâu, số hiệu 16 bit; ảnh pixel không nén): " +
+                      "nhập lại cả thư mục.");
             AssetDatabase.ImportAsset(folder.TrimEnd('/'), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive);
             string still = values.FirstOrDefault(WrongImport);
             if (still != null)
-                throw new InvalidOperationException($"{still} vẫn chưa ở dạng R16 sau khi nhập lại: kiểm tra TongMonImport.cs.");
+                throw new InvalidOperationException($"{still} vẫn chưa đúng kiểu sau khi nhập lại: kiểm tra TongMonImport.cs.");
         }
 
         private static bool WrongImport(string path)
         {
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
                 return false;
+            if (TongMonImport.IsPixelTile(path))
+                return importer.mipmapEnabled || importer.filterMode != FilterMode.Point ||
+                       importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                       importer.sRGBTexture == Path.GetFileName(path).StartsWith("M_");
             return importer.sRGBTexture || importer.GetPlatformTextureSettings("Standalone").format != TextureImporterFormat.R16;
         }
 
@@ -211,11 +216,11 @@ namespace PhamNhanVanDao.EditorTools
                 {
                     name = t.name,
                     area = new Rect(t.u, t.v, t.w, t.h),
-                    color = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "A_" + t.name + ".jpg"),
-                    behind = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "B_" + t.name + ".jpg"),
+                    color = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "A_" + t.name + ".png"),
+                    behind = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "B_" + t.name + ".png"),
                     depth = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "D_" + t.name + ".png"),
                     ids = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "O_" + t.name + ".png"),
-                    lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".jpg"),
+                    lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".png"),
                     motion = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "M_" + t.name + ".png"),
                 };
                 if (tile.color == null || tile.depth == null)
@@ -284,7 +289,7 @@ namespace PhamNhanVanDao.EditorTools
                 gate.transform.SetParent(gates.transform, false);
                 gate.AddComponent<CongChuyenCanh>().Configure(p.id, p.title,
                     Rect.MinMaxRect(p.rect[0], p.rect[1], p.rect[2], p.rect[3]), new Vector2(p.arrive[0], p.arrive[1]),
-                    p.toScene, p.toGate);
+                    p.toScene, p.toGate, p.into is { Length: 2 } ? new Vector2(p.into[0], p.into[1]) : default);
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -293,9 +298,10 @@ namespace PhamNhanVanDao.EditorTools
         }
 
         /// <summary>
-        /// Bản đồ M và bản đồ góc của thế giới: ảnh TheGioi_Map.jpg phủ cả lưới dữ liệu (mục map của TheGioi.json), bản
+        /// Bản đồ M và bản đồ góc của thế giới: ảnh TheGioi_Map.png phủ cả lưới dữ liệu (mục map của TheGioi.json), bản
         /// đồ góc phóng to quanh nhân vật, tên trên bản đồ góc là tên vùng; <see cref="WorldMap"/> giữ danh sách trận và
-        /// địa danh. Phần tông môn trên ảnh (khung bản đồ của TongMon.json) luôn sáng.
+        /// địa danh. Phần tông môn trên ảnh (khung bản đồ của TongMon.json) luôn sáng. Cỡ khung tính theo cỡ ảnh, để ở
+        /// màn hình 1080p một điểm vẽ đúng bằng một điểm màn hình trên cả hai bản đồ.
         /// </summary>
         private static void SetUpMap(SectMapDisplay map, WorldData world, PlayerController player)
         {
@@ -303,33 +309,58 @@ namespace PhamNhanVanDao.EditorTools
                 throw new InvalidOperationException("TheGioi.json thiếu mục map: chạy lại Tools/Blender/the_gioi.py data " +
                                                     "rồi chép TheGioi.json vào " + ArtFolder);
             Rect bounds = Rect.MinMaxRect(world.map.x0, world.map.y0, world.map.x1, world.map.y1);
-            var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + "TheGioi_Map.jpg");
+            string picturePath = ArtFolder + "TheGioi_Map.png";
+            // ảnh chép vào khi TongMonImport chưa kịp biên dịch thì còn kiểu cũ (nén, mipmap): nhập lại
+            if (AssetImporter.GetAtPath(picturePath) is TextureImporter importer &&
+                (importer.mipmapEnabled || importer.textureCompression != TextureImporterCompression.Uncompressed))
+                AssetDatabase.ImportAsset(picturePath, ImportAssetOptions.ForceUpdate);
+            var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(picturePath);
             if (picture == null)
-                Debug.LogWarning("[Thế giới] Thiếu " + ArtFolder + "TheGioi_Map.jpg (Tools/Blender/the_gioi.py map): " +
-                                 "bản đồ M chỉ có sương mờ.");
-
-            var serialized = new SerializedObject(map);
-            serialized.FindProperty("mapBounds").rectValue = bounds;
-            serialized.FindProperty("minimapSpan").floatValue = 110f;
-            serialized.FindProperty("pickDistance").floatValue = 14f;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+                Debug.LogWarning("[Thế giới] Thiếu " + picturePath + " (Tools/Blender/ban_do_pixel.py): bản đồ M chỉ có " +
+                                 "sương mờ.");
 
             Transform root = map.transform.root;
             RawImage[] views = root.GetComponentsInChildren<RawImage>(true);
             Image[] borders = root.GetComponentsInChildren<Image>(true);
+            // đơn vị giao diện cho mỗi điểm vẽ: khung giao diện cao 900, màn hình 1080p
+            const float Dot = 900f / 1080f;
+            float dotsPerMeter = picture != null ? picture.width / bounds.width : 2.5f;
+            RawImage corner = views.Single(v => v.name == "Minimap image");
+
+            var serialized = new SerializedObject(map);
+            serialized.FindProperty("mapBounds").rectValue = bounds;
+            serialized.FindProperty("minimapSpan").floatValue = corner.rectTransform.sizeDelta.x / Dot / dotsPerMeter;
+            serialized.FindProperty("pickDistance").floatValue = 14f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
             foreach (RawImage image in views.Where(v => v.name == "Minimap image" || v.name == "Full map image"))
             {
                 image.texture = picture;
                 image.uvRect = new Rect(0f, 0f, 1f, 1f);
                 if (image.name != "Full map image")
                     continue;
-                // bản đồ lớn giữ đúng tỉ lệ của thế giới; bản đồ góc giữ khung cũ (chỉ hiện một khung quanh nhân vật)
-                Vector2 size = image.rectTransform.sizeDelta;
-                float height = size.x * bounds.height / bounds.width;
-                image.rectTransform.sizeDelta = new Vector2(size.x, height);
-                Image border = borders.SingleOrDefault(b => b.name == image.name + " border");
-                if (border != null)
-                    border.rectTransform.sizeDelta += new Vector2(0f, height - size.y);
+                // bản đồ góc giữ khung cũ (chỉ hiện một khung quanh nhân vật); bản đồ lớn theo cỡ ảnh, lệch lên 1,25 để mép
+                // rơi đúng điểm màn hình ở 1080p
+                var place = new Vector2(0f, 1.25f);
+                Vector2 size = bounds.size * dotsPerMeter * Dot;
+                image.rectTransform.sizeDelta = size;
+                image.rectTransform.anchoredPosition = place;
+                Fit(borders, image.name + " border", size + new Vector2(4f, 4f), place);
+                // khung ngoài: dòng hướng dẫn nằm trên ảnh, chú thích nằm dưới ảnh
+                var frame = new Vector2(size.x + 28f, size.y + 78f);
+                ((RectTransform)image.transform.parent).sizeDelta = frame;
+                Fit(borders, "Background", frame - new Vector2(4f, 4f), Vector2.zero);
+                float foot = place.y - size.y * 0.5f - 19f;
+                foreach (Transform child in image.transform.parent)
+                {
+                    if (child.name == "Map title")
+                        child.gameObject.SetActive(false);          // "Thanh Huyền Tông", nằm dưới ảnh
+                    else if (child.name == "Player legend" || child.name == "Legend anchor" || child.name == "Close shortcut")
+                    {
+                        var rect = (RectTransform)child;
+                        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, foot);
+                    }
+                }
             }
 
             SectDistrictDisplay districts = root.GetComponentInChildren<SectDistrictDisplay>(true);
@@ -356,6 +387,16 @@ namespace PhamNhanVanDao.EditorTools
             worldMap.Configure(player, bounds, sect, arrays, labels);
             Debug.Log($"[Thế giới] Bản đồ: {bounds.width:0} x {bounds.height:0} m, {arrays.Length} truyền tống trận, " +
                       $"{labels.Length} tên trên bản đồ.");
+        }
+
+        /// <summary>Đặt cỡ và chỗ cho hình có tên này trong khung bản đồ lớn.</summary>
+        private static void Fit(Image[] images, string name, Vector2 size, Vector2 place)
+        {
+            foreach (Image image in images.Where(i => i.name == name && i.transform.parent.name == "Map panel"))
+            {
+                image.rectTransform.sizeDelta = size;
+                image.rectTransform.anchoredPosition = place;
+            }
         }
 
         /// <summary>Xoá scene vùng không còn trong danh sách (cùng mục của nó trong Build Settings).</summary>

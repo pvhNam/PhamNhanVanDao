@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP20_BaoTuNam
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: bao_tu_nam
+  title: "B\u00E0o T\u1EED N\u1EA5m"
+  kind: 0
+  description: "T\u00FAi b\u00E0o t\u1EED c\u1EE7a N\u1EA5m Y\u00EAu, b\u00F3p nh\u1EB9 l\u00E0 ph\u1EE5t kh\u00F3i xanh. N\u00EDn th\u1EDF khi m\u1EDF n\u1EAFp h\u1ED9p."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 008afd0810b05c351f647ab5c1f1cb29, type: 3}
+  iconKey: herb
+  use: 0
+  power: 0
+  seconds: 0

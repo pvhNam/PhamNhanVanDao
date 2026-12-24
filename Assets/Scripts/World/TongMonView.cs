@@ -126,6 +126,10 @@ namespace PhamNhanVanDao.World
         /// <summary>Hình nhân vật trong cảnh.</summary>
         public Transform Hero => sprite;
 
+        /// <summary>Vật liệu sprite nhận sáng của nhân vật lúc đứng thường: hình khác đứng vào cảnh dùng chung thì ban đêm
+        /// tối cùng nhân vật.</summary>
+        internal Material SpriteMaterial => groundedMaterial;
+
         /// <summary>Nền đặt sẵn trong scene (tông môn); null ở thế giới mở, nơi các vùng nạp dần.</summary>
         public TongMonBackdrop Backdrop => backdrop;
 

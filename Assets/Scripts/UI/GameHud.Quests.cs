@@ -70,6 +70,7 @@ namespace PhamNhanVanDao.UI
         {
             PlaceMarks();
             PlaceCombatLabels();
+            PlaceEnemyLabels();
             PlaceCultivationEffects();
         }
 

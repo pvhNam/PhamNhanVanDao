@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP21_MatRan
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: mat_ran
+  title: "M\u1EADt R\u1EAFn"
+  kind: 0
+  description: "M\u1EADt D\u01B0\u1EE3c X\u00E0 xanh nh\u01B0 ng\u1ECDc, \u0111\u1EAFng t\u1EDBi t\u1EADn \u00F3c. S\u00E1ng m\u1EAFt, gi\u1EA3i \u0111\u1ED9c, u\u1ED1ng v\u1EDBi r\u01B0\u1EE3u."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 88b06bd165bc702c246df5335ef6c39c, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

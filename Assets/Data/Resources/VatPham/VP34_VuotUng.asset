@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP34_VuotUng
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: vuot_ung
+  title: "Vu\u1ED1t \u01AFng"
+  kind: 0
+  description: "Vu\u1ED1t sau c\u1EE7a Phong \u01AFng, to nh\u1EA5t v\u00E0 cong nh\u1EA5t, k\u1EB9p g\u00E3y \u0111\u01B0\u1EE3c x\u01B0\u01A1ng tr\u00E2u. C\u00F2n d\u00EDnh nguy\u00EAn kh\u1EDBp ng\u00F3n."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: eb6ddfd7d0ef72cd0a27c5613aeb2edd, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

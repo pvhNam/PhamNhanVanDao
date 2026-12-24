@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP19_LinhChi
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: linh_chi
+  title: "Linh Chi"
+  kind: 0
+  description: "N\u1EA5m thu\u1ED1c tr\u0103m n\u0103m m\u1EDBi d\u00E0y m\u1ED9t t\u1EA5c, m\u1EB7t b\u00F3ng nh\u01B0 s\u01A1n. V\u1ECB thu\u1ED1c ch\u00EDnh c\u1EE7a H\u1ED3i Huy\u1EBFt \u0110an."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 681be6b5895b13e9496eaae8d40d3a54, type: 3}
+  iconKey: herb
+  use: 0
+  power: 0
+  seconds: 0

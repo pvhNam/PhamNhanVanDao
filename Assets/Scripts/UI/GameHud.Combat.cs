@@ -43,7 +43,7 @@ namespace PhamNhanVanDao.UI
                 float clearance = panel.rect.width * .5f + .66f * scale + 4;
                 foreach (var other in posts)
                 {
-                    if (!other.Placed || other == post) continue;
+                    if (!other.Placed || other == post || other.Foe) continue;
                     Vector2 offset = (SectCombatView.PresentedFeet(other) - shown) * scale;
                     if (offset.y > 0 && Mathf.Abs(offset.x) < clearance)
                         space = Mathf.Min(space, offset.y - 1.5f * scale - 4);
@@ -96,6 +96,7 @@ namespace PhamNhanVanDao.UI
             for (int i = 0; i < posts.Length; i++)
             {
                 var post = posts[i];
+                if (post.Foe) continue;     // quái có thanh máu riêng (GameHud.Enemies)
                 bool affected = post.Seal.Held || post.Flying || post.Hp < post.Capacity || post.MarkUntil > Time.time ||
                                 post.SlowUntil > Time.time || post.WeakenUntil > Time.time;
                 bool show = free && post.Placed && (post == combat.NearbyPost || (affected &&

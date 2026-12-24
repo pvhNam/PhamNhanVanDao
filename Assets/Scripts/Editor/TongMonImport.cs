@@ -8,13 +8,23 @@ namespace PhamNhanVanDao.EditorTools
     /// Kiểu nhập cho ảnh nền Thanh Huyền Tông (Tools/Blender/tong_mon.py, chép vào Assets/Art/TongMon): ảnh độ sâu (D_) và
     /// số hiệu vật che (O_) 16 bit giữ nguyên R16 tuyến tính, không mipmap, lấy mẫu từng điểm (không được trộn giá trị);
     /// ảnh màu, ảnh sau vật che và đèn đêm nén, có mipmap để đẩy camera xa vẫn mịn; mặt nạ chuyển động (M_: nước, thác,
-    /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M. Ô nền các vùng của thế giới mở
-    /// (Tools/Blender/the_gioi.py, chép vào Assets/Art/TheGioi/&lt;vùng&gt;/Tiles) nhập y như vậy.
+    /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M. Ô nền các vùng của thế giới mở là tranh
+    /// pixel (Tools/Blender/pixel_canh.py, chép vào Assets/Art/TheGioi/&lt;vùng&gt;/Tiles): D_, O_ nhập như trên, các lớp còn
+    /// lại giữ nguyên từng điểm, không nén, không mipmap (nén làm lem màu, mã chuyển động trong M_ thì sai hẳn).
     /// </summary>
     internal sealed class TongMonImport : AssetPostprocessor
     {
         internal const string Folder = "Assets/Art/TongMon/";
         internal const string WorldFolder = "Assets/Art/TheGioi/";
+
+        /// <summary>Ảnh màu, đèn, mã chuyển động của một ô nền pixel ngoài thế giới mở.</summary>
+        internal static bool IsPixelTile(string path)
+        {
+            if (!path.StartsWith(WorldFolder, System.StringComparison.Ordinal))
+                return false;
+            string name = Path.GetFileName(path);
+            return name.StartsWith("A_") || name.StartsWith("B_") || name.StartsWith("L_") || name.StartsWith("M_");
+        }
 
         private void OnPreprocessTexture()
         {
@@ -39,6 +49,14 @@ namespace PhamNhanVanDao.EditorTools
                     {
                         name = platform, overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.R16,
                     });
+            }
+            else if (IsPixelTile(assetPath))
+            {
+                importer.sRGBTexture = !name.StartsWith("M_");
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Point;
+                importer.anisoLevel = 1;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
             }
             else if (name.StartsWith("A_") || name.StartsWith("B_") || name.StartsWith("L_"))
             {
@@ -68,11 +86,11 @@ namespace PhamNhanVanDao.EditorTools
             }
             else if (name == "TheGioi_Map")
             {
-                // bản đồ M của thế giới: thu nhỏ trên bản đồ lớn, phóng to ở bản đồ góc, nên giữ mipmap
+                // bản đồ M của thế giới: tranh pixel, một điểm vẽ bằng một điểm màn hình ở 1080p (ban_do_pixel.py)
                 importer.sRGBTexture = true;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Trilinear;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
             }
         }
     }

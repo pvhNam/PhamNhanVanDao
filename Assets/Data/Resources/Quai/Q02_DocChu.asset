@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q02_DocChu
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: doc_chu
+  title: "\u0110\u1ED9c Chu"
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 4"
+  hp: 130
+  damage: 6
+  walkSpeed: 1
+  runSpeed: 4.7
+  sight: 8
+  leash: 18
+  roam: 0
+  lunge: 2.2
+  biteRadius: 0.75
+  windup: 0.6
+  cooldown: 2
+  ambush: 4.5
+  perch: 4.6
+  spitRange: {x: 2.8, y: 7.5}
+  spitDamage: 4
+  spitRadius: 0.8
+  spitWindup: 0.75
+  spitCooldown: 4.5
+  poisonPerSecond: 2
+  poisonSeconds: 4
+  drops:
+  - itemId: to_doc
+    chance: 0.6
+    min: 1
+    max: 2
+  - itemId: tui_doc
+    chance: 0.3
+    min: 1
+    max: 1
+  - itemId: yeu_dan_ha
+    chance: 0.12
+    min: 1
+    max: 1
+  respawnSeconds: 180
+  atlas: {fileID: 2800000, guid: ac45df907a804aecb66d053a5ccf9801, type: 3}
+  frames: {fileID: 4900000, guid: 7b8703139a3f4556a4639f6712d00d5d, type: 3}
+  walkStride: 0.38
+  runStride: 1
+  shadow: {x: 1.35, y: 1.05}
+  muzzle: 0.6
+  radius: 0.42
+  camps:
+  - id: doc_chu_van_yeu
+    scene: Vung_van_yeu
+    spots:
+    - {x: -196.375, y: 31.375}
+    - {x: -187.375, y: 32.125}
+    - {x: -189.625, y: 35.125}
+    - {x: -194.125, y: 34.375}
+  - id: doc_chu_loi_rung
+    scene: Vung_van_yeu
+    spots:
+    - {x: -188.875, y: 8.125}
+    - {x: -182.125, y: 8.875}

@@ -8,7 +8,7 @@ namespace PhamNhanVanDao.World
     /// </summary>
     public static class AmbienceSprites
     {
-        private static Sprite softDot, ring, koi, ripple, streak;
+         private static Sprite softDot, ring, koi, ripple, streak, thread;
         private static Sprite pixelRipple, spray, firefly, smokePixel, seal, staff;
         private static Sprite[] cranes;
         private static Sprite[] bird;
@@ -200,6 +200,10 @@ namespace PhamNhanVanDao.World
             float a = Mathf.Sin(v * Mathf.PI) * (1f - Mathf.Abs(u - 0.5f) * 1.6f);
             return new Color(1f, 1f, 1f, Mathf.Clamp01(a));
         });
+
+        /// <summary>A strand of silk hanging down, fading out at its upper end; 0.06 x 1 units.</summary>
+        public static Sprite Thread => thread != null ? thread : thread = Make(2, 32, 32f, (u, v) =>
+            new Color(0.93f, 0.95f, 0.9f, Mathf.Clamp01((1f - v) * 3.5f)));
 
         private static Color Wing(float u, float v, float lift)
         {

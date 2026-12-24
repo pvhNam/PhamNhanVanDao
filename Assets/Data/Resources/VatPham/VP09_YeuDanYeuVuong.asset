@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP09_YeuDanYeuVuong
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: yeu_dan_vuong
+  title: "Y\u00EAu \u0110an Y\u00EAu V\u01B0\u01A1ng"
+  kind: 0
+  description: "N\u1ED9i \u0111an c\u1EE7a Y\u00EAu V\u01B0\u01A1ng, \u0111\u1ED3ng t\u1EED b\u00EAn trong v\u1EABn m\u1EDF. Nh\u00ECn l\u00E2u s\u1EBD nghe th\u1EA5y ti\u1EBFng n\u00FAi l\u1EEDa."
+  maxStack: 99
+  icon: {fileID: 21300000, guid: 7f8073d44da799fde708e131b44a8625, type: 3}
+  iconKey: pill
+  use: 0
+  power: 0
+  seconds: 0

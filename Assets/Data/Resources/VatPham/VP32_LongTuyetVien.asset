@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP32_LongTuyetVien
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: long_tuyet_vien
+  title: "L\u00F4ng Tuy\u1EBFt Vi\u00EAn"
+  kind: 0
+  description: "L\u1ECDn l\u00F4ng Tuy\u1EBFt Vi\u00EAn d\u00E0y v\u00E0 d\u00E0i, tuy\u1EBFt b\u00E1m kh\u00F4ng tan. \u00C1o l\u00F3t th\u1EE9 n\u00E0y th\u00EC ng\u1EE7 tr\u00EAn b\u0103ng c\u0169ng \u1EA5m."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 4dc861f0c7df1b776429d31d0cbf170c, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

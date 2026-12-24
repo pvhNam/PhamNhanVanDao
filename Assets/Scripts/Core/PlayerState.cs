@@ -50,8 +50,10 @@ namespace PhamNhanVanDao.Core
         public const float QiRegenPerSecond = 3f;
         /// <summary>Tiêu linh lực xong phải nghỉ chừng này giây mới bắt đầu hồi.</summary>
         public const float QiRegenDelay = 1.5f;
-        /// <summary>Khí huyết tự hồi mỗi giây ở tông môn (sau trận nhiệm vụ bị thương).</summary>
+        /// <summary>Khí huyết tự hồi mỗi giây (sau trận nhiệm vụ, hoặc bị quái cắn).</summary>
         public const float HpRegenPerSecond = 1f;
+        /// <summary>Bị đánh xong phải yên chừng này giây khí huyết mới tự hồi.</summary>
+        public const float HpRegenDelay = 5f;
 
         public string id = "player_01";
         public string name = "";
@@ -83,6 +85,8 @@ namespace PhamNhanVanDao.Core
 
         // lúc (Time.time) bắt đầu được hồi linh lực; chỉ dùng lúc chơi, không ghi vào tệp lưu
         [NonSerialized] private float qiRestUntil;
+        // tương tự cho khí huyết, tính từ lần bị đánh gần nhất
+        [NonSerialized] private float hpRestUntil;
 
         /// <summary>Sửa giá trị hỏng hoặc thiếu sau khi đọc tệp lưu.</summary>
         internal void Validate()
@@ -129,9 +133,22 @@ namespace PhamNhanVanDao.Core
             qi = Mathf.Min(QiLimit, qi + QiRegenPerSecond * deltaTime);
         }
 
-        /// <summary>Hồi khí huyết theo thời gian. Tông môn chưa có gì gây sát thương nên không cần quãng nghỉ.</summary>
+        /// <summary>
+        /// Trừ khí huyết, trả về true nếu vừa hết. Đòn đánh vào nhân vật đi qua <c>HeroHealth.Hurt</c> (tính giảm đòn, hộ thể)
+        /// chứ không gọi thẳng hàm này. Chưa ghi tệp: khí huyết được lưu cùng lần <see cref="SaveGame.Save"/> kế tiếp.
+        /// </summary>
+        internal bool LoseHp(float amount)
+        {
+            if (amount <= 0f || hp <= 0f) return false;
+            hp = Mathf.Max(0f, hp - amount);
+            hpRestUntil = Time.time + HpRegenDelay;
+            return hp <= 0f;
+        }
+
+        /// <summary>Hồi khí huyết theo thời gian, sau quãng yên <see cref="HpRegenDelay"/> kể từ lần bị đánh gần nhất.</summary>
         internal void RegenerateHp(float deltaTime)
         {
+            if (Time.time < hpRestUntil) return;
             if (hp < HpLimit) hp = Mathf.Min(HpLimit, hp + HpRegenPerSecond * deltaTime);
         }
 

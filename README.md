@@ -147,17 +147,64 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
   | `DH01_BuiLinhThao` | 1–2 Linh Thảo | 0,8 giây | 5 phút | 7 (bãi cỏ Khu Chân Truyền, bờ suối, gốc cây Nội Môn, cạnh ruộng thuốc, Tháp Truyền Thừa, đông nam) |
   | `DH02_MachLinhThach` | 2–4 Linh Thạch Hạ Phẩm | 1,5 giây | 10 phút | 6 (chân vách các tầng, hai bên đông tây) |
 
+- **Điểm hái ngoài thế giới mở** (34 chỗ, cùng thư mục):
+
+  | Asset | Vùng | Nhận | Giữ E | Mọc lại | Số chỗ |
+  |---|---|---|---|---|---|
+  | `DH03_LinhThaoThanThao` | Thần Thảo Cốc | 1–2 Linh Thảo | 0,8 giây | 5 phút | 8 |
+  | `DH04_LinhThachKhoangDong` | Linh Thạch Khoáng Động | 3–5 Linh Thạch Hạ Phẩm | 1,5 giây | 10 phút | 6 |
+  | `DH05_GocLinhMoc` | Vạn Yêu Lâm | 1–2 Linh Mộc | 1,8 giây | 15 phút | 4 |
+  | `DH06_CumLinhChi` | Bách Dược Sơn | 1–2 Linh Chi | 1 giây | 10 phút | 4 |
+  | `DH07_MachHuyenTinh` | Huyền Tinh Sơn Mạch | 1–2 Huyền Tinh | 1,8 giây | 20 phút | 4 |
+  | `DH08_TuyetLien` | Huyền Tinh Sơn Mạch | 1 Tuyết Liên | 1,5 giây | 30 phút | 2 |
+  | `DH09_HaiCotThuCo` | Huyết Thú Nguyên | 1–3 Thú Cốt | 1,2 giây | 10 phút | 3 |
+  | `DH10_MachHoaTinh` | Yêu Vương Điện | 1–2 Hoả Tinh | 1,8 giây | 20 phút | 3 |
+
 - **Thêm hoặc dời chỗ hái:**
   - Mở asset trong Inspector, thêm dòng vào `spots`. Dòng mới để trống `id` thì tự được đặt mã kế tiếp (`bui_linh_thao_08`…).
   - **Mã chỗ** ghi vào tệp lưu (giờ mọc lại): đã phát hành thì không đổi mã. Dời chỗ thì chỉ sửa `point`.
   - `point` là toạ độ mặt bằng như chỗ đứng NPC. Chỗ đặt phải nằm trên vùng xám của `_walk.png`, còn trống ít nhất 1,75 m quanh gốc (nút **Tới chỗ** đưa người chơi tới 1 m phía nam), và không bị nhà, cây, tường phía trước che (soát bằng lớp `O_`, `D_` như chỗ đứng NPC).
-  - Loại điểm hái mới: chuột phải → **Create → Phàm Nhân Vấn Đạo → Điểm hái**. Hình render bằng `Tools/Blender/sect_assets.py` (mẫu `LinhThao`, `LinhThach`, `LinhThachCan`) rồi chép `<tên>.json`, `<tên>_Color.png`, `<tên>_Normal.png` vào `Assets/Art/Sect3D/<tên>`; ảnh `_Color` nhập là Sprite, 128 điểm ảnh mỗi đơn vị, tâm xoay lấy từ `pivot` của `Color` trong tệp json.
+  - Loại điểm hái mới: chuột phải → **Create → Phàm Nhân Vấn Đạo → Điểm hái**. Hình linh thảo, linh thạch (`LinhThao`, `LinhThach`, `LinhThachCan`) render bằng `Tools/Blender/diem_hai.py --tong-mon`, đổi sang tranh pixel bằng `Tools/Blender/pixel.py sect3d`, rồi chép `<tên>.json`, `<tên>_Color.png` vào `Assets/Art/Sect3D/<tên>`; ảnh `_Color` nhập là Sprite, 128 điểm ảnh mỗi đơn vị, tâm xoay lấy từ `pivot` của `Color` trong tệp json. Hình ngoài thế giới mở render bằng `Tools/Blender/diem_hai.py`, đổi sang tranh pixel bằng `Tools/Blender/pixel.py`, rồi chép vào `Assets/Art/DiemHai`. Mỗi asset thuộc một scene (`scene`: `ThanhHuyenTong` hoặc `Vung_<mã vùng>`), nên cùng một loại ở hai nơi là hai asset.
   - `block` > 0 thì điểm hái chặn đường trong bán kính đó (mạch linh thạch 0,35).
 - **Code** nằm trong `Assets/Scripts/Items`:
   - `GatherDefinition`: dữ liệu một loại điểm hái và các chỗ đặt.
   - `GatherSpawner`: khi scene nạp xong, dựng điểm hái cho mọi chỗ thuộc scene đó. Không cần chạy lại menu dựng scene.
   - `GatherNode`: một điểm hái trong cảnh, giữ E thì gọi `ItemBook.Give`. Giờ mọc lại lưu trong `SaveGame.Current.world` (`WorldState`).
   - Giữ E là tính năng chung của `Interactable` (`HoldSeconds`), dùng được cho thứ khác cần giữ phím.
+
+### Quái ngoài thế giới
+
+- **Đang có** (đều ở Vạn Yêu Lâm):
+  - Thanh Lang (Luyện Khí tầng 3): một bầy bốn con ở bãi trống phía bắc Phế Tích Cổ, quanh toạ độ (−134, 36).
+  - Độc Chu (Luyện Khí tầng 4): một ổ bốn con quanh (−192, 33) và một ổ hai con cạnh lối rừng, quanh (−185, 8).
+  - Thụ Yêu (**tinh anh**, Luyện Khí tầng 5): một con ở bãi trống ngay trước cây tím khổng lồ, quanh (−156, −18).
+- **Thụ Yêu:**
+  - Đứng im, nhắm mắt, trông như một cây tím nhỏ trong rừng; lâu lâu hé mắt một thoáng. Lại gần khoảng 4 m hoặc đánh nó thì nó hiện nguyên hình. Đánh trước được.
+  - **Giáng hai tay:** người chơi ở gần thì nó giơ tay một giây rồi nện xuống, vòng đỏ to ngay trước mặt nó. Lùi ra xa nó là né được. Nện xong nó đứng khựng hơn một giây: lúc phản đòn.
+  - **Gọi rễ:** người chơi ở xa (tới 11 m) hoặc nép sau tảng đá thì nó cắm tay xuống đất, rễ đâm lên từng chỗ một theo chân người chơi, mỗi chỗ có vòng đỏ báo trước. Đứng yên hay chạy thẳng đều trúng, đổi hướng hoặc nhảy lên thì né được. Còn dưới nửa máu thì gọi thêm hai chỗ.
+  - Đòn nhẹ không làm nó khựng. Đòn nặng (đòn thứ ba của chuỗi, chiêu nặng) làm nó khựng, 5 giây một lần; khựng đúng lúc đang gọi rễ thì những chỗ chưa đâm lên thôi luôn.
+  - Đi chậm hơn người chơi nhiều. Chạy xa ổ hơn 16 m thì nó về chỗ cũ, đứng giả làm cây lại, đầy máu.
+  - Hạ được thì chắc chắn rơi 2–3 Linh Mộc, có thể rơi Lõi Thụ Yêu (50%), Yêu Đan Trung Phẩm (35%). Sống lại sau 15 phút.
+- **Độc Chu:**
+  - Nấp trong tán cây. Dấu hiệu là một bóng mờ dưới đất và sợi tơ lấp loáng. Lại gần khoảng 4,5 m thì nó thả tơ rơi xuống, cả ổ xuống theo. Lúc còn nấp thì không đánh được nó.
+  - Con đứng gần lao vào cắn, con đứng xa phun nọc. Cả hai đều có vòng đỏ báo trước; vòng của nọc còn đó tới lúc nọc rơi xuống. Bị thương là **trúng độc**: mất thêm 2 khí huyết mỗi giây trong 4 giây, thanh khí huyết chuyển xanh và ghi số giây còn lại. Hộ thể đỡ hết cú đánh thì không trúng độc.
+  - Chạy xa ổ hơn 18 m thì nó bỏ đuổi, về ổ leo tơ lên nấp lại, đầy máu.
+  - Hạ được thì có thể rơi 1–2 Tơ Độc (60%), Túi Độc (30%), Yêu Đan Hạ Phẩm (12%). Sống lại sau 3 phút.
+- **Cách đánh của bầy Thanh Lang:**
+  - Lang thang quanh ổ. Một con thấy người chơi (khoảng 8,5 m, sau lưng thì gần hơn) hoặc bị đánh là cả bầy vào cuộc.
+  - Chạy vòng ra sau lưng và hai bên, từng con một lao vào cắn. Trước khi cắn, con sói thu mình và một **vòng đỏ** hiện dưới đất: đổi hướng, dùng khinh công ra khỏi vòng hoặc nhảy lên là né được. Đứng yên hay cứ đi thẳng thì trúng.
+  - Chạy xa bãi hơn 24 m thì bầy bỏ đuổi, về ổ và hồi đầy máu. Khinh công chạy nhanh hơn sói, đi bộ thì không.
+- **Đánh lại:** đòn đánh thường (chuột trái hoặc **K**), mọi loại vũ khí. Đòn thứ ba của chuỗi luôn làm sói khựng lại, mất lượt cắn.
+- **Chiêu thức (phím 1–5):** mọi chiêu có sát thương đều trúng quái.
+  - Chiêu nhắm vào con gần nhất theo hướng đang bấm và bám theo nó tới lúc chạm. Các chiêu Huyết Ảnh và Bế Môn Hoán Thế khoá sói đứng trong trận tới nhịp cuối.
+  - Trói chân làm sói chậm 30%, suy yếu làm cú cắn nhẹ đi 15%, ghi dấu làm sói chịu thêm 18%. Tên hiệu ứng hiện cạnh tên sói.
+  - Ẩn thân thì bầy không thấy, ra tay là lộ. Đang triệu Pháp Tướng Trấn Sơn thì không mất khí huyết.
+  - Sổ chiêu thức có nút **Luyện thử · Miễn phí** (đang bật sẵn) và **Dùng khí và hồi chiêu**. Nút này áp dụng cả khi đánh quái.
+- **Hạ được một con Thanh Lang:** có thể rơi Da Sói (60%), 1–2 Nanh Sói (35%), Yêu Đan Hạ Phẩm (12%). Con đó sống lại sau 3 phút theo giờ thật, khi người chơi không đứng gần ổ.
+- **Hết khí huyết:** nhân vật ngất, được đưa về truyền tống trận đã kích hoạt hoặc trận môn gần nhất, còn 40% khí huyết. Không mất đồ.
+- **Sửa số:** asset `Q01_ThanhLang`, `Q02_DocChu`, `Q03_ThuYeu` trong `Assets/Data/Resources/Quai` (máu, sát thương, tốc độ, tầm nhìn, thời gian báo trước, tỉ lệ rơi, ổ của từng con).
+- **Code** nằm trong `Assets/Scripts/Enemies`, phần nhân vật bị đánh là `Assets/Scripts/Player/HeroHealth.cs`. Chỗ nối với đòn đánh và chiêu thức là `Assets/Scripts/World/SectCombat.Foes.cs`, gọi `Enemy.TakeHit(HitInfo)`.
+- **Nhiệm vụ đếm quái:** mục tiêu `Defeat` với `target` là mã loài (`thanh_lang`, `doc_chu`, `thu_yeu`).
 
 ### Tu luyện và đột phá
 
@@ -199,7 +246,7 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 - **Trận nhiệm vụ** (Ngoại Môn, đấu với đồng môn, Nội Môn, Linh Hổ) dùng khí huyết và linh lực thật:
   - Vào sân mang theo số hiện có. Chiêu luôn tốn linh lực và có hồi chiêu (không bật "thử liên tục" được).
   - **R** đánh lại từ số lúc vào sân. Rời sân thì kết quả ghi về nhân vật; thua thì còn 1 khí huyết.
-  - Ở tông môn khí huyết tự hồi 1 điểm mỗi giây.
+  - Khí huyết tự hồi 1 điểm mỗi giây. Bị quái cắn thì phải yên 5 giây mới bắt đầu hồi.
   - Luyện chiêu tự do vẫn như sân tập: đầy 100, R làm mới.
 - **Menu Tools → Phàm Nhân Vấn Đạo → Sắp thứ tự scene bản build:** bản build mở vào màn chọn chế độ `ChonCheDo` (Offline / LAN), tông môn ngay sau, thay vì `Prototype`.
 - **Code:** nằm trong `Assets/Scripts/UI`.
@@ -227,14 +274,26 @@ Kế hoạch đầy đủ ở [KE_HOACH_THE_GIOI.md](KE_HOACH_THE_GIOI.md). Quy 
 | **Huyết Thú Nguyên** | đông | Cao nguyên đất đỏ, Sa Nguyên, hẻm núi, xương thú khổng lồ, trạm thợ săn. |
 | **Yêu Vương Điện** | đông bắc | Thành quỷ đá đen, điện ba tầng, núi lửa, vực dung nham, cầu có kết giới Trúc Cơ. |
 
-Chưa có quái, NPC, điểm hái, nhiệm vụ ở vùng mới. Tông môn nối với thế giới qua Hộ Sơn Đại Trận (bên dưới).
+Vùng mới đã có điểm hái và ba loài quái đầu tiên (Thanh Lang, Độc Chu, Thụ Yêu ở Vạn Yêu Lâm), chưa có NPC, nhiệm vụ. Tông môn nối với thế giới qua Hộ Sơn Đại Trận (bên dưới).
 
 - **Chơi thử:**
   1. Bấm Play ở `Assets/Scenes/ThanhHuyenTong.unity` hay `TheGioi.unity` đều bắt đầu ở tông môn, cạnh Cổng Tạp Dịch (đang mở scene thế giới thì tự chuyển về tông môn). Đi ra một cổng của tông môn: màn hình đen trong khi các vùng quanh chỗ tới được nạp, rồi hiện ngay, nhân vật đã đứng trên đường ngoài trận môn (lên núi cao như Huyền Tinh cũng không trượt, không bị nền che). Bản build thử có `TheGioi` đứng đầu (bước 8) thì bắt đầu trên truyền tống trận giữa doanh trại Tiên Phong Doanh.
   2. Ở Tiên Phong Doanh, đi ra cổng bắc doanh trại lên Vạn Yêu Lâm, hoặc ra cổng nam rồi rẽ đông qua cầu gỗ sang Thần Thảo Cốc. Bước sang vùng khác thì giữa trên màn hình hiện tên vùng.
   3. Phím **F3** bật bảng đo: vùng nào đã nạp, cách lõi và cách ô nền bao xa, thời gian nạp, khung hình dài nhất lúc nạp và bộ nhớ ảnh. Console cũng ghi một dòng `[Thế giới]` mỗi lần nạp, dỡ.
   4. Hàng cột đá nối dây bùa là **kết giới** của tông môn (Hộ Sơn Đại Trận): đứng ở bên kia thì camera thấy chỗ của tông môn (scene thế giới không có nền tông môn), nên không đi qua được.
-  5. Mỗi đường đi vào kết giới có một **trận môn** (quầng sáng và màn sáng trên đường). Đi thẳng vào trận môn thì màn hình đen ngay, nạp xong thì hiện ngay với nhân vật đã đứng ở cổng của Thanh Huyền Tông (không mờ dần); đi dọc mép thì không sao. Trận môn Tây (đường Vạn Yêu Lâm) vào cổng tây, Nam (trạm Thần Thảo Cốc) vào Cổng Tạp Dịch, Đông (cầu đá Huyết Thú) vào cổng đông, Bắc (dải tuyết Huyền Tinh) vào cổng hậu sơn sau Sân Triệu Tập; cầu gỗ Bách Dược vào cổng đông. Trong tông môn, đi ra một cổng rồi đi tiếp ra ngoài thì về trận môn của cổng đó; tới sát cổng thì giữa trên màn hình báo cổng dẫn đi đâu. Bản đồ M có vòng vàng ở mỗi cổng, trận môn, ghi nơi nó dẫn tới.
+  5. Mỗi đường đi vào kết giới có một **trận môn** (quầng sáng và màn sáng trên đường). Đi thẳng vào trận môn thì màn hình đen ngay, nạp xong thì hiện ngay với nhân vật đã đứng ở cổng của Thanh Huyền Tông (không mờ dần); đi dọc mép thì không sao. Mỗi nơi đến có một con đường riêng ngoài tường tông môn, đi đường nào thì về đúng đường đó:
+
+     | Đường ngoài tông môn | Tới |
+     |---|---|
+     | Cổng tây | Vạn Yêu Lâm |
+     | Cổng Tạp Dịch, đi thẳng | Thần Thảo Cốc · Đồng Linh Thảo |
+     | Cổng Tạp Dịch, nhánh rẽ phải | Thần Thảo Cốc · bờ đông, bên phải cầu gỗ |
+     | Cổng đông, ngả bắc (lên) | Huyết Thú Nguyên · cầu đá, kết giới Trúc Cơ (truyền tống trận thứ hai) |
+     | Cổng đông, ngả giữa (thẳng) | Huyết Thú Nguyên · Sa Nguyên Huyết Thú |
+     | Cổng đông, ngả nam (xuống) | Bách Dược Sơn · cầu gỗ Suối Dược |
+     | Cổng hậu sơn (sau Sân Triệu Tập) | Huyền Tinh Sơn Mạch |
+
+     Đầu mỗi đường có màn sáng và biển ghi nơi đến. Đứng ở ngã rẽ mà đầu đường nằm ngoài khung hình thì biển nằm ở mép màn hình, mũi nhọn chỉ về phía đó. Bản đồ M có vòng vàng ở mỗi cổng, trận môn, ghi nơi nó dẫn tới.
   6. **Bản đồ:** bản đồ góc trên phải hiện một khung quanh nhân vật và tên vùng đang đứng. Bấm **M** mở bản đồ cả thế giới (tông môn ở giữa). Chỗ chưa đi qua bị sương mờ phủ; đi tới đâu sương tan tới đó, lưu vào tệp lưu. Tên vùng luôn hiện, địa danh hiện khi đã tới gần.
   7. **Truyền tống trận:** mỗi vùng có một trận (Huyết Thú Nguyên có hai). Trận chưa kích hoạt có vòng mờ; đứng lên trận một lần thì trận sáng lên, giữa trên màn hình báo **Kích hoạt truyền tống trận**. Trên bản đồ M, trận đã kích hoạt có số: bấm vào vòng sáng hoặc phím số để dịch chuyển (màn đen ngay, hiện ngay ở trận). Trận đã thấy mà chưa kích hoạt hiện vòng xám.
   8. Số đo trong Play mode chỉ để tham khảo: hãy đo lại trong bản build (**File → Build Profiles**, thêm `TheGioi` lên đầu danh sách scene khi build thử).
@@ -245,13 +304,18 @@ Chưa có quái, NPC, điểm hái, nhiệm vụ ở vùng mới. Tông môn n�
   - Trước lần render đầu, tải texture ảnh chụp (16 bộ, khoảng 35 MB, CC0 của [Poly Haven](https://polyhaven.com), không commit): `"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" Tools/Blender/tai_texture.py`. Thiếu texture thì `the_gioi.py` dừng và nhắc chạy lệnh này.
 
   - Lệnh in kết quả kiểm tra đường đi (`tới …: được`) và ghi `_walk.png`: xám tới được, đỏ chặn, xanh đi được mà không tới được, cam là dải kết giới.
-  - Chỉnh màu tươi sáng (khoảng 9 phút cả thế giới; `--only=<ô>` chỉ chỉnh các ô đổi): `blender -b --factory-startup -P Tools/Blender/phong_cach.py -- ve <thư mục> <thư mục hậu kỳ>`. Luôn chạy trên ô vừa render, không chạy lại trên ảnh đã chỉnh.
-  - Chép mọi thứ trong thư mục ra, trừ `_walk.png` và `_shade.exr`, vào `Assets/Art/TheGioi/`, với `A_`, `B_` lấy từ thư mục hậu kỳ. Rồi chọn **Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng)**.
+  - Lệnh trên ra ảnh chân thật, dùng để soát đường đi và chỗ nhân vật bị che. Game dùng **ô nền pixel** vẽ từ cùng cảnh đó (24 điểm mỗi mét, khoảng một tiếng cả thế giới):
+    1. `node Tools/WorldNature.mjs <thư mục cây>`
+    2. `blender -b --factory-startup -P Tools/Blender/the_gioi_lop.py -- <thư mục lớp thô>` (khoảng 50 phút, 11 GB; dừng giữa chừng thì thêm `--tiep`)
+    3. `"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" Tools/Blender/pixel_canh.py <thư mục lớp thô> <thư mục cây> <thư mục ra> --luong=6` (khoảng 10 phút), rồi `… pixel_canh.py che <thư mục ra> Assets/Art/TheGioi`
+  - Chép từ thư mục của `the_gioi.py`: `TheGioi.json`, `<vùng>_Height.bytes`, `<vùng>_Shade.bytes`; từ thư mục của `pixel_canh.py`: `<vùng>.json`, `<vùng>_Cover.bytes` và `Tiles/*.png`, vào `Assets/Art/TheGioi/`. Rồi chọn **Tools → Phàm Nhân Vấn Đạo → Dựng thế giới mở (các vùng)**.
   - Menu dựng `TheGioi.unity` (chép nhân vật, camera, ngày đêm từ tông môn), một scene cho mỗi vùng trong `Assets/Scenes/TheGioi/`, xoá scene vùng cũ không còn dùng, và thêm các scene vào Build Settings (`ChonCheDo` vẫn đứng đầu, tông môn ngay sau).
   - Trước khi render ô, chạy `data <thư mục>` (khoảng 1 phút, soát đường đi) và `preview <thư mục>` (khoảng 2 phút, ảnh góc nhìn trong game của mỗi vùng ở 1/8 độ phân giải).
   - Dừng giữa chừng được: ô đã render giữ nguyên, chạy lại cùng lệnh thêm `--tiep` thì chỉ render ô, lớp còn thiếu (cảnh không được sửa gì trong lúc đó).
   - `tiles <vùng> <thư mục> 32 A,D,O,B,L,M --only=-1_-3` render lại vài ô (nhiều vùng một lần: `tien_phong_doanh,van_yeu`, cảnh chỉ dựng một lần), `cover <vùng> <thư mục vùng>` ghép lại bản đồ che.
-  - `map <thư mục>` (vài phút) render `TheGioi_Map.jpg`, ảnh bản đồ M nhìn thẳng từ trên xuống của cả thế giới, dán ảnh bản đồ tông môn (`Assets/Art/TongMon/TongMon_Map.jpg`) vào giữa. Chạy lại khi đổi cảnh, rồi chép vào `Assets/Art/TheGioi/`.
+  - Bản đồ M là tranh pixel `Assets/Art/TheGioi/TheGioi_Map.png`. Vẽ lại khi đổi cảnh, phần tông môn ở giữa lấy từ `SectPlan.png`:
+    1. `blender -b --factory-startup -P Tools/Blender/the_gioi_lop.py -- <thư mục lớp> --ban-do` (khoảng 2 phút)
+    2. `"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" Tools/Blender/ban_do_pixel.py <thư mục lớp> Assets/Art/TheGioi/TheGioi_Map.png` (khoảng 10 giây)
 - **Cách chia vùng:**
   - Cả thế giới dùng chung một lưới ô nền 32×32, cùng gốc với ô của tông môn. Bảng vùng ở `Tools/Blender/the_gioi_layout.py`: mã vùng, số vùng (1–15), tệp bố cục. Ranh giới vùng (đa giác mặt bằng) lấy trong `quy_hoach.py`.
   - Ô nền không khai báo tay: ô nào camera thấy được từ chỗ đi tới được thì phải có, và thuộc vùng có nhiều mặt đất trong ô nhất. Thêm, bớt công trình có thể làm đổi danh sách ô (xem dòng `ô nền` trong log).

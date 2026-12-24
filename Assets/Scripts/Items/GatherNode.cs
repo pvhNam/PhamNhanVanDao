@@ -8,7 +8,7 @@ namespace PhamNhanVanDao.Items
     /// <summary>
     /// Một điểm hái trong cảnh (bụi linh thảo, mạch linh thạch): giữ E để nhận vật phẩm qua <see cref="ItemBook.Give"/>,
     /// rồi chờ mọc lại theo giờ thật. Giờ mọc lại lưu trong <see cref="WorldState"/> theo mã chỗ, nên tắt game rồi mở lại
-    /// vẫn nhớ. Đối tượng nằm trên mặt bằng như NPC; hình được dựng đứng vào cảnh Thanh Huyền Tông theo độ cao mặt đất,
+    /// vẫn nhớ. Đối tượng nằm trên mặt bằng như NPC; hình được dựng đứng vào cảnh (tông môn, vùng) theo độ cao mặt đất,
     /// nhà cây đứng trước che đúng, tối đi trong bóng râm. Lúc hái được thì có quầng linh quang và vài đốm sáng bay lên,
     /// ban đêm rõ hơn. Do <see cref="GatherSpawner"/> dựng khi scene nạp, không đặt tay vào scene.
     /// </summary>

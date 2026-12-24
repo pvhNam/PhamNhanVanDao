@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP48_ManhTruongDao
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: manh_truong_dao
+  title: "M\u1EA3nh Tr\u01B0\u1EDDng \u0110ao"
+  kind: 0
+  description: "N\u1EEDa l\u01B0\u1EE1i tr\u01B0\u1EDDng \u0111ao c\u1EE7a Y\u00EAu V\u01B0\u01A1ng, ma v\u0103n v\u1EABn \u0111\u1ECF. Gom \u0111\u1EE7 m\u1EA3nh, l\u00F2 r\u00E8n t\u00F4ng m\u00F4n c\u00F3 th\u1EC3 n\u1ED1i l\u1EA1i."
+  maxStack: 99
+  icon: {fileID: 21300000, guid: c0e358e7ac2f9cab4ce6bc3b22edfe9c, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0

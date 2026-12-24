@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Items;
 using PhamNhanVanDao.World;
 using UnityEditor;
 using UnityEngine;
@@ -9,9 +10,9 @@ using UnityEngine;
 namespace PhamNhanVanDao.EditorTools
 {
     /// <summary>
-    /// Menu Tools → Phàm Nhân Vấn Đạo → Lưu game: mở thư mục chứa tệp lưu, xoá tệp lưu để chơi lại từ đầu, và tự
-    /// kiểm tra <see cref="SaveGame"/> (ghi rồi đọc lại, tệp hỏng, chuyển tiến độ cũ từ PlayerPrefs). Phần tự kiểm
-    /// tra chạy trong một thư mục tạm, không đụng tới tệp lưu thật.
+    /// Menu Tools → Phàm Nhân Vấn Đạo → Lưu game: mở thư mục chứa tệp lưu, xoá tệp lưu để chơi lại từ đầu, thêm đủ
+    /// mọi vật phẩm vào túi để xem thử, và tự kiểm tra <see cref="SaveGame"/> (ghi rồi đọc lại, tệp hỏng, chuyển tiến
+    /// độ cũ từ PlayerPrefs). Phần tự kiểm tra chạy trong một thư mục tạm, không đụng tới tệp lưu thật.
     /// </summary>
     internal static class SaveGameMenu
     {
@@ -38,6 +39,31 @@ namespace PhamNhanVanDao.EditorTools
                 return;
             SaveGame.Delete();
             Debug.Log($"[Lưu game] Đã xoá bản lưu trong {SaveGame.Folder}. Lần Play tới sẽ bắt đầu từ đầu.");
+        }
+
+        private const int Sample = 5;
+
+        [MenuItem(Root + "Thêm đủ mọi vật phẩm vào túi (để thử)")]
+        private static void FillBag()
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("Lưu game", "Hãy bấm Play, vào tông môn rồi mới chọn menu này.", "OK");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("Thêm vật phẩm để thử",
+                    $"Cho mỗi loại trong {ItemBook.All.Count} vật phẩm đủ {Sample} món. Số này ghi vào bản lưu đang chơi.",
+                    "Thêm", "Huỷ"))
+                return;
+            var added = new List<(string id, int count)>();
+            foreach (var item in ItemBook.All)
+            {
+                int count = ItemBook.Put(item.id, Sample - ItemBook.Count(item.id));
+                if (count > 0) added.Add((item.id, count));
+            }
+            SaveGame.Save();
+            foreach (var (id, count) in added) GameEvents.RaiseItemCollected(id, count);
+            Debug.Log($"[Lưu game] Đã thêm {added.Count} loại vật phẩm vào túi. Bấm Tab, ngăn Vật phẩm để xem.");
         }
 
         [MenuItem(Root + "Tự kiểm tra lưu game")]

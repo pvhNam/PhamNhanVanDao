@@ -29,7 +29,7 @@ namespace PhamNhanVanDao.Items
         [SerializeField] internal string title = "";
         [Tooltip("Việc làm trên lời nhắc E, ví dụ Hái.")]
         [SerializeField] internal string verb = "Hái";
-        [Tooltip("Tên scene có các chỗ này.")]
+        [Tooltip("Tên scene có các chỗ này: ThanhHuyenTong, hoặc scene vùng của thế giới mở (Vung_van_yeu...).")]
         [SerializeField] internal string scene = "ThanhHuyenTong";
 
         [Header("Nhận được")]
@@ -44,7 +44,7 @@ namespace PhamNhanVanDao.Items
         [SerializeField, Min(1)] internal int respawnSeconds = 300;
 
         [Header("Hình")]
-        [Tooltip("Sprite render từ Blender (Tools/Blender/sect_assets.py), tâm xoay ở gốc.")]
+        [Tooltip("Sprite render từ Blender (Tools/Blender/diem_hai.py hoặc sect_assets.py), tâm xoay ở gốc.")]
         [SerializeField] internal Sprite sprite;
         [Tooltip("Hình sau khi hái, chờ mọc lại. Để trống thì ẩn hẳn.")]
         [SerializeField] internal Sprite spent;

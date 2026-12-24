@@ -17,7 +17,7 @@ MonoBehaviour:
   kind: 0
   description: "C\u1ECF thu\u1ED1c m\u1ECDc n\u01A1i linh kh\u00ED t\u1EE5 l\u1EA1i, m\u00E9p l\u00E1 h\u01A1i ph\u00E1t s\u00E1ng khi tr\u1EDDi t\u1ED1i. Nguy\u00EAn li\u1EC7u c\u01A1 b\u1EA3n \u0111\u1EC3 luy\u1EC7n \u0111an."
   maxStack: 999
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cc767ff379532846205ebdb7bdfed8d6, type: 3}
   iconKey: herb
   use: 0
   power: 0

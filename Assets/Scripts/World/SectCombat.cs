@@ -12,7 +12,7 @@ namespace PhamNhanVanDao.World
     // Đối thủ PvP chỉ làm mục tiêu cho chiêu thức, không tạo thêm hình nhân trên bản đồ.
     internal sealed partial class SectCombat
     {
-        internal sealed class Post
+        internal sealed partial class Post
         {
             public const int MaxHp = PostState.MaxHp;
             public int Generation { get; private set; }
@@ -75,9 +75,9 @@ namespace PhamNhanVanDao.World
             {
                 get
                 {
-                    if(Seal.Held || Damage<=0 || Hp<=0) return 0;
+                    if(Seal.Held || Damage<=0 || (Hp<=0 && !Foe)) return 0;
                     if(Source==null)
-                        return Move==1 && Age<.26f ? .18f*Mathf.Sin(Age*Mathf.PI/.26f) : 0;
+                        return !Foe && Move==1 && Age<.26f ? .18f*Mathf.Sin(Age*Mathf.PI/.26f) : 0;
                     var motion=SkillMotion.For(Source,Move,Source==TrialRelics.Myriad && Move!=2);
                     if(motion.Lift<=0 || Age>=motion.Span) return 0;
                     return motion.Lift*.011f*Mathf.Sin(Mathf.PI*Age/motion.Span);
@@ -123,6 +123,7 @@ namespace PhamNhanVanDao.World
                 if(Hp==0) Seal=default;
                 Knock = direction;
                 hitTime = Time.time;
+                if (Foe) StrikeFoe(move, damage, direction, skill);
             }
         }
 
@@ -147,7 +148,7 @@ namespace PhamNhanVanDao.World
             applied = posts;
         }
 
-        private bool Shared(int index) => Network != null && (index < FirstYardPost || Network.Welcome.extended);
+        private bool Shared(int index) => Network != null && index < FirstFoe && (index < FirstYardPost || Network.Welcome.extended);
 
         private void Send(int kind, int index, Vector2 point, bool sturdy = false) =>
             Network.Actions.Enqueue(new PostAction { kind = kind, index = index, generation = Posts[index].Generation,
@@ -179,7 +180,7 @@ namespace PhamNhanVanDao.World
 
         // Giữ hai bia ban đầu và ô đặt bằng T, sau đó đến các cọc trên nền hai sân.
         private const int FirstYardPost = 3;
-        public readonly Post[] Posts = new Post[FirstYardPost + TongMonBackdrop.TrainingSites.Length];
+        public readonly Post[] Posts = new Post[FirstYardPost + TongMonBackdrop.TrainingSites.Length + FoeSlots];
         public Post NearbyPost { get; private set; }
         private readonly HashSet<Collider2D> yardBases = new();
         private Post Portable => Posts[2];
@@ -260,6 +261,7 @@ namespace PhamNhanVanDao.World
             if (!ready) SetUpYards();
             SyncPosts();
             Vector2 feet = view.transform.position;
+            SyncFoes(feet);
             NearbyPost = null;
             float nearest = 3f * 3f;
             for (int i = 0; i < Posts.Length; i++)
@@ -272,7 +274,7 @@ namespace PhamNhanVanDao.World
                     nearest = distance;
                     NearbyPost = post;
                 }
-                if (!Shared(i) && !post.Seal.Held && post.Hp < post.Capacity &&
+                if (!post.Foe && !Shared(i) && !post.Seal.Held && post.Hp < post.Capacity &&
                     post.Age >= (post.Hp == 0 ? post.StandAfter : 6f))
                     post.Recover();
             }
@@ -344,7 +346,7 @@ namespace PhamNhanVanDao.World
                     float distance = offset.magnitude;
                     if (distance <= far || Vector2.Dot(offset,Aim) <= 0 ||
                         !InSight(post,feet,Reach+.32f) ||
-                        Mathf.Abs(Vector2.Dot(offset, Vector2.Perpendicular(Aim))) > Lane) continue;
+                        Mathf.Abs(Vector2.Dot(offset, Vector2.Perpendicular(Aim))) > Lane + post.Girth) continue;
                     BasicTo = post.Feet;
                     far = distance;
                 }
@@ -392,30 +394,34 @@ namespace PhamNhanVanDao.World
                 if (!post.Placed || post.Hp == 0 || (contacts[i] & bit) != 0) continue;
                 Vector2 origin=Form.Ranged ? basicOrigin : feet;
                 Vector2 delta = post.Feet - origin;
-                if (delta.magnitude > Reach + .32f || Vector2.Dot(delta, Aim) <= 0) continue;
-                float angle = Vector2.SignedAngle(Aim, delta);
-                float across = Mathf.Abs(Vector2.Dot(delta,Vector2.Perpendicular(Aim)));
+                float distance = delta.magnitude, slack = post.Slack(distance);
+                bool close = post.Hugging(distance);
+                if (distance > Reach + .32f + post.Girth || (!close && Vector2.Dot(delta, Aim) <= 0)) continue;
+                float angle = close ? 0 : Vector2.SignedAngle(Aim, delta);
+                float across = close ? 0 : Mathf.Abs(Vector2.Dot(delta,Vector2.Perpendicular(Aim)));
                 float contact;
                 if(Form.Ranged)
                 {
-                    if(across > Lane) continue;
-                    contact=HitPhase(beat,delta.magnitude);
+                    if(across > Lane + post.Girth) continue;
+                    contact=HitPhase(beat,distance);
                 }
                 else if (style==HandStyle.Lash)
                 {
-                    if(across>Lane) continue;
+                    if(across>Lane + post.Girth) continue;
                     contact=.47f;
                 }
                 else if (Form.Paired)
                 {
-                    if(Mathf.Abs(angle)>55) continue;
+                    if(Mathf.Abs(angle)>55 + slack) continue;
                     contact=TwinPhase(beat);
                 }
                 else
                 {
-                    if (Move == 2 ? across > .37f : Mathf.Abs(angle) > Mathf.Abs(arc) - 4) continue;
-                    contact = Move == 2 ? .40f : .40f - .20f * angle / arc;
+                    if (Move == 2 ? across > .37f + post.Girth : Mathf.Abs(angle) > Mathf.Abs(arc) - 4 + slack) continue;
+                    contact = Move == 2 ? .40f : .40f - .20f * Mathf.Clamp(angle / arc, -1, 1);
                 }
+                // Quái chạy ngược về phía đòn làm nhịp chạm lùi lại giữa hai khung hình: nới một chút để không lọt.
+                if (post.Foe && contact > from - .06f && contact <= to) contact = Mathf.Max(contact, from + .0001f);
                 if (contact <= from || contact > to) continue;
                 float height = TongMonView.HeightAt(origin) + altitude;
                 if ((!Form.Ranged && Mathf.Abs(height - TongMonView.HeightAt(post.Feet) - post.AirHeight) > .95f) || !Clear(origin, delta, .05f, forAttack: true))
@@ -501,7 +507,7 @@ namespace PhamNhanVanDao.World
             {
                 if (!post.Placed) continue;
                 Vector2 offset = point - (Vector2)SectCombatView.PresentedFeet(post);
-                if (Mathf.Abs(offset.x) <= .55f && offset.y >= -.08f && offset.y < 1.5f)
+                if (Mathf.Abs(offset.x) <= .55f + post.Girth && offset.y >= -.08f && offset.y < 1.5f)
                     return (post.Feet - feet).normalized;
             }
             Vector2 direction = point - (Vector2)view.Hero.position - Vector2.up * TongMonView.ChestHeight;

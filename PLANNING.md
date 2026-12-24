@@ -26,13 +26,14 @@ Tình trạng đến 15/12/2026:
     - Số lượng lưu trong `PlayerState.inventory`. Có bốn vật phẩm mẫu trong `Assets/Data/Resources/VatPham`.
     - Sự kiện `ItemCollected(itemId, quantity)` và mục tiêu nhiệm vụ `Collect`.
     - Phần thưởng vật phẩm của nhiệm vụ trao được mọi mã trong danh mục.
-  - Điểm hái (`GatherDefinition`, `GatherNode`, ngày 16/12/2026): bụi linh thảo và mạch linh thạch trong tông môn, giữ E để hái, mọc lại theo giờ thật.
-  - `WorldState` (`SaveGame.Current.world`), mới có phần giờ mọc lại của điểm hái. Chưa có `sceneId`, `spawnId`: chờ làm khung tải vùng.
+  - Điểm hái (`GatherDefinition`, `GatherNode`, ngày 16/12/2026): bụi linh thảo và mạch linh thạch trong tông môn, giữ E để hái, mọc lại theo giờ thật. Ngày 22/12/2026 thêm điểm hái ở bảy vùng của thế giới mở.
+  - Quái đầu tiên (`EnemyDefinition`, `Enemy`, ngày 23/12/2026): bầy Thanh Lang ở Vạn Yêu Lâm, rơi đồ qua `ItemBook.Give`, thắng thì phát `EnemyDefeated("thanh_lang")`. Nhân vật bị đánh qua `HeroHealth.Hurt`. Đòn thường và chiêu thức trúng quái qua `SectCombat.Foes.cs`. Loài thứ hai là Độc Chu (`doc_chu`): nấp trên cây, phun nọc, gây độc (`HeroHealth.Poison`). Loài thứ ba là Thụ Yêu (`thu_yeu`), tinh anh: giả làm cây, giáng tay, gọi rễ.
+  - `WorldState` (`SaveGame.Current.world`), mới có giờ mọc lại của điểm hái và giờ sống lại của quái. Chưa có `sceneId`, `spawnId`: chờ làm khung tải vùng.
 - **Chưa làm:**
   - Kiếm, đạo bào, ngọc bội và kỷ vật theo cốt truyện vẫn viết thẳng trong `SectPeaks.Inventory.cs`, chưa chuyển sang `ItemDefinition`.
   - Cốt truyện chính vẫn là chuỗi `ChapterStep` trong `SectStory.cs`, chưa chuyển sang `QuestDefinition`.
   - `WorldState`: vùng và chỗ đứng (`sceneId`, `spawnId`), truyền tống trận đã mở, rương.
-  - Quái rơi đồ (xem `KE_HOACH_THE_GIOI.md`).
+  - Các loài quái còn lại (xem `KE_HOACH_THE_GIOI.md`).
 
 Dùng ID ổn định, tách định nghĩa cố định khỏi trạng thái lúc chơi. Các sự kiện tích hợp ban đầu gồm `ItemCollected(itemId, quantity)`, `EnemyDefeated(enemyId)` và `RealmChanged(realm, stage)`. Quest nhận sự kiện để cập nhật mục tiêu. Các dịch vụ kiểm tra điều kiện trước khi sửa trạng thái, sau đó mới phát sự kiện để cập nhật giao diện. Đây là hợp đồng đề xuất để ba vai trò duyệt trước khi triển khai module.
 

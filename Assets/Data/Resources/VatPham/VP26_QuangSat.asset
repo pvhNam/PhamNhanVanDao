@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP26_QuangSat
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: quang_sat
+  title: "Qu\u1EB7ng S\u1EAFt"
+  kind: 0
+  description: "Qu\u1EB7ng s\u1EAFt n\u00E2u l\u1EABn tinh th\u1EC3 \u00E1nh kim. N\u1EB7ng tay, nung b\u1EA3y l\u1EA7n m\u1EDBi ra \u0111\u01B0\u1EE3c m\u1ED9t th\u1ECFi."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 8ded4b00767ad733f5c4369e3fecc016, type: 3}
+  iconKey: stone
+  use: 0
+  power: 0
+  seconds: 0

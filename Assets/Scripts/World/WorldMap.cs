@@ -10,7 +10,7 @@ namespace PhamNhanVanDao.World
 {
     /// <summary>
     /// Bản đồ thế giới mở, dùng chung giao diện bản đồ của tông môn (<see cref="SectMapDisplay"/>: phím M, bản đồ góc):
-    /// ảnh nhìn từ trên xuống của cả thế giới (Tools/Blender/the_gioi.py map), sương mờ phủ chỗ chưa đi qua, tên vùng,
+    /// tranh pixel nhìn từ trên xuống của cả thế giới (Tools/Blender/ban_do_pixel.py), sương mờ phủ chỗ chưa đi qua, tên vùng,
     /// địa danh và truyền tống trận. Đi tới đâu sương tan tới đó (bán kính <see cref="RevealRadius"/> mét quanh nhân
     /// vật); phần tông môn luôn sáng. Chỗ đã đi qua lưu ở <see cref="PlayerState.worldSeen"/>.
     /// Truyền tống trận: trận đã kích hoạt (<see cref="PlayerState.worldArrays"/>, đứng lên trận một lần) được đánh số,
@@ -40,10 +40,14 @@ namespace PhamNhanVanDao.World
 
         // ô sương khoảng 4 m: đủ mịn để mép sương bám theo đường đã đi, chuỗi lưu chỉ vài KB
         private const float CellTarget = 4f;
+        // điểm vẽ của sương trên mỗi cạnh ô: một điểm sương bằng hai điểm vẽ của ảnh bản đồ
+        private const int Dots = 5;
         private const float RevealRadius = 17f;
         private const float RevealEvery = 0.2f;
         private const float SaveEvery = 30f;
         private static readonly Color32 Mist = new Color32(30, 35, 44, 236);
+        private static readonly Color32 MistEdge = new Color32(62, 74, 88, 150);
+        private static readonly Color32 Clear32 = new Color32(30, 35, 44, 0);
         private static readonly Color RegionColor = new Color(0.98f, 0.86f, 0.58f, 1f);
         private static readonly Color PlaceColor = new Color(0.953f, 0.902f, 0.773f, 1f);
 
@@ -59,7 +63,8 @@ namespace PhamNhanVanDao.World
         private int nx, ny;
         private Vector2 cell;
         private bool[] seen;
-        private Color32[] pixels;
+        private float[] ragged;
+        private Color32[] cloud, pixels;
         private Texture2D fog;
         private bool fogChanged, unsaved;
         private float nextReveal, nextSave;
@@ -124,12 +129,12 @@ namespace PhamNhanVanDao.World
             seen = new bool[nx * ny];
             Load(SaveGame.Player.worldSeen);
             RevealRect(sectArea);
-            pixels = new Color32[nx * ny];
-            for (int i = 0; i < pixels.Length; i++)
-                pixels[i] = Paint(i);
-            fog = new Texture2D(nx, ny, TextureFormat.RGBA32, false)
+            DrawCloud();
+            pixels = new Color32[nx * Dots * ny * Dots];
+            Paint(0, 0, nx - 1, ny - 1);
+            fog = new Texture2D(nx * Dots, ny * Dots, TextureFormat.RGBA32, false)
             {
-                name = "Sương mờ bản đồ", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
+                name = "Sương mờ bản đồ", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
             };
             fog.SetPixels32(pixels);
             fog.Apply(false);
@@ -211,6 +216,7 @@ namespace PhamNhanVanDao.World
         /// <summary>Hiện địa danh ở chỗ đã đi qua (gọi khi mở bản đồ lớn).</summary>
         internal void Refresh()
         {
+            FitPixels();
             foreach (KeyValuePair<Text, Vector2> place in places)
             {
                 bool show = Seen(place.Value);
@@ -236,7 +242,6 @@ namespace PhamNhanVanDao.World
                 if ((center - at).sqrMagnitude > r2)
                     continue;
                 seen[k] = true;
-                pixels[k] = Paint(k);
                 fogChanged = true;
                 if (!unsaved)
                 {
@@ -244,6 +249,8 @@ namespace PhamNhanVanDao.World
                     nextSave = Time.unscaledTime + SaveEvery;
                 }
             }
+            if (fogChanged)
+                Paint(i0 - 1, j0 - 1, i1 + 1, j1 + 1);
         }
 
         private void RevealRect(Rect area)
@@ -254,14 +261,87 @@ namespace PhamNhanVanDao.World
                     seen[j * nx + i] = true;
         }
 
-        /// <summary>Màu một ô sương: trong suốt khi đã đi qua; còn sương thì lốm đốm nhẹ như mây.</summary>
-        private Color32 Paint(int k)
+        /// <summary>
+        /// Vẽ lại sương của các ô từ (i0, j0) tới (i1, j1): mỗi điểm vẽ hoặc còn sương, hoặc là mép mỏng, hoặc trong hẳn
+        /// (không mờ dần), mép lồi lõm như mây chứ không theo ô.
+        /// </summary>
+        private void Paint(int i0, int j0, int i1, int j1)
         {
-            if (seen[k])
-                return new Color32(Mist.r, Mist.g, Mist.b, 0);
-            uint h = (uint)k * 2654435761u;
-            int d = (int)(h >> 28) - 8;
-            return new Color32((byte)(Mist.r + d), (byte)(Mist.g + d), (byte)(Mist.b + d), Mist.a);
+            int wide = nx * Dots;
+            int x0 = Mathf.Max(0, i0) * Dots, x1 = (Mathf.Min(nx - 1, i1) + 1) * Dots;
+            int y0 = Mathf.Max(0, j0) * Dots, y1 = (Mathf.Min(ny - 1, j1) + 1) * Dots;
+            for (int y = y0; y < y1; y++)
+            {
+                float v = (y + 0.5f) / Dots - 0.5f;
+                int j = Mathf.FloorToInt(v);
+                float fv = v - j;
+                int below = Mathf.Max(j, 0) * nx, above = Mathf.Min(j + 1, ny - 1) * nx;
+                for (int x = x0; x < x1; x++)
+                {
+                    float u = (x + 0.5f) / Dots - 0.5f;
+                    int i = Mathf.FloorToInt(u);
+                    float fu = u - i;
+                    int left = Mathf.Max(i, 0), right = Mathf.Min(i + 1, nx - 1);
+                    float open = ((seen[below + left] ? 1f - fu : 0f) + (seen[below + right] ? fu : 0f)) * (1f - fv) +
+                                 ((seen[above + left] ? 1f - fu : 0f) + (seen[above + right] ? fu : 0f)) * fv;
+                    int k = y * wide + x;
+                    float edge = open + ragged[k];
+                    pixels[k] = edge < 0.42f ? cloud[k] : edge < 0.6f ? MistEdge : Clear32;
+                }
+            }
+        }
+
+        /// <summary>Vân mây của sương (bốn nấc màu) và độ lồi lõm của mép, tính một lần.</summary>
+        private void DrawCloud()
+        {
+            int wide = nx * Dots, high = ny * Dots;
+            cloud = new Color32[wide * high];
+            ragged = new float[wide * high];
+            for (int y = 0; y < high; y++)
+            for (int x = 0; x < wide; x++)
+            {
+                float fine = Noise(x / 7f, y / 7f, 1) * 0.65f + Noise(x / 3f, y / 3f, 2) * 0.35f;
+                float puff = fine + (Noise(x / 22f, y / 22f, 3) - 0.5f) * 0.8f;
+                int step = puff > 0.72f ? 15 : puff > 0.5f ? 7 : puff > 0.3f ? 0 : -6;
+                int k = y * wide + x;
+                ragged[k] = (fine - 0.5f) * 0.55f;
+                cloud[k] = new Color32((byte)(Mist.r + step), (byte)(Mist.g + step), (byte)(Mist.b + step), Mist.a);
+            }
+        }
+
+        /// <summary>Nhiễu mịn 0..1 (nội suy giữa các nút lưới).</summary>
+        private static float Noise(float x, float y, int seed)
+        {
+            int i = Mathf.FloorToInt(x), j = Mathf.FloorToInt(y);
+            float u = x - i, v = y - j;
+            u = u * u * (3f - 2f * u);
+            v = v * v * (3f - 2f * v);
+            return Mathf.Lerp(Mathf.Lerp(Hash(i, j, seed), Hash(i + 1, j, seed), u),
+                Mathf.Lerp(Hash(i, j + 1, seed), Hash(i + 1, j + 1, seed), u), v);
+        }
+
+        private static float Hash(int i, int j, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)i * 374761393u + (uint)j * 668265263u + (uint)seed * 974634777u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xffffu) / 65535f;
+            }
+        }
+
+        /// <summary>
+        /// Ảnh bản đồ và sương giữ điểm vẽ vuông vắn khi hiện từ cỡ thật trở lên. Cửa sổ nhỏ hơn 1080p thì ảnh bị thu
+        /// lại: lấy mẫu từng điểm sẽ mất nét mảnh, nên lúc đó trộn điểm lân cận.
+        /// </summary>
+        private void FitPixels()
+        {
+            RawImage full = display != null ? display.FullPicture : null;
+            var canvas = GetComponentInParent<Canvas>();
+            if (full == null || full.texture == null || canvas == null)
+                return;
+            float scale = full.rectTransform.rect.width * canvas.scaleFactor / full.texture.width;
+            full.texture.filterMode = scale < 0.98f ? FilterMode.Bilinear : FilterMode.Point;
         }
 
         /// <summary>Ghi chỗ đã đi qua vào <see cref="PlayerState.worldSeen"/> (chưa ghi tệp).</summary>

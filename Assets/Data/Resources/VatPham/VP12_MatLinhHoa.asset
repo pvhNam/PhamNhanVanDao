@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP12_MatLinhHoa
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: mat_linh_hoa
+  title: "M\u1EADt Linh Hoa"
+  kind: 0
+  description: "M\u1EADt c\u1EE7a b\u1EA7y \u0110\u1ED9c Phong h\u00FAt t\u1EEB hoa linh th\u1EA3o. Ng\u1ECDt, th\u01A1m, v\u00E0 ph\u1EA3i tr\u1EA3 gi\u00E1 b\u1EB1ng v\u00E0i v\u1EBFt \u0111\u1ED1t."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 62f7bc9152c9af7311e160b9a1e83f8d, type: 3}
+  iconKey: herb
+  use: 0
+  power: 0
+  seconds: 0

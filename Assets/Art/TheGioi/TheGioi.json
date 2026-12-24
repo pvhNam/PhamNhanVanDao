@@ -268,8 +268,12 @@
     -44.4
    ],
    "arrive": [
-    -119.0,
-    -45.3
+    -109.6,
+    -44.6
+   ],
+   "into": [
+    1.0,
+    0.0
    ],
    "toScene": "ThanhHuyenTong",
    "toGate": "cong_tay"
@@ -285,7 +289,11 @@
    ],
    "arrive": [
     10.0,
-    -131.0
+    -118.1
+   ],
+   "into": [
+    0.0,
+    0.0
    ],
    "toScene": "ThanhHuyenTong",
    "toGate": "cong_nam"
@@ -300,8 +308,12 @@
     -40.7
    ],
    "arrive": [
-    125.0,
-    -32.0
+    109.4,
+    -42.1
+   ],
+   "into": [
+    0.0,
+    0.0
    ],
    "toScene": "ThanhHuyenTong",
    "toGate": "cong_dong"
@@ -317,7 +329,11 @@
    ],
    "arrive": [
     3.3,
-    161.0
+    157.1
+   ],
+   "into": [
+    0.0,
+    0.0
    ],
    "toScene": "ThanhHuyenTong",
    "toGate": "cong_hau_son"
@@ -332,11 +348,15 @@
     -85.1
    ],
    "arrive": [
-    110.5,
-    -87.7
+    109.6,
+    -87.6
+   ],
+   "into": [
+    0.0,
+    0.0
    ],
    "toScene": "ThanhHuyenTong",
-   "toGate": "cong_dong"
+   "toGate": "cong_dong_nam"
   },
   {
    "id": "duong_than_thao",
@@ -348,11 +368,35 @@
     -113.3
    ],
    "arrive": [
-    49.2,
-    -117.5
+    47.5,
+    -118.2
+   ],
+   "into": [
+    0.4,
+    1.0
    ],
    "toScene": "ThanhHuyenTong",
-   "toGate": "cong_nam"
+   "toGate": "cong_nam_phai"
+  },
+  {
+   "id": "tran_mon_dong_bac",
+   "title": "Trận môn Đông Bắc · Thanh Huyền Tông",
+   "rect": [
+    106.2,
+    47.8,
+    108.9,
+    53.2
+   ],
+   "arrive": [
+    111.5,
+    50.5
+   ],
+   "into": [
+    0.0,
+    0.0
+   ],
+   "toScene": "ThanhHuyenTong",
+   "toGate": "cong_dong_bac"
   }
  ],
  "map": {

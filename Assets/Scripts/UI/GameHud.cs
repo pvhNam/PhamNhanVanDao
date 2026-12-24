@@ -29,10 +29,11 @@ namespace PhamNhanVanDao.UI
         private RectTransform root;
 
         private RectTransform status, hpFill, qiFill;
-        private Text realmLabel, rankLabel, hpValue, qiValue, toastText;
+        private Text realmLabel, rankLabel, hpName, hpValue, qiValue, toastText;
         private CanvasGroup toast;
         private float toastUntil;
         private float hpShown = -1f, qiShown = -1f;
+        private int poisonShown;
         private float qiShortUntil;
         private Sprite bust;
         private int stageShown = -1;
@@ -165,6 +166,7 @@ namespace PhamNhanVanDao.UI
             rankLabel = UiKit.Label(status, 242f, 12f, 90f, 20f, "", font, 12, UiKit.Muted, TextAnchor.MiddleRight);
             hpFill = UiKit.Bar(status, 92f, 41f, 240f, 16f, UiKit.Blood);
             hpValue = BarText(hpFill.parent, "Khí huyết");
+            hpName = hpFill.parent.GetComponentInChildren<Text>();
             qiFill = UiKit.Bar(status, 92f, 63f, 240f, 16f, UiKit.Qi);
             qiValue = BarText(qiFill.parent, "Linh lực");
             status.gameObject.SetActive(false);
@@ -217,6 +219,14 @@ namespace PhamNhanVanDao.UI
                 hpShown = hpShown < 0f ? hp : Mathf.MoveTowards(hpShown, hp, step);
                 UiKit.SetFill(hpFill, hpShown);
                 hpValue.text = $"{Mathf.CeilToInt(state.hp)} / {Mathf.RoundToInt(state.HpLimit)}";
+            }
+            int poison = Mathf.CeilToInt(HeroHealth.PoisonLeft(player));
+            if (poison != poisonShown)
+            {
+                // đang nhiễm độc: thanh khí huyết ngả xanh, tên thanh đổi thành số giây còn lại
+                poisonShown = poison;
+                hpName.text = poison > 0 ? $"Trúng độc · {poison} giây" : "Khí huyết";
+                hpFill.GetComponent<Image>().color = poison > 0 ? PoisonBar : UiKit.Blood;
             }
             bool warn = Time.unscaledTime < qiShortUntil;
             if (!Mathf.Approximately(qi, qiShown) || warn || qiValue.text.Length == 0 || qiValue.color != UiKit.Paper)

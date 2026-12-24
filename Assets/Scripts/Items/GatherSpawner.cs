@@ -11,7 +11,8 @@ namespace PhamNhanVanDao.Items
     /// <summary>
     /// Đọc mọi <see cref="GatherDefinition"/> trong Resources/DiemHai và dựng điểm hái (<see cref="GatherNode"/>) mỗi
     /// khi một scene nạp xong, gom dưới một đối tượng "Điểm hái" ở gốc scene. Không cần đặt vào scene hay chạy lại menu
-    /// dựng scene: thêm, dời chỗ hái chỉ cần sửa asset.
+    /// dựng scene: thêm, dời chỗ hái chỉ cần sửa asset. Ngoài thế giới mở, điểm hái thuộc scene của từng vùng
+    /// (Vung_&lt;mã&gt;): vùng nạp thì dựng, vùng dỡ thì mất theo; giờ mọc lại nằm trong bản lưu nên không quên.
     /// </summary>
     internal static class GatherSpawner
     {
@@ -50,6 +51,24 @@ namespace PhamNhanVanDao.Items
             return found;
         }
 
+        /// <summary>
+        /// Vật liệu nhận sáng (hình, bóng) và vật liệu tự sáng (quầng, đốm sáng). Tông môn lấy của <see cref="SectAmbience"/>.
+        /// Vùng thế giới không có cảnh động: hình lấy vật liệu của nhân vật để ban đêm tối cùng cảnh, phần sáng lấy của
+        /// truyền tống trận trong vùng.
+        /// </summary>
+        private static (Material lit, Material glow) Materials(Scene scene)
+        {
+            var ambience = Object.FindAnyObjectByType<SectAmbience>();
+            Material lit = ambience != null ? ambience.Lit : null;
+            Material glow = ambience != null ? ambience.Glow : null;
+            if (lit == null && TongMonView.Active != null)
+                lit = TongMonView.Active.SpriteMaterial;
+            if (glow == null)
+                glow = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<TruyenTongTran>(true))
+                    .FirstOrDefault(t => t != null && t.Glow != null)?.Glow;
+            return (lit, glow);
+        }
+
         private static void Spawn(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
@@ -61,10 +80,8 @@ namespace PhamNhanVanDao.Items
             if (kinds.Count == 0)
                 return;
 
-            // cùng vật liệu và thứ tự vẽ với cảnh vật, nhân vật trong Thanh Huyền Tông
-            var ambience = Object.FindAnyObjectByType<SectAmbience>();
-            Material lit = ambience != null ? ambience.Lit : null;
-            Material glow = ambience != null ? ambience.Glow : null;
+            // cùng vật liệu và thứ tự vẽ với cảnh vật, nhân vật
+            (Material lit, Material glow) = Materials(scene);
             SpriteRenderer hero = TongMonView.Active != null && TongMonView.Active.Hero != null
                 ? TongMonView.Active.Hero.GetComponent<SpriteRenderer>()
                 : null;

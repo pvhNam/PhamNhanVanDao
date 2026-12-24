@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6a25d129dfd4e02a80b91086b6244f2, type: 3}
+  m_Name: VP46_ManhGiap
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Items.ItemDefinition
+  id: manh_giap
+  title: "M\u1EA3nh Gi\u00E1p"
+  kind: 0
+  description: "M\u1EA3nh gi\u00E1p ng\u1EF1c Ma Binh, phi\u1EBFn s\u1EAFt bu\u1ED9c d\u00E2y \u0111\u1ECF, gi\u1EEFa l\u00E0 m\u1EB7t th\u00FA \u0111\u1ED3ng. G\u1EE1 t\u1EEBng phi\u1EBFn ra v\u1EABn d\u00F9ng l\u1EA1i \u0111\u01B0\u1EE3c."
+  maxStack: 999
+  icon: {fileID: 21300000, guid: 6acbad01a9d17e2f54a6161e5f0d96ad, type: 3}
+  iconKey: paper
+  use: 0
+  power: 0
+  seconds: 0
