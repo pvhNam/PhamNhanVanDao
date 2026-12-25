@@ -52,6 +52,7 @@ while (true)
     {
         try { Serve(client); }
         catch (AuthenticationException ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} TLS: {ex.GetBaseException().Message}"); }
+        catch (InvalidDataException ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} InvalidDataException: {ex.Message}"); }
         catch (Exception ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} {ex.GetType().Name}"); }
         finally { client.Dispose(); slots.Release(); }
     });
@@ -102,9 +103,19 @@ void Serve(TcpClient client)
         return;
     }
     string name = login.Name;
-    if (!accounts.Authenticate(name, login.Password, login.Register, out var progress))
+    string? progress;
+    try
     {
-        Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
+        if (!accounts.Authenticate(name, login.Password, login.Register, out progress))
+        {
+            Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
+            return;
+        }
+    }
+    catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException or FormatException)
+    {
+        Send(new { error = "Không đọc được tiến độ trên máy chủ. Bản lưu vẫn được giữ nguyên." });
+        Console.Error.WriteLine($"{DateTime.UtcNow:u} Lỗi đọc bản lưu: {ex.GetType().Name}");
         return;
     }
     var fighter = new Fighter(name);
@@ -123,14 +134,7 @@ void Serve(TcpClient client)
         {
             var tick = Read<Tick>(131072);
             if (tick.Progress is { Length: > 0 } save)
-            {
-                if (save.Length > 32768) throw new InvalidDataException();
-                using var doc = JsonDocument.Parse(save);
-                var root = doc.RootElement;
-                if (root.GetProperty("version").GetInt32() != 1 || root.GetProperty("player").GetProperty("id").GetString() != name)
-                    throw new InvalidDataException();
                 accounts.Save(name, save);
-            }
             if (tick.Leave) { Send(new { ok = true }); return; }
             var p = tick.Present ? tick.Pose : null;
             if (p != null && (Math.Abs(p.X) > 1000 || Math.Abs(p.Y) > 1000 || p.Lift is < 0 or > 10 ||

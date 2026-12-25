@@ -11,7 +11,7 @@ sealed class Fighter(string name)
     public Pose? Pose { get; private set; }
     int arena, hp = DuelState.MaxHp, damage, lastSwing;
     long seen, hitAt, nextAttack, shieldUntil, brokenUntil;
-    readonly Dictionary<(string target, string skill), (int cast, int beat, long time)> contacts = new();
+    readonly Dictionary<(string target, string skill), (int cast, int beat, long time, double accrued)> contacts = new();
 
     // Khớp hai mặt sân vát góc trong Tools/Blender/tong_mon_layout.py.
     static int Arena(float x, float y)
@@ -101,9 +101,8 @@ sealed class Fighter(string name)
         if (hit.cast <= 0 || hit.cast < last.cast || hit.beat < 0 ||
             (hit.cast == last.cast && (hit.beat <= last.beat || skill.Mode == "SlowZone")) ||
             (hit.cast > last.cast && last.cast > 0 && now - last.time < 200)) return;
-        var power = skill.PowerAt(hit, from, to);
+        var power = skill.PowerAt(hit, from, to, out bool paired);
         if (power <= 0) return;
-        contacts[key] = (hit.cast, hit.beat, now);
         shieldUntil = 0;
         var stats = TreasureStats.Sum(from.Gear.weapon, from.Gear.relic);
         int guard = TreasureStats.Sum(to.Gear.weapon, to.Gear.relic).Guard;
@@ -111,7 +110,12 @@ sealed class Fighter(string name)
         if (hit.empowered) amount *= 1.12f;
         if (hit.marked) amount *= 1.18f;
         if (skill.Mode == "Crimson" && now < other.brokenUntil) amount *= CrimsonArts.PierceBonus;
-        other.TakeHit(skill.DamageAt(hit.beat, amount), now);
+        // Cộng phần lẻ riêng cho mỗi đối thủ. Một kiếm nhỏ có thể gây ít hơn 1 HP.
+        double before = last.cast == hit.cast ? last.accrued : 0;
+        double after = Math.Min(ArenaSkill.MaxDamage, before + skill.DamageAt(hit.beat, amount, paired));
+        contacts[key] = (hit.cast, hit.beat, now, after);
+        int dealt = (int)Math.Round(after) - (int)Math.Round(before);
+        if (dealt > 0) other.TakeHit(dealt, now);
         if (skill.Id == CrimsonArts.Fang && hit.beat == skill.Contacts!.Length - 1)
             other.brokenUntil = now + (long)(skill.Duration * 1000);
     }
@@ -124,31 +128,55 @@ sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, 
     // Độ cao gửi lên bao gồm cả lúc người thi triển bay lên theo hoạt ảnh.
     public float LiftLimit => Id is "VK01-1" or HeavenScroll.Id or CrimsonArts.Prison ? 2 : .95f;
 
+    public const int MaxDamage = DuelState.MaxHp * 7 / 10;
+    float BasePower => Id == "CP28-2" ? 65 : Power;
+
+    // Các chiêu này ghi sức mạnh từng nhịp trong danh mục. Chiêu khác ghi tổng cả lần dùng.
+    int Repeats => Mode switch
+    {
+        "Combo" => 3, "Boomerang" => 2, "DamageZone" => Math.Max(1, (int)Duration), _ => 1
+    };
+
+    // 240 sát thương gốc sau các hệ số tương ứng một nửa trần PvP.
+    int CastDamage(double power)
+    {
+        double full = power * Repeats;
+        return (int)Math.Round(MaxDamage * full / (240 + full));
+    }
+
     public static Dictionary<string, ArenaSkill> Load(out HashSet<string> effectIds)
     {
         using var stream = typeof(ArenaSkill).Assembly.GetManifestResourceStream("skills.json")!;
         using var catalog = JsonDocument.Parse(stream);
         var skills = catalog.RootElement.GetProperty("skills").Deserialize<ArenaSkill[]>(JsonSerializerOptions.Web)!;
         effectIds = skills.Select(s => s.Id).ToHashSet();
-        foreach (var s in skills.Where(s => s.Mode == "Crimson" || s.Id == HeavenScroll.Id))
+        var attacks = skills.Where(s => s.BasePower > 0 && s.Mode is not ("Restore" or "Enhance" or "Debuff"))
+            .ToDictionary(s => s.Id);
+        foreach (var s in attacks.Values)
         {
-            if (s.Contacts is not { Length: > 0 } beats ||
-                Enumerable.Range(0, beats.Length).Sum(i => s.DamageAt(i, s.Power)) != s.Power)
+            int beats = s.Repeats;
+            if (s.Id == "VK01-1") beats = 350;
+            else if (s.Mode == "Crimson" || s.Id == HeavenScroll.Id) beats = s.Contacts?.Length ?? 0;
+            double sum = Enumerable.Range(0, beats).Sum(i => s.DamageAt(i, s.BasePower, false));
+            if (beats == 0 || Math.Round(sum) != s.CastDamage(s.BasePower))
                 throw new InvalidDataException($"Sai phân bổ sát thương của {s.Id}");
         }
-        return skills.Where(s => s.Id == "CP28-2" ||
-            (s.Power > 0 && s.Mode is not ("Restore" or "Enhance" or "Debuff"))).ToDictionary(s => s.Id);
+        return attacks;
     }
 
-    public int DamageAt(int beat, float amount)
+    public double DamageAt(int beat, float amount, bool paired)
     {
-        if (Id == HeavenScroll.Id) amount = HeavenScroll.Power(amount, beat);
-        int total = Math.Max(1, (int)MathF.Round(amount));
-        return Mode == "Crimson" ? CrimsonArts.Portion(Id, Contacts!.Length, beat, total) : total;
+        int total = CastDamage(amount);
+        if (Id == HeavenScroll.Id) return HeavenScroll.Power(total, beat);
+        if (Mode == "Crimson") return CrimsonArts.Portion(Id, Contacts!.Length, beat, total);
+        // Cùng tỉ lệ với TrialRelics.PowerShare cho 337 kiếm bạc, 12 hộ kiếm và kiếm cuối.
+        if (Id == "VK01-1") return total * (beat < 337 ? .7 / 337 : beat < 349 ? .15 / 12 : .15);
+        return (double)total / (paired ? 2 : Repeats);
     }
 
-    public float PowerAt(PostAction hit, Pose from, Pose to)
+    public float PowerAt(PostAction hit, Pose from, Pose to, out bool paired)
     {
+        paired = false;
         Vector2 start = new(from.X, from.Y), end = new(to.X, to.Y), center = new(hit.x, hit.y);
         float distance = Vector2.Distance(start, end);
         const float tolerance = .35f;
@@ -161,20 +189,11 @@ sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, 
             return Power;
         }
         if (Id == "VK01-1")
-        {
-            if (distance > Range + tolerance || hit.beat >= 350) return 0;
-            // Cùng tỉ lệ với TrialRelics.PowerShare cho 337 kiếm bạc, 12 hộ kiếm và kiếm cuối.
-            return Power * (hit.beat < 337 ? .7f / 337 : hit.beat < 349 ? .15f / 12 : .15f);
-        }
-        bool paired = WeaponForm.For(from.Gear.weapon).Paired && Id != "CP15-2" &&
+            return distance <= Range + tolerance && hit.beat < 350 ? Power : 0;
+        paired = WeaponForm.For(from.Gear.weapon).Paired && Id != "CP15-2" &&
             Mode is "Cone" or "Counter" or "Projectile" or "FocusCone" or "Assassin" or "DebuffHit";
         // Phong Môn có thể trúng lần đầu khi đối thủ bước vào ở nhịp sau.
-        int hits = Mode switch
-        {
-            "Combo" => 3, "Boomerang" => 2,
-            "DamageZone" or "SlowZone" => (int)Duration + 2,
-            _ => paired ? 2 : 1
-        };
+        int hits = Mode is "DamageZone" or "SlowZone" ? (int)Duration + 2 : paired ? 2 : Repeats;
         if (hit.beat >= hits) return 0;
         if (Mode is "Cone" or "Combo" or "FocusCone" or "Counter" or "Assassin")
         {
@@ -197,8 +216,8 @@ sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, 
             if (Vector2.Distance(start, center) > Range + tolerance ||
                 Vector2.Distance(end, center) > radius + tolerance) return 0;
         }
-        float power = Id == "CP28-2" ? 65 : Power;
+        float power = BasePower;
         if (hit.bonus) power = Mode == "MarkBurst" ? power * 1.5f : Math.Max(power, BonusPower);
-        return paired ? power * .5f : power;
+        return power;
     }
 }
