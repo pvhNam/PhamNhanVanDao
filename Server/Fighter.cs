@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.SkillTrial;
 using PhamNhanVanDao.World;
 
 // Chỉ truy cập khi giữ khóa online. Máu đấu tập không ghi vào bản lưu.
@@ -9,7 +10,7 @@ sealed class Fighter(string name)
     public string Name => name;
     public Pose? Pose { get; private set; }
     int arena, hp = DuelState.MaxHp, damage, lastSwing;
-    long seen, hitAt, nextAttack, shieldUntil;
+    long seen, hitAt, nextAttack, shieldUntil, brokenUntil;
     readonly Dictionary<(string target, string skill), (int cast, int beat, long time)> contacts = new();
 
     // Khớp hai mặt sân vát góc trong Tools/Blender/tong_mon_layout.py.
@@ -93,12 +94,12 @@ sealed class Fighter(string name)
     {
         if (other == this || arena == 0 || other.arena != arena || hp == 0 || other.hp == 0 ||
             now < other.shieldUntil || now - other.seen > 1000 || Pose is not { } from ||
-            other.Pose is not { } to || Math.Abs(from.Lift - to.Lift) > (skill.Myriad ? 2 : .95f)) return;
+            other.Pose is not { } to || Math.Abs(from.Lift - to.Lift) > skill.LiftLimit) return;
 
         var key = (other.Name, skill.Id);
         contacts.TryGetValue(key, out var last);
         if (hit.cast <= 0 || hit.cast < last.cast || hit.beat < 0 ||
-            (hit.cast == last.cast && hit.beat <= last.beat) ||
+            (hit.cast == last.cast && (hit.beat <= last.beat || skill.Mode == "SlowZone")) ||
             (hit.cast > last.cast && last.cast > 0 && now - last.time < 200)) return;
         var power = skill.PowerAt(hit, from, to);
         if (power <= 0) return;
@@ -109,22 +110,41 @@ sealed class Fighter(string name)
         float amount = power * (1 + stats.Power * .01f) * (1 - guard * .01f);
         if (hit.empowered) amount *= 1.12f;
         if (hit.marked) amount *= 1.18f;
-        other.TakeHit(Math.Max(1, (int)MathF.Round(amount)), now);
+        if (skill.Mode == "Crimson" && now < other.brokenUntil) amount *= CrimsonArts.PierceBonus;
+        other.TakeHit(skill.DamageAt(hit.beat, amount), now);
+        if (skill.Id == CrimsonArts.Fang && hit.beat == skill.Contacts!.Length - 1)
+            other.brokenUntil = now + (long)(skill.Duration * 1000);
     }
 }
 
 // Sát thương PvP lấy từ danh mục Unity đóng gói cùng server, không đọc hit.damage.
-sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, float Range, float Radius, float Duration)
+sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, float Range, float Radius,
+    float Duration, float[]? Contacts)
 {
-    public bool Myriad => Id == "VK01-1";
+    // Độ cao gửi lên bao gồm cả lúc người thi triển bay lên theo hoạt ảnh.
+    public float LiftLimit => Id is "VK01-1" or HeavenScroll.Id or CrimsonArts.Prison ? 2 : .95f;
 
-    public static Dictionary<string, ArenaSkill> Load()
+    public static Dictionary<string, ArenaSkill> Load(out HashSet<string> effectIds)
     {
         using var stream = typeof(ArenaSkill).Assembly.GetManifestResourceStream("skills.json")!;
         using var catalog = JsonDocument.Parse(stream);
         var skills = catalog.RootElement.GetProperty("skills").Deserialize<ArenaSkill[]>(JsonSerializerOptions.Web)!;
-        return skills.Where(s => s.Power > 0 && s.Mode is not ("Restore" or "Enhance" or "Debuff"))
-            .ToDictionary(s => s.Id);
+        effectIds = skills.Select(s => s.Id).ToHashSet();
+        foreach (var s in skills.Where(s => s.Mode == "Crimson" || s.Id == HeavenScroll.Id))
+        {
+            if (s.Contacts is not { Length: > 0 } beats ||
+                Enumerable.Range(0, beats.Length).Sum(i => s.DamageAt(i, s.Power)) != s.Power)
+                throw new InvalidDataException($"Sai phân bổ sát thương của {s.Id}");
+        }
+        return skills.Where(s => s.Id == "CP28-2" ||
+            (s.Power > 0 && s.Mode is not ("Restore" or "Enhance" or "Debuff"))).ToDictionary(s => s.Id);
+    }
+
+    public int DamageAt(int beat, float amount)
+    {
+        if (Id == HeavenScroll.Id) amount = HeavenScroll.Power(amount, beat);
+        int total = Math.Max(1, (int)MathF.Round(amount));
+        return Mode == "Crimson" ? CrimsonArts.Portion(Id, Contacts!.Length, beat, total) : total;
     }
 
     public float PowerAt(PostAction hit, Pose from, Pose to)
@@ -132,7 +152,15 @@ sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, 
         Vector2 start = new(from.X, from.Y), end = new(to.X, to.Y), center = new(hit.x, hit.y);
         float distance = Vector2.Distance(start, end);
         const float tolerance = .35f;
-        if (Myriad)
+        if (Mode == "Crimson" || Id == HeavenScroll.Id)
+        {
+            if ((uint)hit.beat >= Contacts!.Length) return 0;
+            if (Id == CrimsonArts.Fang) return distance <= Range + tolerance ? Power : 0;
+            if (Vector2.Distance(start, center) > Range + tolerance ||
+                Vector2.Distance(end, center) > Radius + tolerance) return 0;
+            return Power;
+        }
+        if (Id == "VK01-1")
         {
             if (distance > Range + tolerance || hit.beat >= 350) return 0;
             // Cùng tỉ lệ với TrialRelics.PowerShare cho 337 kiếm bạc, 12 hộ kiếm và kiếm cuối.
@@ -140,7 +168,13 @@ sealed record ArenaSkill(string Id, string Mode, float Power, float BonusPower, 
         }
         bool paired = WeaponForm.For(from.Gear.weapon).Paired && Id != "CP15-2" &&
             Mode is "Cone" or "Counter" or "Projectile" or "FocusCone" or "Assassin" or "DebuffHit";
-        int hits = Mode switch { "Combo" => 3, "Boomerang" => 2, "DamageZone" => (int)Duration + 2, _ => paired ? 2 : 1 };
+        // Phong Môn có thể trúng lần đầu khi đối thủ bước vào ở nhịp sau.
+        int hits = Mode switch
+        {
+            "Combo" => 3, "Boomerang" => 2,
+            "DamageZone" or "SlowZone" => (int)Duration + 2,
+            _ => paired ? 2 : 1
+        };
         if (hit.beat >= hits) return 0;
         if (Mode is "Cone" or "Combo" or "FocusCone" or "Counter" or "Assassin")
         {

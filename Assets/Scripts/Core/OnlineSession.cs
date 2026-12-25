@@ -11,7 +11,8 @@ namespace PhamNhanVanDao.Core
     internal sealed class OnlineSession : MonoBehaviour
     {
         private OnlineLink link;
-        private readonly Dictionary<string, Sprite> frames = new();
+        private readonly Dictionary<string, (Sprite sprite, PlayerSpriteAnimation.Row row)> frames = new();
+        private PlayerSpriteAnimation animationFrames;
         private readonly Dictionary<string, (SpriteRenderer body, HeroActionView effects)> others = new();
         private readonly List<string> gone = new();
         private SpriteRenderer local;
@@ -72,7 +73,8 @@ namespace PhamNhanVanDao.Core
             if (!local)
             {
                 local = map.Hero.GetComponent<SpriteRenderer>();
-                local.GetComponent<PlayerSpriteAnimation>().CollectFrames(frames);
+                animationFrames = local.GetComponent<PlayerSpriteAnimation>();
+                animationFrames.CollectFrames(frames);
                 scale = new Vector3(map.Hero.localScale.x, map.Hero.localScale.x, 1);
             }
 
@@ -82,7 +84,8 @@ namespace PhamNhanVanDao.Core
                 var gear = map.Gear;
                 if (!link.Welcome.extended && gear.weapon == 37) gear.weapon = 0;
                 link.Local = new OnlineLink.Pose { x = feet.x, y = feet.y, lift = player.Actions.Altitude + player.Actions.Combat.Lift,
-                    frame = local.sprite.name, robe = SaveGame.Player.bag.robe, gear = gear };
+                    frame = (animationFrames.NetworkFrame ? animationFrames.NetworkFrame : local.sprite).name,
+                    robe = SaveGame.Player.bag.robe, gear = gear, skill = player.Actions.Combat.CaptureSkill() };
                 nextPose = Time.unscaledTime + .05f;
             }
 
@@ -114,14 +117,14 @@ namespace PhamNhanVanDao.Core
                 tint.SetFloat("_Lift", p.lift > 0 ? 1 : 0);
                 tint.SetFloat("_Robe", p.robe);
                 body.SetPropertyBlock(tint);
-                body.sprite = sprite;
                 var previous = body.transform.position;
                 TongMonView.Stand(body.transform, target, scale);
                 if ((body.transform.position - previous).sqrMagnitude < 9)
                     body.transform.position = Vector3.Lerp(previous, body.transform.position, 1 - Mathf.Exp(-22 * Time.unscaledDeltaTime));
                 // Dịch cả kiếm và điểm nắm theo vị trí đã nội suy của nhân vật.
                 Vector3 feet = body.transform.position;
-                remote.effects.Draw(p.gear, feet, TongMonView.ToView(pos, ground), p.lift);
+                var gesture = remote.effects.DrawRemote(p, feet, TongMonView.ToView(pos, ground));
+                body.sprite = gesture == Gesture.None ? sprite.sprite : CombatArt.Frame(sprite.row,gesture).Sprite;
             }
             foreach (string id in gone)
             {

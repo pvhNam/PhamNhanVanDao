@@ -2,7 +2,7 @@ using System.Numerics;
 using PhamNhanVanDao.Core;
 using PhamNhanVanDao.World;
 
-sealed class TrainingGround
+sealed class TrainingGround(IReadOnlyDictionary<string, ArenaSkill> skills)
 {
     readonly PostState[] posts = [Fresh(-13, -24, 1), Fresh(-10, 3, 1), default,
         .. PostState.TrainingSites.Select(site => Fresh(site.x, site.y, 1))];
@@ -55,12 +55,14 @@ sealed class TrainingGround
             post = new PostState { generation = post.generation + 1 };
             return;
         }
-        if (post.hp == 0 || action.move is < 0 or > 2) return;
+        if (post.hp == 0) return;
         if (action.kind == PostAction.Skill)
         {
             // Chỉ áp dụng cho bia tập. Không dùng sát thương do client gửi cho PvP.
-            if (action.damage is < 0 or > 3000 || delta.LengthSquared() > 18 * 18 ||
-                action.source is not { Length: > 0 and <= 24 } || action.caption is not { Length: > 0 and <= 80 } ||
+            if (action.source is not { Length: > 0 and <= 24 } || !skills.TryGetValue(action.source, out var skill) ||
+                (uint)action.move >= (skill.Contacts?.Length ?? 3) || delta.LengthSquared() > 18 * 18 ||
+                action.damage < 0 || action.damage > (skill.Id == PhamNhanVanDao.SkillTrial.HeavenScroll.Id && action.move == 2 ? 5000 : 3000) ||
+                action.caption is not { Length: > 0 and <= 80 } ||
                 action.caption.Any(c => char.IsControl(c) || c is '<' or '>') ||
                 Math.Abs(action.x) > 1.01f || Math.Abs(action.y) > 1.01f) return;
             post.source = action.source;
@@ -71,7 +73,7 @@ sealed class TrainingGround
         else
         {
             var form = WeaponForm.For(player.Gear.weapon);
-            if (action.kind != PostAction.Strike || now - lastHits[i] < (form.Paired ? 45 : 220) ||
+            if (action.kind != PostAction.Strike || action.move is < 0 or > 2 || now - lastHits[i] < (form.Paired ? 45 : 220) ||
                 (!form.Ranged && player.Lift > 1.5f)) return;
             var stats = TreasureStats.Sum(player.Gear.weapon, player.Gear.relic);
             float reach = (form.Reach + (action.move == 2 ? .4f : 0)) * (1 + stats.Reach * .01f);

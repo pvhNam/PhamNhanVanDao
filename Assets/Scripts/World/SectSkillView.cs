@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using PhamNhanVanDao.SkillTrial;
+using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Player;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -10,6 +12,7 @@ namespace PhamNhanVanDao.World
     {
         private readonly Transform owner;
         private readonly SectCombat c;
+        private readonly bool remote;
         internal readonly SkillRadiance Light;
         private readonly List<SpriteRenderer> pool=new();
         private readonly List<Sprite> allocated=new();
@@ -47,8 +50,9 @@ namespace PhamNhanVanDao.World
         };
         private Vector3 gate;
 
-        public SectSkillView(Transform root,SectCombat combat)
+        public SectSkillView(Transform root,SectCombat combat,bool remote=false)
         {
+            this.remote=remote;
             owner=root;
             c=combat;
             Light=new SkillRadiance(root);
@@ -63,6 +67,7 @@ namespace PhamNhanVanDao.World
             sound.pitch=SkillTempo.Rate;
             sound.spatialBlend=0;
             sound.volume=.28f;
+            sound.mute=remote;
         }
 
         private static Texture2D Texture(string name) => Resources.Load<Texture2D>("SkillTrial/PixelFX/"+name);
@@ -125,6 +130,13 @@ namespace PhamNhanVanDao.World
             return sprites[cell];
         }
 
+        internal Gesture DrawRemote(OnlineLink.Pose pose,Vector3 hero,Vector3 floor)
+        {
+            c.ShowRemote(pose.skill,pose.gear);
+            Draw(hero,floor);
+            return CombatArt.Cast(c);
+        }
+
         public void Draw(Vector3 hero,Vector3 floor)
         {
             int last=used;
@@ -148,7 +160,7 @@ namespace PhamNhanVanDao.World
             }
             if(stormLayer) stormLayer.enabled=rupture;
             var cue=new UltimateSequence(c.Myriad,c.Mountain,c.PalmStrike,c.Age,c.Skill);
-            cinematic.Draw(owner,cue);
+            if(!remote) cinematic.Draw(owner,cue);
             if(cue.Rise<1)
             {
                 float span=cue.Sword?7.1f:8.75f;
@@ -189,7 +201,7 @@ namespace PhamNhanVanDao.World
                     serial=c.CastSerial;
                     crimsonSound=c.Skill.Crimson || c.Skill.id==HeavenScroll.Id;
                     charging=c.PalmStrike;
-                    if(!charging || c.Mountain.Ultimate)
+                    if(!remote && (!charging || c.Mountain.Ultimate))
                     {
                         var audio=Resources.Load<AudioClip>(c.Skill.ResonancePath);
                         if(audio) sound.PlayOneShot(audio);
@@ -203,7 +215,8 @@ namespace PhamNhanVanDao.World
                     var camera=TongMonView.Active.View;
                     float width=camera.orthographicSize*2.18f*Max(camera.aspect,16f/9);
                     HeavenScroll.Draw(c.Skill,c.Age,hero,TongMonView.GroundPoint(c.Goal),c.Aim.x<0?-1:1,
-                        c.Form.Style==HandStyle.Scroll,camera.transform.position,width,DrawCrimson,
+                        c.Form.Style==HandStyle.Scroll,remote?TongMonView.GroundPoint(c.Goal):camera.transform.position,
+                        remote?14f:width,DrawCrimson,remote?12f:
                         camera.orthographicSize*2.18f*Min(camera.aspect,16f/9));
                     foreach(var post in c.Posts)
                     {
@@ -235,6 +248,7 @@ namespace PhamNhanVanDao.World
         internal const int ScrollOrder=24;
         private void DrawCrimson(string key,int grid,float phase,Vector2 point,float size,float angle,float opacity,bool front)
         {
+            if(remote && key is "UltimateShade" or "ScriptureSky" or "ScriptureWall" or "CrimsonDusk") return;
             if(!crimsonSheets.TryGetValue(key,out var sheet))
                 crimsonSheets[key]=sheet=new SectClip {name=key,grid=grid,w=2,h=2,x=1,y=1};
             var at=new Vector3(point.x,point.y,TongMonView.Active.ForegroundDepth);
@@ -248,7 +262,7 @@ namespace PhamNhanVanDao.World
             };
             if(key=="CrimsonSteel") order++;
             if(c.Skill?.id==CrimsonArts.Prison && key==c.Skill.fx) order=-3;
-            if(c.Skill?.id==HeavenScroll.Id) order+=ScrollOrder;
+            if(!remote && c.Skill?.id==HeavenScroll.Id) order+=ScrollOrder;
             float width=(key is "ScriptureKun" or "ScriptureBreach") && c.Aim.x<0 ? -size : size;
             bool emit=c.Casting && key is not ("UltimateShade" or "ScriptureSky" or "ScriptureWall" or "CrimsonDusk");
             Show(Cell(sheet,phase),at,width,size,new Color(1,1,1,opacity),order,angle,emit);
@@ -322,7 +336,7 @@ namespace PhamNhanVanDao.World
                     Blade(Vector3.Lerp(start,point,plunge),point-start,size*1.47f,0);
                 }
             }
-            else if(c.Projectile && !c.HandLaunch && age>=c.Release && age<c.Arrival+(skill.mode=="Boomerang"?.28f:0))
+            else if(c.Projectile && (remote || !c.HandLaunch) && age>=c.Release && age<c.Arrival+(skill.mode=="Boomerang"?.28f:0))
             {
                 float f=age<=c.Arrival?InverseLerp(c.Release,c.Arrival,age):1-InverseLerp(c.Arrival,c.Arrival+.28f,age);
                 Vector3 flight=Vector3.Lerp(chest,point,f), line=point-chest;

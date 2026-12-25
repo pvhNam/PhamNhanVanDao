@@ -38,17 +38,20 @@ namespace PhamNhanVanDao.Player
 
         private SpriteRenderer spriteRenderer;
         private DirectionSprites facing;
-        private enum Row { Down, Up, Left, Right, UpLeft, UpRight, DownLeft, DownRight }
+        internal enum Row { Down, Up, Left, Right, UpLeft, UpRight, DownLeft, DownRight }
         private Row row;
         private readonly Vector3[] standingScales = new Vector3[(int)Row.DownRight + 1];
         private bool flatMap;
         internal Vector3 StandingScale => standingScales[(int)row];
         private BodyFrame current;
         private float walkTime;
+        internal Sprite NetworkFrame { get; private set; }
+        internal static Vector2 ProfileGrip(int step) => Hands[(int)Row.Right,step];
         internal Sprite Portrait => down.idle;
-        internal void CollectFrames(System.Collections.Generic.Dictionary<string, Sprite> frames)
+        internal void CollectFrames(System.Collections.Generic.Dictionary<string, (Sprite sprite, Row row)> frames)
         {
-            void Add(Sprite sprite) { if (sprite) frames[sprite.name] = sprite; }
+            int index = 0;
+            void Add(Sprite sprite) { if (sprite) frames[sprite.name] = (sprite,(Row)index); }
             foreach (var dir in new[] { down, up, left, right, upLeft, upRight, downLeft, downRight })
             {
                 Add(dir.idle);
@@ -57,6 +60,7 @@ namespace PhamNhanVanDao.Player
                 Add(dir.strike.sprite);
                 Add(dir.low.sprite);
                 Add(dir.lunge.sprite);
+                index++;
             }
         }
         internal Vector2 Heading { get; private set; } = Vector2.down;
@@ -130,7 +134,7 @@ namespace PhamNhanVanDao.Player
         private Vector3 GripAt(Vector2 pixel) =>
             transform.TransformPoint((pixel - current.Sprite.pivot) / current.Sprite.pixelsPerUnit);
 
-        private void Show(BattlePose pose = BattlePose.Ready, int step = 0)
+        private void Show(BattlePose pose = BattlePose.Ready, int step = 0, Gesture gesture = Gesture.None)
         {
             // Cache one reference per direction. A swing must not resize the actor.
             ref var scale = ref standingScales[(int)row];
@@ -147,6 +151,9 @@ namespace PhamNhanVanDao.Player
             }
             if (flatMap) transform.localScale = scale;
             current = Frame(facing, row, pose, step);
+            // Preserve the scene sprite name for clients without the combat sheet.
+            NetworkFrame = current.Sprite;
+            if (gesture != Gesture.None) current = CombatArt.Frame(row, gesture);
             spriteRenderer.sprite = current.Sprite;
             // The fists cross mid-swing. Always recover towards the original side.
             var rest = Hands[(int)row, Mathf.Min(step, 3)];
@@ -193,11 +200,13 @@ namespace PhamNhanVanDao.Player
         {
             Vector2 input = player.MoveInput;
             var action = player.Actions;
-            if (action != null && action.Attacking && !(action.Combat.PalmStrike && input.sqrMagnitude>.01f))
+            if (action != null && (action.Attacking || (action.Combat.Manifesting && action.Combat.Mountain.Age < 1.5f)))
             {
                 var cast=action.Combat;
                 Face(cast.Skill?.id==HeavenScroll.Id ? HeavenScroll.Turn(cast.Aim,cast.Age) : action.Facing);
-                Show(WeaponLook.PoseFor(action.Combat));
+                var gesture = cast.Casting || !cast.Active ? CombatArt.Cast(cast) :
+                    CombatArt.Swing(cast.Form.Style,cast.Move,cast.Phase);
+                Show(WeaponLook.PoseFor(cast),gesture:gesture);
                 walkTime = 0;
                 return;
             }

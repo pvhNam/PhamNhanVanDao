@@ -15,6 +15,7 @@ namespace PhamNhanVanDao.World
         private readonly SpriteRenderer wake, shine, pulse, flare, glint;
         private readonly SpriteRenderer[] edge = new SpriteRenderer[12];
         private readonly SectCombatView practice;
+        private SectSkillView remoteArts;
         private readonly Mesh[] models = new Mesh[HeroBag.Models.Length];
         private readonly Material[] surfaces = new Material[HeroBag.Models.Length];
         private int equipped = -1, heldItem = -1;
@@ -217,7 +218,16 @@ namespace PhamNhanVanDao.World
         }
 
         // A remote avatar has no local actions, training posts or light manager.
-        public void Draw(WeaponPose pose, Vector3 feet, Vector3 floor, float lift)
+        internal Gesture DrawRemote(OnlineLink.Pose pose, Vector3 feet, Vector3 floor)
+        {
+            var gear = pose.gear;
+            Draw(gear,feet,floor,pose.lift);
+            if (pose.skill != null) remoteArts ??= new SectSkillView(parent,new SectCombat(),remote:true);
+            var gesture = remoteArts?.DrawRemote(pose,feet,floor) ?? Gesture.None;
+            return gear.attacking ? CombatArt.Swing(WeaponForm.For(gear.weapon).Style,gear.move,gear.phase) : gesture;
+        }
+
+        private void Draw(WeaponPose pose, Vector3 feet, Vector3 floor, float lift)
         {
             Pose = pose;
             HideHands();
@@ -334,9 +344,12 @@ namespace PhamNhanVanDao.World
             Vector3 path = Project(Quaternion.Euler(0, 0, strike.Bearing(arc)) * aim);
             float angle = Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg;
             float side = aim.x < 0 ? -1 : 1;
-            var stance = SwordPose;
-            float prep = stance.draw + (stance.height - .58f) * 18;
-            angle += side * (prep * Window(arc,.20f,.17f) + stance.finish * Window(arc,.60f,.17f));
+            if (strike.Move != 2)
+            {
+                var stance = SwordPose;
+                float prep = stance.draw + (stance.height - .58f) * 18;
+                angle += side * (prep * Window(arc,.20f,.17f) + stance.finish * Window(arc,.60f,.17f));
+            }
             float correction = Mathf.Atan2(feet.y + .68f - hand.y, strike.Reach) * Mathf.Rad2Deg;
             angle += aim.x * correction * Window(arc,.40f,.14f);
             // In profile, the low fist is already at the floor. Let the tip
@@ -350,7 +363,15 @@ namespace PhamNhanVanDao.World
             angle = Mathf.LerpAngle(angle, side > 0 ? -4 : 184,
                 low * Mathf.InverseLerp(.78f, .98f, Mathf.Abs(aim.x)));
             float weight = Mathf.SmoothStep(0, 1, Mathf.Min(t / .20f, (1 - t) / .31f));
-            return hand + Polar(Mathf.LerpAngle(guard, angle, weight)) * length;
+            // Wind up and recover on the same side of the guard, even across the ±180° seam.
+            Vector3 forward = Project(aim);
+            float center = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
+            float turn = Mathf.DeltaAngle(guard, center);
+            float sweep = Mathf.DeltaAngle(center, angle);
+            if (turn * sweep > 0)
+                sweep *= Mathf.Clamp01((180f - Mathf.Abs(turn)) / 90f);
+            float travel = Mathf.Clamp(turn + sweep, -180f, 180f);
+            return hand + Polar(guard + travel * weight) * length;
         }
 
         public void Dispose()
@@ -359,6 +380,7 @@ namespace PhamNhanVanDao.World
             if(echoInk) Object.Destroy(echoInk);
             practice?.Dispose();
             arts?.Dispose();
+            remoteArts?.Dispose();
             DisposeHands();
             foreach (var mesh in models) if (mesh) Object.Destroy(mesh);
             foreach (var mat in surfaces) if (mat) Object.Destroy(mat);

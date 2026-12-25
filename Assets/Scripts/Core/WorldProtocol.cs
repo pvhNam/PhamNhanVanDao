@@ -18,6 +18,19 @@ namespace PhamNhanVanDao.Core
         public float aimX, aimY, gripX, gripY, phase, landing, speed;
     }
 
+    // Tư thế thi triển chỉ dùng để vẽ. Server xử lý sát thương riêng qua PostAction.
+    [System.Serializable]
+    internal sealed class SkillPose
+    {
+        public string id = "", field = "", mark = "", guard = "";
+        public int serial, beat, firstSword, rushLeg;
+        public float age, duration, release, arrival, startX, startY, goalX, goalY;
+        public float fieldX, fieldY, radius, markX, markY, guardianAge, guardianLeft;
+        public float fromX, fromY, targetX, targetY;
+        public bool ultimate, rushHit;
+        public float[] swordTargets = System.Array.Empty<float>();
+    }
+
     [System.Serializable]
     internal struct DuelState
     {

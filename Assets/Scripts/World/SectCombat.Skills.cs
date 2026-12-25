@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,7 +22,7 @@ namespace PhamNhanVanDao.World
         public readonly MountainForm Mountain = new();
         public bool Manifesting => Mountain.Active;
         public bool PalmStrike => Skill?.id == MountainArt.Id;
-        public bool EmptyHands => PalmStrike || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
+        public bool EmptyHands => Casting ? !CombatArt.UsesWeapon(Skill) : Manifesting;
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -93,6 +94,131 @@ namespace PhamNhanVanDao.World
         public float Pose(int axis) => Casting ? SectArts.Motion[Skill.id].Sample(axis,Frame) : 0;
         public float Cooldown(TrialSkill s) => !FreePractice && readyAt.TryGetValue(s.id,out float at) ? Max(0,at-Time.time) : 0;
         public float Cost(TrialSkill s) => s.qi*(1-bag.FocusBonus*.01f);
+
+        private SkillPose snapshot;
+        private float receivedAt;
+
+        // Remote actors only replay the visual timeline. They never advance local combat or hit posts.
+        internal SectCombat()
+        {
+            Posts = System.Array.Empty<Post>();
+            Rush.Reset(-1,Vector2.zero);
+        }
+
+        internal SkillPose CaptureSkill()
+        {
+            if (!Casting && Field == null && MarkId == null && GuardTime <= Time.time && !Manifesting)
+            {
+                return null;
+            }
+            var pose = new SkillPose
+            {
+                id = Skill?.id,
+                serial = CastSerial,
+                beat = Beat,
+                age = Age,
+                duration = Length,
+                release = Release,
+                arrival = Arrival,
+                startX = Start.x,
+                startY = Start.y,
+                goalX = Goal.x,
+                goalY = Goal.y,
+                field = Field?.id,
+                fieldX = FieldPoint.x,
+                fieldY = FieldPoint.y,
+                radius = Radius,
+                mark = MarkId,
+                markX = MarkPoint.x,
+                markY = MarkPoint.y,
+                guard = GuardTime > Time.time ? GuardSource?.id : null,
+                guardianAge = Manifesting || PalmStrike ? Mountain.Age : 0,
+                guardianLeft = Mountain.Remaining,
+                ultimate = Mountain.Ultimate
+            };
+            if (Skill?.id == CrimsonArts.Ward)
+            {
+                pose.rushLeg = Rush.Leg;
+                pose.rushHit = Rush.Slot >= 0;
+                pose.fromX = Rush.From.x;
+                pose.fromY = Rush.From.y;
+                pose.targetX = Rush.Target.x;
+                pose.targetY = Rush.Target.y;
+            }
+            if (Myriad && Launched > 0)
+            {
+                pose.firstSword = Max(0, Landed - 1);
+                pose.swordTargets = new float[2 * (Launched - pose.firstSword)];
+                for (int i = pose.firstSword; i < Launched; i++)
+                {
+                    Vector2 feet = Targets[i].Feet;
+                    int offset = (i - pose.firstSword) * 2;
+                    pose.swordTargets[offset] = feet.x;
+                    pose.swordTargets[offset + 1] = feet.y;
+                }
+            }
+            return pose;
+        }
+
+        private static TrialSkill Lookup(string id) =>
+            !string.IsNullOrEmpty(id) && SectArts.ById.TryGetValue(id,out var skill) ? skill : null;
+
+        internal void ShowRemote(SkillPose s, WeaponPose gear)
+        {
+            if (s == null)
+            {
+                Skill = Field = GuardSource = null;
+                GuardTime = 0;
+                MarkId = null;
+                Mountain.Reset();
+                snapshot = null;
+                return;
+            }
+            if (s != snapshot)
+            {
+                snapshot = s;
+                receivedAt = Time.unscaledTime;
+                Skill = Lookup(s.id);
+                Form = WeaponForm.For(gear.weapon);
+                Aim = new Vector2(gear.aimX,gear.aimY);
+                Start = new Vector2(s.startX,s.startY);
+                Goal = new Vector2(s.goalX,s.goalY);
+                Release = s.release;
+                Arrival = s.arrival;
+                Length = s.duration;
+                CastSerial = s.serial;
+                Beat = s.beat;
+                if (Skill?.id == CrimsonArts.Ward)
+                    Rush.ShowRemote(Skill,s.rushLeg,s.rushHit,new Vector2(s.fromX,s.fromY),new Vector2(s.targetX,s.targetY),Aim);
+                Field = Lookup(s.field);
+                FieldPoint = new Vector2(s.fieldX,s.fieldY);
+                Radius = s.radius;
+                MarkId = Lookup(s.mark)?.id;
+                MarkPoint = new Vector2(s.markX,s.markY);
+                GuardSource = Lookup(s.guard);
+                GuardTime = GuardSource == null ? 0 : float.PositiveInfinity;
+                if (s.guardianLeft > 0 || PalmStrike)
+                    Mountain.ShowRemote(SectArts.ById[MountainArt.Id],s.guardianAge,s.guardianLeft,s.ultimate);
+                else Mountain.Reset();
+
+                Launched = Landed = 0;
+                if (Myriad && s.swordTargets != null && s.firstSword >= 0 &&
+                    s.firstSword <= Targets.Length - s.swordTargets.Length/2)
+                {
+                    Landed = s.firstSword;
+                    Launched = Landed+s.swordTargets.Length/2;
+                    for (int i=Landed;i<Launched;i++)
+                    {
+                        int offset = (i-Landed)*2;
+                        Targets[i] ??= new Post();
+                        Targets[i].Place(new Vector2(s.swordTargets[offset],s.swordTargets[offset+1]));
+                        Exits[i] = new Vector2(Cos(i*2.4f),Sin(i*2.4f))*(1.72f*Repeat(i*.618f,1));
+                    }
+                }
+            }
+            Age = Min(Length,s.age+SkillTempo.FromSeconds(Min(.12f,Time.unscaledTime-receivedAt)));
+            while (Landed < Launched && Age >= TrialRelics.Arrival(Landed)) Landed++;
+        }
 
         private void LoadSkills()
         {
@@ -207,6 +333,7 @@ namespace PhamNhanVanDao.World
         }
 
         private readonly List<Post> opponents = new();
+        private readonly List<Post> rushTargets = new();
         private int fieldCast, fieldBeat;
 
         private void SyncOpponents(OnlineLink.Reply world)
@@ -333,7 +460,9 @@ namespace PhamNhanVanDao.World
                 if(chosen.id==CrimsonArts.Ward)
                 {
                     Goal=Start;
-                    Rush.Reset(System.Array.IndexOf(Posts,target),Start);
+                    rushTargets.Clear();
+                    rushTargets.AddRange(SkillTargets());
+                    Rush.Reset(rushTargets.IndexOf(target),Start);
                     BypassYardBases(chosen.radius);
                 }
                 Release=Arrival=chosen.contacts[0];
@@ -357,7 +486,7 @@ namespace PhamNhanVanDao.World
             Say(palm ? Mountain.AttackName : chosen.name,Min(Length+1,2.5f));
         }
 
-        private Vector2? RushTarget(int i) => InSight(Posts[i],Start,Skill.radius) ? Posts[i].Feet : null;
+        private Vector2? RushTarget(int i) => InSight(rushTargets[i],Start,Skill.radius) ? rushTargets[i].Feet : null;
 
         // Only the small training-post feet can be crossed. Keep walls and
         // all other scenery solid, including between physics steps.
@@ -399,7 +528,7 @@ namespace PhamNhanVanDao.World
             {
                 if(Beat>0) MoveHero(feet,Rush.To);
                 feet=view.transform.position;
-                Rush.Plan(Skill,Beat,Start,feet,Posts.Length,RushTarget,RushClear);
+                Rush.Plan(Skill,Beat,Start,feet,rushTargets.Count,RushTarget,RushClear);
             }
             // Stop at the contact instant before advancing the remainder of this frame.
             float at=Beat<Skill.contacts.Length ? Min(Age,Skill.contacts[Beat]) : Age;
@@ -426,10 +555,10 @@ namespace PhamNhanVanDao.World
                 bool final=Beat==Skill.contacts.Length;
                 if(final && Skill.id is CrimsonArts.Triad or CrimsonArts.Prison)
                     Quake=CrimsonArts.Shake(Skill,true);
-                for(int j=0;j<Posts.Length;j++)
+                foreach(var post in SkillTargets())
                 {
-                    var post=Posts[j];
-                    if(rush && !final && !Rush.Reached(j,feet,post.Feet)) continue;
+                    if(rush && !final && (Rush.Slot<0 || !Rush.Reached(rushTargets.IndexOf(post),feet,post.Feet,
+                        post.Opponent==null ? .05f : .35f))) continue;
                     if(!CrimsonArts.InZone(Skill,Goal,post.Feet,post==Targets[0]) ||
                        !InSight(post,rush?Start:feet,Skill.range+Skill.radius)) continue;
                     if(rush && !final && !Clear(feet,post.Feet-feet,.045f,forAttack:true)) continue;
@@ -439,8 +568,8 @@ namespace PhamNhanVanDao.World
                     var delta=post.Feet-(cage || final && CrimsonArts.RadialFinish(Skill)?Goal:feet);
                     var dir=(rush && !final) || delta.sqrMagnitude<.001f ? Aim : delta.normalized;
                     int total=Damage(Skill.power*(pierce?CrimsonArts.PierceBonus:1f),post);
-                    post.Hit(i,CrimsonArts.Portion(Skill,i,total),dir,
-                        fracture ? "Phá giáp" : pierce ? "Xuyên giáp" : Skill.name,Skill.id);
+                    SkillHit(post,i,CrimsonArts.Portion(Skill.id,Skill.contacts.Length,i,total),dir,
+                        fracture ? "Phá giáp" : pierce ? "Xuyên giáp" : Skill.name,Skill.id,i);
                     if(post.Hp==0) post.StandAfter=Max(2f,SkillTempo.ToSeconds(Length-Age)+.32f);
                     if(fracture) post.BrokenUntil=Time.time+Skill.duration;
                     Landed++;
@@ -632,14 +761,17 @@ namespace PhamNhanVanDao.World
             {
                 int i=Beat++;
                 Quake=HeavenScroll.Shock(i);
-                foreach(var post in Posts)
+                foreach(var post in SkillTargets())
                 {
                     if(!post.Placed || post.Hp<=0 || (!post.Seal.Held && !InsideSeal(post))) continue;
                     var delta=post.Feet-Goal;
-                    if(i==1) post.Seal.Catch(Skill.contacts[i],post.AirHeight);
-                    if(i==2) post.Slam();
-                    post.Hit(i,Damage(HeavenScroll.Power(Skill,i),post),delta.sqrMagnitude>.001f ? delta.normalized : Aim,
-                        Skill.name,Skill.id);
+                    if(post.Opponent==null)
+                    {
+                        if(i==1) post.Seal.Catch(Skill.contacts[i],post.AirHeight);
+                        if(i==2) post.Slam();
+                    }
+                    SkillHit(post,i,Damage(HeavenScroll.Power(Skill,i),post),delta.sqrMagnitude>.001f ? delta.normalized : Aim,
+                        Skill.name,Skill.id,i);
                     if(post.Hp==0) post.StandAfter=Max(2,SkillTempo.ToSeconds(Length-Age)+.32f);
                     Landed++;
                 }

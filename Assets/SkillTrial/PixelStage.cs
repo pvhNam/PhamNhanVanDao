@@ -1,4 +1,5 @@
 using PhamNhanVanDao.World;
+using PhamNhanVanDao.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,7 +19,10 @@ namespace PhamNhanVanDao.SkillTrial
         private readonly bool tiger = PeakTraining.Mission == ChapterStep.Tiger;
         public readonly TrialRelics Relics = new TrialRelics();
 
-        public PixelStage(RectTransform root, TrialVisuals art)
+        private readonly MountainForm mountain;
+        private readonly RawImage blade;
+
+        public PixelStage(RectTransform root, TrialVisuals art, HeroBag equipment, MountainForm mountain)
         {
             this.root=root;
             this.art=art;
@@ -33,7 +37,23 @@ namespace PhamNhanVanDao.SkillTrial
                 body[i]=Image(sprites[i],192,128);
                 body[i].rectTransform.pivot=new Vector2(.5f,6f/64);
             }
-            heroTexture=body[0].texture;
+            this.mountain=mountain;
+            var hero=body[0];
+            hero.texture=shadow[0].texture=art.Texture("PixelFX/CombatProfile");
+            hero.rectTransform.pivot=shadow[0].rectTransform.pivot=new Vector2(.5f,20f/144f);
+            shadow[0].rectTransform.sizeDelta=new Vector2(128,144);
+            int weapon=equipment.weapon;
+            bool sword=weapon>0 && WeaponForm.For(weapon).Style is HandStyle.Sword or HandStyle.Saber or HandStyle.Heavy;
+            var look=WeaponLook.Get(sword ? weapon : -equipment.sword);
+            blade=new GameObject("Kiếm",typeof(RectTransform),typeof(RawImage)).GetComponent<RawImage>();
+            blade.transform.SetParent(hero.transform,false);
+            blade.raycastTarget=false;
+            blade.texture=look.Held;
+            var rect=blade.rectTransform;
+            rect.anchorMin=rect.anchorMax=hero.rectTransform.pivot;
+            rect.pivot=new Vector2(.5f,look.Palm/256f);
+            rect.sizeDelta=new Vector2(look.WidthScale,1)*look.Height*100;
+            blade.enabled=false;
         }
 
         private RawImage Image(string name,int w,int h)
@@ -91,21 +111,12 @@ namespace PhamNhanVanDao.SkillTrial
                 Slam=source==CrimsonArts.Prison && motion.Contact==Pose.Lift && motion.Recover==Pose.Kneel };
         }
 
-        private readonly Texture heroTexture;
-        private Texture2D hands;
-        private Texture2D Hands => hands ? hands : hands=art.Texture("PixelFX/ScriptureHands");
-        private Texture2D castSheet;
-        private int castRow;
         private float castStart, releaseAt, castEnd;
         private string casting;
         private bool faceLeft;
         private float[] contacts;
 
-        public void StopCast()
-        {
-            casting=null;
-            if(heroTexture) body[0].texture=heroTexture;
-        }
+        public void StopCast() => casting=null;
 
         public void Cast(string id,bool left,float lead,float duration,float[] beats)
         {
@@ -114,10 +125,6 @@ namespace PhamNhanVanDao.SkillTrial
                 StopCast(); // Row 6 floats with the seal, no attack or sword swing.
                 return;
             }
-            int index=id.StartsWith("HA01-") ? 102+id[5]-'1' :
-                id==MountainArt.Id ? 101 : ((id[2]-'0')*10+id[3]-'0'-1)*2+id[5]-'1';
-            castSheet=id==HeavenScroll.Id ? Hands : art.Texture("PixelFX/Casting"+index/25);
-            castRow=id==HeavenScroll.Id ? 4 : index%25;
             castStart=SkillTempo.Clock;
             releaseAt=lead;
             castEnd=Mathf.Max(duration,lead+.39f);
@@ -135,7 +142,6 @@ namespace PhamNhanVanDao.SkillTrial
             float release=releaseAt;
             float end=castEnd;
             float start=0;
-            int row=castRow;
             if(casting=="CP15-2" && t<release-.36f)
             {
                 lift+=24*Mathf.SmoothStep(0,1,t/.6f);
@@ -150,7 +156,6 @@ namespace PhamNhanVanDao.SkillTrial
             {
                 // Three linked attacks, with the transition between each pair at half time.
                 int n=t<(contacts[0]+contacts[1])*.5f?0:t<(contacts[1]+contacts[2])*.5f?1:2;
-                row=n==0?24:n==1?5:20;
                 start=n==0?0:(contacts[n-1]+contacts[n])*.5f;
                 release=contacts[n];
                 if(n<2)end=(release+contacts[n+1])*.5f;
@@ -159,7 +164,7 @@ namespace PhamNhanVanDao.SkillTrial
                 lift+=17*Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/(release+.13f)));
             int frame=t<release?Mathf.RoundToInt(8*Mathf.InverseLerp(start,release,t)):
                 8+Mathf.RoundToInt(7*Mathf.InverseLerp(release,end,t));
-            return (row-castRow)*16+frame;
+            return frame;
         }
 
         private static void Position(RawImage raw,Vector2 pos)
@@ -167,16 +172,56 @@ namespace PhamNhanVanDao.SkillTrial
             raw.rectTransform.anchoredPosition=new Vector2(Mathf.Round(pos.x),Mathf.Round(pos.y));
         }
 
-        static void DrawHands(RawImage raw,Texture2D sheet,int cell,bool left,Vector2 foot,Color tint,float lean)
+        private void DrawHero(Gesture gesture,int step,bool left,Vector2 foot,float lift,Color tint,
+            float tilt,bool armed,float angle,float squash=0)
         {
-            raw.texture=sheet;
-            raw.rectTransform.sizeDelta=new Vector2(256,160);
-            raw.rectTransform.pivot=new Vector2(left?66/128f:62/128f,9/80f);
-            raw.rectTransform.localRotation=Quaternion.Euler(0,0,lean);
-            Position(raw,foot);
-            raw.color=tint;
-            Rect cel=TrialVisuals.Tile(cell,new Vector2Int(16,sheet.height/80));
-            raw.uvRect=left?new Rect(cel.xMax,cel.y,-cel.width,cel.height):cel;
+            int cell=gesture==Gesture.None ? 12+step : (int)gesture;
+            var hero=body[0];
+            var shade=shadow[0];
+            Rect tile=TrialVisuals.Tile(cell,new Vector2Int(4,8));
+            hero.uvRect=left ? new Rect(tile.xMax,tile.y,-tile.width,tile.height) : tile;
+            shade.uvRect=new Rect(hero.uvRect.x,tile.y-.5f,hero.uvRect.width,tile.height);
+            Position(shade,foot);
+            elevation[0]=lift/TrialState.PixelsPerMetre;
+            Position(hero,foot+Vector2.up*lift);
+            hero.color=tint;
+            hero.rectTransform.sizeDelta=new Vector2(128*(1+squash*.54f),144*(1-squash));
+            hero.rectTransform.localRotation=Quaternion.Euler(0,0,tilt);
+            blade.enabled=armed;
+            if(!armed) return;
+            Vector2 grip=gesture==Gesture.None ? PlayerSpriteAnimation.ProfileGrip(step) :
+                (Vector2)CombatArt.Grip(PlayerSpriteAnimation.Row.Right,gesture);
+            float side=left ? -1 : 1;
+            blade.color=tint;
+            blade.rectTransform.anchoredPosition=new Vector2(side*(grip.x-64),grip.y-20);
+            blade.rectTransform.localRotation=Quaternion.Euler(0,0,-side*(90+angle));
+        }
+
+        private void DrawCast(float elapsed,Vector2 foot,float lift,Color tint)
+        {
+            float tilt,frame,side=faceLeft?-1:1;
+            if(casting==HeavenScroll.Id)
+            {
+                var pose=HeavenScroll.Body(elapsed);
+                foot.x+=side*pose.Shift*TrialState.PixelsPerMetre;
+                lift+=pose.Lift*TrialState.PixelsPerMetre;
+                tilt=-side*pose.Lean;
+                frame=pose.Frame;
+            }
+            else
+            {
+                frame=CastFrame(elapsed,ref lift);
+                var motion=SectArts.Motion[casting];
+                tilt=-side*(motion.Sample(0,frame)*.75f+motion.Sample(9,frame)*.23f);
+            }
+            string poseId=casting;
+            if(casting=="CP13-1" && contacts?.Length==3)
+            {
+                if(elapsed>=(contacts[1]+contacts[2])*.5f) poseId="CP11-2";
+                else if(elapsed>=(contacts[0]+contacts[1])*.5f) poseId="CP03-2";
+            }
+            DrawHero(CombatArt.Cast(poseId,frame),0,faceLeft,foot,lift,tint,tilt,
+                CombatArt.UsesWeapon(SectArts.ById[casting]),SectArts.Motion[poseId].Sample(6,frame));
         }
 
         private void Draw(int index,Vector2 foot,int row,float phase,bool left,Color tint,
@@ -190,54 +235,20 @@ namespace PhamNhanVanDao.SkillTrial
             float age=Time.time-hit.Start;
             if(index==0)
             {
-                if(Relics.SideCast && row!=5 && !hit.Fatal)
+                bool ready=row!=5 && (hit.Support || age>=hit.Span);
+                if(Relics.SideCast && ready && !hit.Fatal)
                 {
-                    row=6;
-                    phase=Loop(.65f);
-                    left=false;
-                    if(hit.Support) hit=default;
-                }
-                float elapsed=SkillTempo.Clock-castStart;
-                if(casting==MountainArt.Id && row==1 && elapsed<castEnd)
-                {
-                    // Let the walk cycle drive the legs, keeping the strike's clock intact.
-                    raw.texture=heroTexture;
-                    raw.rectTransform.sizeDelta=new Vector2(192,128);
-                    raw.rectTransform.pivot=new Vector2(.5f,6f/64);
-                    raw.rectTransform.localRotation=Quaternion.identity;
-                    Position(raw,foot);
-                    raw.color=tint;
-                    Rect walking=TrialVisuals.Tile(8+(int)(Mathf.Repeat(Time.time*1.65f,1)*8),new Vector2Int(8,heroTexture.height/64));
-                    raw.uvRect=left?new Rect(walking.xMax,walking.y,-walking.width,walking.height):walking;
+                    DrawHero(CombatArt.Myriad(Relics.CastAge),0,false,foot,lift,tint,0,false,0);
                     return;
                 }
-                if(casting!=null && elapsed<castEnd && row!=5 && (hit.Support || age>=hit.Span))
+                float elapsed=SkillTempo.Clock-castStart;
+                if(casting!=null && elapsed<castEnd && ready)
                 {
                     if(casting==CrimsonArts.Ward) faceLeft=left;
-                    int frame;
-                    if(casting==HeavenScroll.Id)
-                    {
-                        var pose=HeavenScroll.Body(elapsed);
-                        float side=faceLeft?-1:1;
-                        foot.x+=side*pose.Shift*TrialState.PixelsPerMetre;
-                        lift+=pose.Lift*TrialState.PixelsPerMetre;
-                        tilt=-side*pose.Lean;
-                        frame=Mathf.RoundToInt(pose.Frame);
-                    }
-                    else frame=CastFrame(elapsed,ref lift);
-                    DrawHands(raw,castSheet,castRow*16+frame,faceLeft,foot+Vector2.up*lift,tint,tilt);
+                    DrawCast(elapsed,foot,lift,tint);
                     return;
                 }
                 if(casting!=null && (casting!=CrimsonArts.Ward || elapsed>=castEnd || row==5)) StopCast();
-                if(scrollRow>=0 && row!=5 && row!=6 && age>=hit.Span && !hit.Fatal)
-                {
-                    int cell=scrollRow==0 ? (row==1?8:0)+Mathf.Clamp((int)(phase*8),0,7)
-                        : 16*scrollRow+Mathf.Clamp((int)(phase*16),0,15);
-                    DrawHands(raw,Hands,cell,left,foot+Vector2.up*lift,tint,0);
-                    return;
-                }
-                raw.texture=heroTexture;
-                raw.rectTransform.pivot=new Vector2(.5f,6/64f);
             }
             if(age<hit.Span || hit.Fatal)
             {
@@ -303,6 +314,32 @@ namespace PhamNhanVanDao.SkillTrial
                 float progress=age/hit.Span;
                 squash=hit.Motion.Lift>10 ? .15f*Mathf.Max(0,1-Mathf.Abs(progress-.71f)*7)
                     : .09f*Mathf.Clamp01(1-age/.12f);
+            }
+            if(index==0)
+            {
+                var gesture=(Pose)row switch
+                {
+                    Pose.Idle or Pose.Run => Gesture.None,
+                    Pose.Swing => CombatArt.Swing(HandStyle.Sword,2,phase),
+                    Pose.Fold or Pose.Kneel or Pose.Root or Pose.Hide => Gesture.Ground,
+                    Pose.Lift or Pose.Spring => Gesture.Rise,
+                    Pose.Fly or Pose.Invoke or Pose.Watch => Gesture.Invoke,
+                    Pose.Extend or Pose.Step => Gesture.Thrust,
+                    Pose.Hurt or Pose.Down or Pose.Recoil or Pose.Retreat => Gesture.Draw,
+                    Pose.Cast or Pose.Block => Gesture.Push,
+                    Pose.Twist => Gesture.Follow,
+                    Pose.Inhale or Pose.Centre => Gesture.Seal,
+                    _ => Gesture.Guard
+                };
+                if(mountain.Active && mountain.Age<1.5f && row!=5 && !hit.Fatal && age>=hit.Span)
+                    gesture=CombatArt.Summon(mountain.Age);
+                if(scrollRow>0 && row!=5 && age>=hit.Span)
+                    gesture=CombatArt.Cast(scrollRow switch { 1=>"CP41-1", 2=>"CP41-2", _=>"CP45-2" },phase*15);
+                int step=row==1 ? 1+Mathf.FloorToInt(Mathf.Repeat(phase,1)*3) : 0;
+                float angle=row==(int)Pose.Swing ? -31+31*Mathf.SmoothStep(1,0,Mathf.Abs(phase-.54f)/.34f) : -31;
+                DrawHero(gesture,step,left,foot,lift,tint,tilt,!mountain.Active && scrollRow<0 && row!=5 && !hit.Fatal,
+                    angle,squash);
+                return;
             }
             int rival=index==1?0:index==3 || index==4?index-2:-1;
             if(rival>=0 && Seals[rival].Held)
