@@ -70,6 +70,8 @@ namespace PhamNhanVanDao.Enemies
             DrawVenom();
             DrawRoots();
             DrawDust();
+            DrawSpores();
+            DrawWave();
             if (!shown)
                 return;
 
@@ -131,6 +133,10 @@ namespace PhamNhanVanDao.Enemies
                 return flying;
             if (MeekFrame() is { } meek)
                 return meek;
+            if (ThreatFrame() is { } coiled)
+                return coiled;
+            if (ShellFrame() is { } shelled)
+                return shelled;
             switch (mood)
             {
                 // phun: 0–2 thu mình, 3 phun, 4–5 thu về
@@ -208,6 +214,8 @@ namespace PhamNhanVanDao.Enemies
         /// </summary>
         private void Warn()
         {
+            if (WarnShell())
+                return;
             bool bite = mood is Mood.Windup or Mood.Leap, on = bite || venomFlying || mood == Mood.Spit;
             warnRing.enabled = warnFill.enabled = on;
             if (!on)

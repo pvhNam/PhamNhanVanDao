@@ -124,6 +124,51 @@ namespace PhamNhanVanDao.Enemies
         [SerializeField, Min(0.05f)] internal float rootGap = 0.5f;
         [SerializeField, Min(0f)] internal float rootCooldown = 7f;
 
+        [Header("Nổ bào tử (để 0 nếu loài này không có)")]
+        [Tooltip("Thay vì lao cắn thì phồng mình rồi nổ tại chỗ, trúng trong bán kính biteRadius. Đám mây bào tử ở lại chừng này giây, " +
+                 "đứng trong mây thì nhiễm độc. Hình mây vẽ cho bán kính 1,6 m.")]
+        [SerializeField, Min(0f)] internal float sporeSeconds;
+
+        [Header("Doạ trước khi đánh (để 0 nếu loài này thấy là đuổi)")]
+        [Tooltip("Cuộn mình ngủ ở ổ. Người chơi vào tầm nhìn thì mới chỉ ngóc đầu doạ, lại gần trong chừng này mét (hoặc đánh nó) thì cả " +
+                 "bầy đánh; lùi ra thì thôi.")]
+        [SerializeField, Min(0f)] internal float threat;
+        [Tooltip("Doạ chừng này giây mà người chơi vẫn đứng đó thì đánh.")]
+        [SerializeField, Min(0.5f)] internal float threatSeconds = 4f;
+
+        [Header("Giậm sóng (để tầm xa nhất bằng 0 nếu loài này không có)")]
+        [Tooltip("Chồm lên giậm hai chân trước khi người chơi cách từ x tới y mét: một vòng sóng lan ra trên mặt đất. Nhảy qua, đứng ngoài " +
+                 "tầm sóng hoặc nép sau vật chắn thì không trúng.")]
+        [SerializeField] internal Vector2 waveRange;
+        [SerializeField, Min(0f)] internal float waveDamage = 14f;
+        [Tooltip("Sóng lan xa bao nhiêu mét, mỗi giây bao nhiêu mét.")]
+        [SerializeField, Min(1f)] internal float waveReach = 6.5f;
+        [SerializeField, Min(0.5f)] internal float waveSpeed = 5f;
+        [SerializeField, Min(0.1f)] internal float waveWindup = 0.9f;
+        [SerializeField, Min(0f)] internal float waveCooldown = 8f;
+
+        [Header("Xoay mai (để tầm xa nhất bằng 0 nếu loài này không có)")]
+        [Tooltip("Thụt vào mai rồi xoay tròn lao tới khi người chơi cách từ x tới y mét, đụng vật chắn thì nảy lại. Hết xoay thì chui ra, " +
+                 "đứng ngẩn một lúc.")]
+        [SerializeField] internal Vector2 spinRange;
+        [SerializeField, Min(0f)] internal float spinDamage = 16f;
+        [Tooltip("Đứng trong chừng này mét quanh cái mai đang xoay thì trúng.")]
+        [SerializeField, Min(0.1f)] internal float spinRadius = 1.1f;
+        [SerializeField, Min(0.1f)] internal float spinSpeed = 5.6f;
+        [SerializeField, Min(0.1f)] internal float spinSeconds = 3.2f;
+        [SerializeField, Min(0.1f)] internal float spinWindup = 0.9f;
+        [SerializeField, Min(0f)] internal float spinCooldown = 12f;
+        [Tooltip("Lúc ở trong mai chỉ mất chừng này phần sát thương.")]
+        [SerializeField, Range(0f, 1f)] internal float shellGuard = 0.35f;
+
+        [Header("Đuôi quật sau lưng (để tầm bằng 0 nếu loài này không có)")]
+        [Tooltip("Người chơi vòng ra sau lưng trong chừng này mét thì đuôi quật tới. Loài có đuôi rắn thì chỉ cú này mới có độc.")]
+        [SerializeField, Min(0f)] internal float tailReach;
+        [SerializeField, Min(0f)] internal float tailDamage = 10f;
+        [SerializeField, Min(0.1f)] internal float tailRadius = 0.8f;
+        [SerializeField, Min(0.1f)] internal float tailWindup = 0.6f;
+        [SerializeField, Min(0f)] internal float tailCooldown = 3f;
+
         [Header("Độc (để 0 nếu loài này không có độc)")]
         [Tooltip("Bị cắn hay trúng nọc mà mất khí huyết thì mỗi giây mất thêm chừng này. Hộ thể đỡ hết cú đánh thì không trúng độc.")]
         [SerializeField, Min(0f)] internal float poisonPerSecond;
@@ -159,6 +204,10 @@ namespace PhamNhanVanDao.Enemies
         internal bool Roots => rootRange.y > 0f;
         internal bool Timid => flee > 0f;
         internal bool Flies => hover > 0f;
+        internal bool Bursts => sporeSeconds > 0f;
+        internal bool Threatens => threat > 0f;
+        internal bool Shelled => spinRange.y > 0f;
+        internal bool Lashes => tailReach > 0f;
 
         public string Id => id;
         public string Title => title;

@@ -146,6 +146,13 @@ namespace PhamNhanVanDao.Enemies
                 if (member.Alive)
                     rank++;
             }
+            // loài nổ bào tử: sấn thẳng tới sát người chơi, mỗi con một phía
+            if (kind.Bursts)
+            {
+                Vector2 off = enemy.Position - Target;
+                float at = Mathf.Atan2(off.y, off.x) + (rank % 3 - 1) * 0.5f;
+                return Target + new Vector2(Mathf.Cos(at), Mathf.Sin(at)) * 0.85f;
+            }
             float angle = back + Slots[rank % Slots.Length];
             // loài phun nọc: con chẵn áp sát, con lẻ đứng xa để phun
             float radius = 2.15f + (kind.Spits ? 2.4f : 0.3f) * (rank % 2);

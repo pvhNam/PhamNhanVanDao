@@ -31,7 +31,10 @@ MAT = dict(ThanhLang=dict(Mat=((0.62, 1.0, 0.95), 0.18, 0)),
            ThuYeu=dict(Mat=((1.0, 0.74, 0.22), 0.18, 0), Rang=((0.90, 0.80, 0.52), 0.34, 0.5),
                        La=((0.40, 0.21, 0.345), 0.5, 1.0)),
            LinhTho=dict(Mat=((0.72, 0.10, 0.16), 0.2, 0.2), Sung=((0.36, 0.82, 0.60), 0.4, 0.8)),
-           DocPhong=dict(MatKep=((0.42, 0.11, 0.10), 0.45, 0.8), Noc=((0.60, 0.34, 0.98), 0.4, 0.6)))
+           DocPhong=dict(MatKep=((0.42, 0.11, 0.10), 0.45, 0.8), Noc=((0.60, 0.34, 0.98), 0.4, 0.6)),
+           NamYeu=dict(Mat=((0.66, 1.0, 0.30), 0.18, 0)),
+           DuocXa=dict(Mat=((1.0, 0.80, 0.16), 0.18, 0)),
+           HoQuy=dict(Mat=((1.0, 0.58, 0.12), 0.2, 0)))
 # bộ phận trong suốt (màng cánh): chỗ chỉ có nó, không có thân phía sau, thì điểm vẽ mờ chừng này
 TRONG = dict(DocPhong=(("Canh", "Gan"), 0.66))
 PPM_QUAI = 48                           # điểm vẽ mỗi mét của quái: mịn hơn nhà cửa, thô hơn nhân vật
@@ -491,8 +494,9 @@ def _ve_o(viec):
     return r
 
 
-NOC, BUI = ([np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)]) / 255 for c in b] for b in (
-    ("12260f", "2f6a14", "5aa01c", "93d42a", "d6f56a", "f6ffd0"), ("2e231c", "5a4632", "7d6446", "a58a63", "c9b189", "e6d5b0")))
+NOC, BUI, BAO, NUOC = ([np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)]) / 255 for c in b] for b in (
+    ("12260f", "2f6a14", "5aa01c", "93d42a", "d6f56a", "f6ffd0"), ("2e231c", "5a4632", "7d6446", "a58a63", "c9b189", "e6d5b0"),
+    ("33290c", "6f6018", "a39327", "d2c13c", "eee47c", "fffbd6"), ("0d2b3c", "1c5a78", "2f8fa6", "62c3cc", "b2ecea", "f6ffff")))
 
 
 def _tam_noc(w, h, *hinh, mau=NOC):
@@ -558,7 +562,71 @@ def bui_dat(c=1.0, n=15):
     return r
 
 
-THEM = dict(DocChu=noc_doc, ThuYeu=bui_dat, LinhTho=lambda: bui_dat(0.36, 9))                                 # hình vẽ tay xếp chung vào tấm ảnh của loài
+def may_bao_tu(R=77, n=15):
+    """Đám mây bào tử Nấm Yêu nổ ra (bán kính 1,6 m, tâm ở giữa): khung 0–2 bung ra, 3–6 lởn vởn (lặp), 7–9 tan. Hai lớp: bao là
+    màn bụi mỏng cùng các cụm phía xa, vẽ dưới mọi người; baot là các cụm phía gần và hạt bào tử bay, vẽ trước mọi người."""
+    g = np.random.default_rng(12)
+    goc = np.arange(n) * 2 * np.pi / n + g.uniform(-0.12, 0.12, n)
+    xa, to, pha = g.uniform(0.84, 1.0, n), g.uniform(0.8, 1.25, n), g.uniform(0, 2 * np.pi, n)
+    hat = np.stack([g.uniform(-0.85, 0.85, 34), g.uniform(-0.8, 0.8, 34), g.uniform(0, 1, 34)], 1)
+    hat = hat[np.hypot(hat[:, 0], hat[:, 1]) < 0.9]
+    W, H, cx, cy = 2 * R + 37, R + 73, R + 18, R // 2 + 16
+    y, x = np.mgrid[:H, :W]
+    y = H - 1 - y
+    o4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[y % 4, x % 4] / 16.0
+    r = []
+    for i, (q, cum, day) in enumerate(((0.36, 13, 0.62), (0.70, 14, 0.52), (0.94, 12, 0.44)) + ((1.0, 10.5, 0.40),) * 4 + ((1.02, 7.5, 0.30), (1.04, 5, 0.20), (1.05, 2.6, 0.10))):
+        t = 2 * np.pi * (i - 3) / 4
+        lop = {}
+        for ten, gan in (("bao", False), ("baot", True)):
+            hinh = []
+            for k in sorted(range(n), key=lambda k: -np.sin(goc[k])):
+                s = np.sin(goc[k])
+                if (s < -0.12) != gan:
+                    continue
+                a = goc[k] + 0.05 * np.sin(t + pha[k])
+                c = max(cum * to[k] * (1 + 0.10 * np.cos(t + pha[k])), 1.6)
+                px, py = cx + R * q * xa[k] * np.cos(a), cy + R * 0.5 * q * xa[k] * np.sin(a) + 3 + 2 * np.sin(t + pha[k]) + max(i - 6, 0) * 3
+                hinh += [(px, py, c, c * 0.72, 4), (px + c * 0.75, py - c * 0.12, c * 0.6, c * 0.44, 4), (px - c * 0.7, py - c * 0.16, c * 0.55, c * 0.4, 3)]
+            a = _tam_noc(W, H, *hinh, mau=BAO)
+            a[..., 3] *= 0.86 if i < 7 else (0.75, 0.6, 0.5)[i - 7]
+            if not gan:                                     # màn bụi: phẳng màu, mép tan bằng chấm xen kẽ
+                f = np.hypot((x - cx) / (R * q), (y - cy) / (R * 0.5 * q))
+                m = (a[..., 3] == 0) & (f < 1) & (o4 < 2.6 * (1 - f) + 0.12)
+                a[m] = (*BAO[2], day * 0.8)
+                m &= np.sin(x * 0.11 + 2.2 * np.sin(y * 0.16 + t) + pha[0]) + np.sin(y * 0.33 - t + x * 0.05) > 0.75
+                a[m] = (*BAO[3], day)
+            else:                                           # hạt bào tử: hai điểm vẽ, bay lên rồi lặp lại
+                for u, v, h in hat:
+                    h = (h + i / 4.0) % 1
+                    if i > 6 and h > 0.75 - 0.2 * (i - 6):
+                        continue
+                    px, py = int(cx + u * R * q), int(cy + v * R * 0.5 * q + 4 + 30 * h)
+                    a[H - 1 - py - 1:H - py, px:px + 2] = (*BAO[5 if h < 0.6 else 4], 1)
+            lop[ten] = a
+        r += [(k, i, v, cx + 0.5, cy + 0.5) for k, v in lop.items()]
+    return r
+
+
+def song_nuoc():
+    """Một ngọn sóng của Hồ Quy (song): khung 0–3 cuộn (lặp), 4–6 vỡ ra thành bọt. Game xếp nhiều ngọn thành vòng lan ra."""
+    r = []
+    for i in range(7):
+        t = 2 * np.pi * i / 4
+        if i < 4:
+            c = 1 + 0.10 * np.sin(t)
+            hinh = [(20, 6, 15, 5.5, 2), (11, 9, 7, 6 * c, 3), (29, 9, 7, 6 * (2 - c), 3), (20, 13, 9.5, 9.5 * c, 4)]
+            bot = [(20 + 4 * np.sin(t), 22 * c, 4.6, 3, 5), (13 - 2 * np.cos(t), 16, 3.2, 2.2, 5), (28 + 2 * np.sin(t + 1), 16, 3.4, 2.3, 5)]
+        else:
+            k = i - 3
+            hinh = [(20, 5, 16 + k, 5 - k, 3), (20, 8, 11 - 2.5 * k, 7.5 - 2 * k, 4)]
+            bot = [(20 + q * (7 + 3.5 * k), 9 + h - k * 2, 2.6 - 0.6 * k, 2.2 - 0.5 * k, 5) for q, h in ((-1.5, 2), (-0.6, 9), (0.3, 12), (1.0, 7), (1.7, 1))]
+        r.append(("song", i, _tam_noc(41, 36, *hinh, *bot, mau=NUOC), 20.5, 5.5))
+    return r
+
+
+THEM = dict(DocChu=noc_doc, ThuYeu=bui_dat, LinhTho=lambda: bui_dat(0.36, 9), NamYeu=may_bao_tu,
+            HoQuy=lambda: bui_dat(0.9) + song_nuoc())       # hình vẽ tay xếp chung vào tấm ảnh của loài
 
 
 def quai_dong(kh, out, n=22, phong_=2, **o):
