@@ -255,8 +255,9 @@ namespace PhamNhanVanDao.World
                 WorldLook.SnapFades();
             }
             // lên xuống bậc thang mượt, không giật theo từng ô lưới
-            height = placed ? Mathf.MoveTowards(height, ground, Time.deltaTime * 12f) : ground;
             var action = player.Actions;
+            // nhảy qua bờ bậc: độ cao cú nhảy đã trừ sẵn mặt đất dưới chân, trượt dần nữa là lệch
+            height = placed && !action.OverStep ? Mathf.MoveTowards(height, ground, Time.deltaTime * 12f) : ground;
             var combat=action.Combat;
             var session = action.Meditation;
             meditationFocus = Mathf.MoveTowards(meditationFocus, session == null ? 0f : 1f, Time.deltaTime * 2.2f);
@@ -266,7 +267,7 @@ namespace PhamNhanVanDao.World
                     session.AscensionLift - (session.Guarded ? .035f : .20f) * session.Flash * session.Flash);
             // Mép tầng nằm thấp hơn chân tường. Nâng người dần trước khi vượt đỉnh rồi hạ theo địa hình.
             float support = action.OverWall ? Mathf.Max(height, action.WallBase) : height;
-            airFloor = placed && action.Altitude > 0 ? Mathf.MoveTowards(airFloor, support, Time.deltaTime * 18f) : height;
+            airFloor = placed && action.Altitude > 0 && !action.OverStep ? Mathf.MoveTowards(airFloor, support, Time.deltaTime * 18f) : height;
             float feetHeight = airFloor + lift;
             int outfit = session != null ? session.Player.bag.robe : action.Bag.robe;
             Material poseMaterial = lift > 0 ? airborneMaterial : outfit == 0 ? groundedMaterial : dressedMaterial;

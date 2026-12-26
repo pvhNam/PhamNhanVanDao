@@ -7,7 +7,7 @@ theo camera và nắng của cảnh, đổi màu như ô nền (phong_cach.py) v
 Ra: <Tên>.png (tấm ảnh nền trong, 96 px mỗi mét) và <Tên>.json (từng khung: chỗ trong ảnh, tâm xoay ở mặt đất giữa
 các chân). --nhap: ít mẫu. --dong, --huong: chỉ vài động tác, vài hướng, ghi ra ảnh xem thử _xem_<Tên>.png chứ không
 ghi tấm ảnh dùng trong game. Bộ xương, động tác của sói nằm ở đây, của nhện ở quai_nhen.py, của Thụ Yêu ở quai_cay.py, của Linh
-Thố ở quai_tho.py, của Độc Phong ở quai_ong.py.
+Thố ở quai_tho.py, của Độc Phong ở quai_ong.py, của Nấm Yêu ở quai_nam.py, của Dược Xà ở quai_ran.py, của Hồ Quy ở quai_rua.py.
 --pixel: bản tranh pixel. Chỉ render khung thô vào <thư mục ra>/<mã>_khung (màu, độ sâu, hướng mặt), rồi chạy
 pixel.py quai_dong <thư mục ra>/<mã>_khung <thư mục ra> để vẽ và xếp tấm ảnh. Đầu, bàn chân, đuôi to hơn cho rõ dáng.
 Kèm --dong thì chỉ render lại các động tác đó, khung cũ của động tác khác vẫn dùng được (cùng một cỡ khung).
@@ -30,8 +30,11 @@ import pixel as pixel_ve  # noqa: E402
 import quai_cay as Y  # noqa: E402
 import quai_kit as Q  # noqa: E402
 import quai_loai as L  # noqa: E402
+import quai_nam as M  # noqa: E402
 import quai_nhen as N  # noqa: E402
 import quai_ong as O  # noqa: E402
+import quai_ran as R  # noqa: E402
+import quai_rua as U  # noqa: E402
 import quai_tho as T  # noqa: E402
 import sect_kit as S  # noqa: E402
 from diem_hai import troi  # noqa: E402
@@ -346,7 +349,10 @@ QUAI = dict(thanh_lang=dict(ten="ThanhLang", co=1.2, xuong=xuong_soi, nang=trong
             doc_chu=dict(ten="DocChu", co=1.0, xuong=N.xuong_nhen, nang=N.trong_so, dong=N.DONG, mau=N.mau, long=0.4),
             thu_yeu=dict(ten="ThuYeu", co=1.0, xuong=Y.xuong_cay, nang=Y.trong_so, dong=Y.DONG, mau=Y.mau, long=1.0, mot=Y.MOT),
             linh_tho=dict(ten="LinhTho", co=1.3, xuong=T.xuong_tho, nang=T.trong_so, dong=T.DONG, mau=T.mau, long=0.3),
-            doc_phong=dict(ten="DocPhong", co=1.2, xuong=O.xuong_ong, nang=O.trong_so, dong=O.DONG, mau=O.mau, long=0.5))
+            doc_phong=dict(ten="DocPhong", co=1.2, xuong=O.xuong_ong, nang=O.trong_so, dong=O.DONG, mau=O.mau, long=0.5),
+            nam_yeu=dict(ten="NamYeu", co=1.15, xuong=M.xuong_nam, nang=M.trong_so, dong=M.DONG, mau=M.mau, long=1.0, mot=M.MOT),
+            duoc_xa=dict(ten="DuocXa", co=1.1, xuong=R.xuong_ran, nang=R.trong_so, dong=R.DONG, mau=R.mau, long=1.0),
+            ho_quy=dict(ten="HoQuy", co=1.0, xuong=U.xuong_rua, nang=U.trong_so, dong=U.DONG, mau=U.mau, long=1.0, mot=U.MOT))
 
 
 # ------------------------------------------------------------------ dựng và tạo dáng

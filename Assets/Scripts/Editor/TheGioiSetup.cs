@@ -112,11 +112,14 @@ namespace PhamNhanVanDao.EditorTools
             var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Height.bytes");
             var shade = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Shade.bytes");
             var cover = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Cover.bytes");
+            var banks = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Bank.bytes");
             int cells = data.grid.nx * data.grid.ny;
             if (heights == null || heights.bytes.Length != cells * 2)
                 throw new InvalidOperationException($"Lưới độ cao vùng {entry.id} thiếu hoặc không khớp {entry.id}.json.");
             if (shade != null && shade.bytes.Length != cells)
                 throw new InvalidOperationException($"Lưới độ rọi vùng {entry.id} không khớp {entry.id}.json.");
+            if (banks != null && banks.bytes.Length != cells)
+                throw new InvalidOperationException($"Lưới bờ bậc vùng {entry.id} không khớp {entry.id}.json.");
 
             EnsureTileImport(folder + "Tiles/", data);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -129,6 +132,7 @@ namespace PhamNhanVanDao.EditorTools
                 throw new InvalidOperationException($"Vùng {entry.id} thiếu lõi mặt bằng (core) trong {entry.id}.json.");
             Vector2[] core = PlanPolygon.FromFlat(data.core);
             backdrop.ConfigureCore(core);
+            backdrop.ConfigureBanks(banks);     // vùng không có lưới này thì bờ bậc chỉ chặn, không nhảy qua được
             if (cover != null && data.cover != null && data.cover.nx > 0)
                 backdrop.ConfigureCover(cover, new Vector2(data.cover.u0, data.cover.v0), data.cover.ppu,
                     new Vector2Int(data.cover.nx, data.cover.ny));

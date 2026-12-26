@@ -57,6 +57,32 @@ def phong_to(p, k):
     return dich(np.asarray(p, float)) @ m @ dich(-np.asarray(p, float))
 
 
+def gian(a, b, a2, b2, ngang=1.0):
+    """Khúc xương a→b chuyển sang a2→b2: xoay ít nhất có thể, dài ra hay co lại cho vừa, bề ngang nhân với ngang."""
+    a, b, a2, b2 = (np.asarray(v, float) for v in (a, b, a2, b2))
+    l, l2 = np.linalg.norm(b - a), max(np.linalg.norm(b2 - a2), 1e-4)
+    u, v = (b - a) / l, (b2 - a2) / l2 if l2 > 1e-3 else (b - a) / l
+    w, c = np.cross(u, v), float(u @ v)
+    K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+    R = np.eye(3) + K + K @ K / (1 + c) if c > -0.999 else np.diag([-1.0, -1.0, 1.0])
+    m = np.eye(4)
+    m[:3, :3] = R @ (np.eye(3) * ngang + np.outer(u, u) * (l2 / l - ngang))
+    return dich(a2) @ m @ dich(-a)
+
+
+def gan_nhat(P, bo, k=0.012):
+    """Mỗi điểm thuộc bộ phận nào: bo là danh sách (các điểm tim, bán kính từng điểm). Trả về trọng số (n x số bộ phận), chỗ hai
+    bộ phận nối nhau thì trộn dần trong khoảng k mét."""
+    P = np.asarray(P, float)
+    d = np.empty((len(P), len(bo)))
+    for j, (q, r) in enumerate(bo):
+        X = spline(q, 24)
+        ban = np.interp(np.linspace(0, 1, 25), np.linspace(0, 1, len(r)), r)
+        d[:, j] = np.min(np.stack([np.linalg.norm(P - x, axis=1) - q for x, q in zip(X, ban)]), 0)
+    W = np.exp(-(d - d.min(1, keepdims=True)) / k)
+    return W / W.sum(1, keepdims=True)
+
+
 def ap(m, p):
     return m[:3, :3] @ np.asarray(p, float) + m[:3, 3]
 

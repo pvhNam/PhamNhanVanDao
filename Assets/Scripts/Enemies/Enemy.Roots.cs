@@ -74,7 +74,8 @@ namespace PhamNhanVanDao.Enemies
         private float Veil()
         {
             bool covers = false;
-            if (top > 2f && pack.Hero != null && Alive)
+            // Hồ Quy thấp hơn cây nhưng mai rộng, vẫn che kín người đứng sau
+            if (top > (kind.Shelled ? 1.1f : 2f) && pack.Hero != null && Alive)
             {
                 Vector2 d = (Vector2)pack.Hero.transform.position - feet;
                 covers = d.y > 0.3f && d.y * 0.5f < top - 0.2f && Mathf.Abs(d.x) < 1.6f;
@@ -235,10 +236,12 @@ namespace PhamNhanVanDao.Enemies
         }
 
         /// <summary>Dựng một hình phụ đứng trên đất, trước hay sau nhân vật tuỳ chỗ đứng.</summary>
-        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at)
+        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at) => Prop(image, cell, at, TongMonView.HeightAt(at));
+
+        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at, float ground)
         {
             image.sprite = cell.Sprite;
-            TongMonView.Stand(image.transform, TongMonView.GroundPoint(at), Vector3.one);
+            TongMonView.Stand(image.transform, TongMonView.ToView(at, ground), Vector3.one);
             image.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
             bool front = pack.Hero == null || at.y < pack.Hero.transform.position.y;
             image.sortingOrder = order + (front ? 4 : -1) + StageOrder;

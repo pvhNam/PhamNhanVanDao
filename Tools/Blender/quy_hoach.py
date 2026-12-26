@@ -176,6 +176,10 @@ ROADS = [
     dict(kind="da", w=3.5, pts=[(148, 76), (148, 96)]),
 ]
 
+# Vùng có bờ bậc nhảy qua được (StepJump.cs): the_gioi.py xuất thêm <vùng>_Bank.bytes, pixel_canh.py vẽ sườn bậc thành
+# vách đá có mép cỏ. Vùng không ghi ở đây thì sườn dốc chỉ chặn đường như cũ.
+STEP_REGIONS = ("van_yeu", "bach_duoc", "linh_thach", "huyen_tinh", "huyet_thu", "yeu_vuong")
+
 # Lối mòn chỉ vẽ lên mặt đất (cảnh pixel và bản đồ M): không san đất, không dọn cây, không đổi va chạm hay số hiệu vật
 # che, nên thêm một lối chỉ phải vẽ lại vài ô bằng pixel_canh.py. Điểm uốn phải nằm trên chỗ đi được.
 TRAILS = [

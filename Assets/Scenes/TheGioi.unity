@@ -119,65 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &3632095
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3632096}
-  - component: {fileID: 3632097}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n \u0110\xF4ng \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3632096
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3632095}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 104.1, y: -42.65, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3632097
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3632095}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: tran_mon_dong
-  title: "Tr\u1EADn m\xF4n \u0110\xF4ng \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  area:
-    serializedVersion: 2
-    x: 102
-    y: -44.6
-    width: 4.199997
-    height: 3.8999977
-  arrive: {x: 109.4, y: -42.1}
-  into: {x: 0, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_dong
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &73720735
 GameObject:
   m_ObjectHideFlags: 0
@@ -327,65 +268,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 120827467}
   m_CullTransparentMesh: 1
---- !u!1 &153992560
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 153992561}
-  - component: {fileID: 153992562}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n T\xE2y \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &153992561
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 153992560}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -105.1, y: -46.4, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &153992562
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 153992560}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: tran_mon_tay
-  title: "Tr\u1EADn m\xF4n T\xE2y \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  area:
-    serializedVersion: 2
-    x: -106.2
-    y: -48.4
-    width: 2.199997
-    height: 4
-  arrive: {x: -109.6, y: -44.6}
-  into: {x: 1, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_tay
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &219394010
 GameObject:
   m_ObjectHideFlags: 0
@@ -892,6 +774,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 491336170}
   m_CullTransparentMesh: 1
+--- !u!1 &509644171
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 509644172}
+  - component: {fileID: 509644173}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n \u0111\u01B0\u1EDDng Th\u1EA7n Th\u1EA3o"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &509644172
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509644171}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 49.25, y: -114.15, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &509644173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509644171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: duong_than_thao
+  title: "Tr\u1EADn m\xF4n \u0111\u01B0\u1EDDng Th\u1EA7n Th\u1EA3o"
+  area:
+    serializedVersion: 2
+    x: 46.5
+    y: -115
+    width: 5.5
+    height: 1.699997
+  arrive: {x: 47.5, y: -118.2}
+  into: {x: 0.4, y: 1}
+  toScene: ThanhHuyenTong
+  toGate: cong_nam_phai
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &529481857
 GameObject:
   m_ObjectHideFlags: 0
@@ -1139,65 +1080,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &637463511
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 637463512}
-  - component: {fileID: 637463513}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n c\u1EA7u g\u1ED7 B\xE1ch D\u01B0\u1EE3c"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &637463512
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 637463511}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 104.2, y: -87.05, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &637463513
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 637463511}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: cau_go_bach_duoc
-  title: "Tr\u1EADn m\xF4n c\u1EA7u g\u1ED7 B\xE1ch D\u01B0\u1EE3c"
-  area:
-    serializedVersion: 2
-    x: 102
-    y: -89
-    width: 4.4000015
-    height: 3.9000015
-  arrive: {x: 109.6, y: -87.6}
-  into: {x: 0, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_dong_nam
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &642482843
 GameObject:
   m_ObjectHideFlags: 0
@@ -1609,6 +1491,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 655434023}
   m_CullTransparentMesh: 1
+--- !u!1 &677855246
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 677855247}
+  - component: {fileID: 677855248}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n T\xE2y \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &677855247
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 677855246}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -105.1, y: -46.4, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &677855248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 677855246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: tran_mon_tay
+  title: "Tr\u1EADn m\xF4n T\xE2y \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  area:
+    serializedVersion: 2
+    x: -106.2
+    y: -48.4
+    width: 2.199997
+    height: 4
+  arrive: {x: -109.6, y: -44.6}
+  into: {x: 1, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_tay
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &680182749
 GameObject:
   m_ObjectHideFlags: 0
@@ -2007,6 +1948,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 819167788}
   m_CullTransparentMesh: 1
+--- !u!1 &873187389
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 873187390}
+  - component: {fileID: 873187391}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n c\u1EA7u g\u1ED7 B\xE1ch D\u01B0\u1EE3c"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &873187390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873187389}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 104.2, y: -87.05, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &873187391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873187389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: cau_go_bach_duoc
+  title: "Tr\u1EADn m\xF4n c\u1EA7u g\u1ED7 B\xE1ch D\u01B0\u1EE3c"
+  area:
+    serializedVersion: 2
+    x: 102
+    y: -89
+    width: 4.4000015
+    height: 3.9000015
+  arrive: {x: 109.6, y: -87.6}
+  into: {x: 0, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_dong_nam
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &888086760
 GameObject:
   m_ObjectHideFlags: 0
@@ -2048,124 +2048,6 @@ Transform:
   - {fileID: 1036710889}
   m_Father: {fileID: 644443050}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &891147723
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 891147724}
-  - component: {fileID: 891147725}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n \u0111\u01B0\u1EDDng Th\u1EA7n Th\u1EA3o"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &891147724
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 891147723}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 49.25, y: -114.15, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &891147725
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 891147723}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: duong_than_thao
-  title: "Tr\u1EADn m\xF4n \u0111\u01B0\u1EDDng Th\u1EA7n Th\u1EA3o"
-  area:
-    serializedVersion: 2
-    x: 46.5
-    y: -115
-    width: 5.5
-    height: 1.699997
-  arrive: {x: 47.5, y: -118.2}
-  into: {x: 0.4, y: 1}
-  toScene: ThanhHuyenTong
-  toGate: cong_nam_phai
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
---- !u!1 &997932500
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 997932501}
-  - component: {fileID: 997932502}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n \u0110\xF4ng B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &997932501
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 997932500}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 107.55, y: 50.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &997932502
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 997932500}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: tran_mon_dong_bac
-  title: "Tr\u1EADn m\xF4n \u0110\xF4ng B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  area:
-    serializedVersion: 2
-    x: 106.2
-    y: 47.8
-    width: 2.7000046
-    height: 5.4000015
-  arrive: {x: 111.5, y: 50.5}
-  into: {x: 0, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_dong_bac
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &1008016798
 GameObject:
   m_ObjectHideFlags: 0
@@ -2409,6 +2291,65 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1066226057
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1066226058}
+  - component: {fileID: 1066226059}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1066226058
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1066226057}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4, y: 152.25, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1066226059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1066226057}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: tran_mon_bac
+  title: "Tr\u1EADn m\xF4n B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  area:
+    serializedVersion: 2
+    x: 1
+    y: 150.5
+    width: 6
+    height: 3.5
+  arrive: {x: 3.3, y: 157.1}
+  into: {x: 0, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_hau_son
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &1077887939
 GameObject:
   m_ObjectHideFlags: 0
@@ -2552,6 +2493,65 @@ MonoBehaviour:
   charactersPerSecond: 45
   boxSize: {x: 1060, y: 172}
   boxBottom: 34
+--- !u!1 &1111958107
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1111958108}
+  - component: {fileID: 1111958109}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n Nam \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1111958108
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111958107}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10, y: -113.9, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1111958109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111958107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: tran_mon_nam
+  title: "Tr\u1EADn m\xF4n Nam \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  area:
+    serializedVersion: 2
+    x: 7.5
+    y: -115
+    width: 5
+    height: 2.199997
+  arrive: {x: 10, y: -118.1}
+  into: {x: 0, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_nam
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &1121506816
 GameObject:
   m_ObjectHideFlags: 0
@@ -3633,6 +3633,65 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1481764879
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1481764880}
+  - component: {fileID: 1481764881}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n \u0110\xF4ng \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1481764880
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481764879}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 104.1, y: -42.65, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1481764881
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481764879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: tran_mon_dong
+  title: "Tr\u1EADn m\xF4n \u0110\xF4ng \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  area:
+    serializedVersion: 2
+    x: 102
+    y: -44.6
+    width: 4.199997
+    height: 3.8999977
+  arrive: {x: 109.4, y: -42.1}
+  into: {x: 0, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_dong
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &1509672296
 GameObject:
   m_ObjectHideFlags: 0
@@ -3712,65 +3771,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1509672296}
   m_CullTransparentMesh: 1
---- !u!1 &1532974495
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1532974496}
-  - component: {fileID: 1532974497}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n Nam \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1532974496
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1532974495}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10, y: -113.9, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1532974497
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1532974495}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: tran_mon_nam
-  title: "Tr\u1EADn m\xF4n Nam \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  area:
-    serializedVersion: 2
-    x: 7.5
-    y: -115
-    width: 5
-    height: 2.199997
-  arrive: {x: 10, y: -118.1}
-  into: {x: 0, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_nam
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &1538432278
 GameObject:
   m_ObjectHideFlags: 0
@@ -4159,103 +4159,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1609765215
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1609765216}
-  m_Layer: 0
-  m_Name: "C\u1ED5ng chuy\u1EC3n c\u1EA3nh"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1609765216
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1609765215}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 153992561}
-  - {fileID: 1532974496}
-  - {fileID: 3632096}
-  - {fileID: 1648394207}
-  - {fileID: 637463512}
-  - {fileID: 891147724}
-  - {fileID: 997932501}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1648394206
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1648394207}
-  - component: {fileID: 1648394208}
-  m_Layer: 0
-  m_Name: "Tr\u1EADn m\xF4n B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1648394207
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1648394206}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4, y: 152.25, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1609765216}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1648394208
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1648394206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
-  id: tran_mon_bac
-  title: "Tr\u1EADn m\xF4n B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
-  area:
-    serializedVersion: 2
-    x: 1
-    y: 150.5
-    width: 6
-    height: 3.5
-  arrive: {x: 3.3, y: 157.1}
-  into: {x: 0, y: 0}
-  toScene: ThanhHuyenTong
-  toGate: cong_hau_son
-  near: {x: 0, y: 0}
-  hint: 
-  mapLabel: 
 --- !u!1 &1699677754
 GameObject:
   m_ObjectHideFlags: 0
@@ -4331,6 +4234,65 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1699677754}
   m_CullTransparentMesh: 1
+--- !u!1 &1708150122
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1708150123}
+  - component: {fileID: 1708150124}
+  m_Layer: 0
+  m_Name: "Tr\u1EADn m\xF4n \u0110\xF4ng B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1708150123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708150122}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 107.55, y: 50.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1792813608}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1708150124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708150122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7209989cdabb2c14790010964ff8e7c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.CongChuyenCanh
+  id: tran_mon_dong_bac
+  title: "Tr\u1EADn m\xF4n \u0110\xF4ng B\u1EAFc \xB7 Thanh Huy\u1EC1n T\xF4ng"
+  area:
+    serializedVersion: 2
+    x: 106.2
+    y: 47.8
+    width: 2.7000046
+    height: 5.4000015
+  arrive: {x: 111.5, y: 50.5}
+  into: {x: 0, y: 0}
+  toScene: ThanhHuyenTong
+  toGate: cong_dong_bac
+  near: {x: 0, y: 0}
+  hint: 
+  mapLabel: 
 --- !u!1 &1719227614
 GameObject:
   m_ObjectHideFlags: 0
@@ -4521,7 +4483,7 @@ RectTransform:
   m_AnchoredPosition: {x: -356, y: -411.5}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &1752337668
+--- !u!1 &1792813607
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4529,689 +4491,34 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1752337670}
-  - component: {fileID: 1752337669}
+  - component: {fileID: 1792813608}
   m_Layer: 0
-  m_Name: "Th\u1EBF gi\u1EDBi \u2022 n\u1EA1p v\xF9ng"
+  m_Name: "C\u1ED5ng chuy\u1EC3n c\u1EA3nh"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1752337669
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1752337668}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6a755dbc5db4e17428fde529388f8394, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.WorldStreamer
-  regions:
-  - id: tien_phong_doanh
-    title: "Ti\xEAn Phong Doanh"
-    scene: Assets/Scenes/TheGioi/Vung_tien_phong_doanh.unity
-    core:
-    - {x: -230, y: -180}
-    - {x: -87, y: -180}
-    - {x: -84, y: -158}
-    - {x: -76, y: -130}
-    - {x: -80, y: -105}
-    - {x: -78, y: -80}
-    - {x: -74, y: -72}
-    - {x: -74, y: -62}
-    - {x: -86, y: -56}
-    - {x: -110, y: -52}
-    - {x: -140, y: -55}
-    - {x: -170, y: -50}
-    - {x: -200, y: -54}
-    - {x: -230, y: -50}
-    tiles:
-    - serializedVersion: 2
-      x: -240
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: -40
-      width: 32
-      height: 32
-  - id: van_yeu
-    title: "V\u1EA1n Y\xEAu L\xE2m"
-    scene: Assets/Scenes/TheGioi/Vung_van_yeu.unity
-    core:
-    - {x: -230, y: -50}
-    - {x: -200, y: -54}
-    - {x: -170, y: -50}
-    - {x: -140, y: -55}
-    - {x: -110, y: -52}
-    - {x: -86, y: -56}
-    - {x: -74, y: -62}
-    - {x: -74, y: 54}
-    - {x: -92, y: 50}
-    - {x: -110, y: 48}
-    - {x: -140, y: 54}
-    - {x: -170, y: 56}
-    - {x: -200, y: 50}
-    - {x: -230, y: 56}
-    tiles:
-    - serializedVersion: 2
-      x: -208
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: 24
-      width: 32
-      height: 32
-  - id: than_thao
-    title: "Th\u1EA7n Th\u1EA3o C\u1ED1c"
-    scene: Assets/Scenes/TheGioi/Vung_than_thao.unity
-    core:
-    - {x: -74, y: -72}
-    - {x: 74, y: -72}
-    - {x: 95, y: -55}
-    - {x: 98, y: -62}
-    - {x: 105, y: -80}
-    - {x: 115, y: -100}
-    - {x: 118, y: -140}
-    - {x: 112, y: -180}
-    - {x: -87, y: -180}
-    - {x: -84, y: -158}
-    - {x: -76, y: -130}
-    - {x: -80, y: -105}
-    - {x: -78, y: -80}
-    tiles:
-    - serializedVersion: 2
-      x: -80
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -48
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -16
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 16
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 48
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -80
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -48
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -16
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 16
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 48
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: -72
-      width: 32
-      height: 32
-  - id: bach_duoc
-    title: "B\xE1ch D\u01B0\u1EE3c S\u01A1n"
-    scene: Assets/Scenes/TheGioi/Vung_bach_duoc.unity
-    core:
-    - {x: 95, y: -55}
-    - {x: 110, y: -60}
-    - {x: 150, y: -58}
-    - {x: 180, y: -62}
-    - {x: 210, y: -60}
-    - {x: 210, y: -180}
-    - {x: 112, y: -180}
-    - {x: 118, y: -140}
-    - {x: 115, y: -100}
-    - {x: 105, y: -80}
-    - {x: 98, y: -62}
-    tiles:
-    - serializedVersion: 2
-      x: 112
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: -104
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: -72
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: -40
-      width: 32
-      height: 32
-  - id: linh_thach
-    title: "Linh Th\u1EA1ch Kho\xE1ng \u0110\u1ED9ng"
-    scene: Assets/Scenes/TheGioi/Vung_linh_thach.unity
-    core:
-    - {x: -230, y: 56}
-    - {x: -200, y: 50}
-    - {x: -170, y: 56}
-    - {x: -140, y: 54}
-    - {x: -110, y: 48}
-    - {x: -92, y: 50}
-    - {x: -74, y: 54}
-    - {x: -74, y: 66}
-    - {x: -70, y: 84}
-    - {x: -76, y: 100}
-    - {x: -64, y: 128}
-    - {x: -72, y: 160}
-    - {x: -68, y: 190}
-    - {x: -230, y: 190}
-    tiles:
-    - serializedVersion: 2
-      x: -272
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -272
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -272
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -272
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -240
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -208
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -176
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -144
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -112
-      y: 120
-      width: 32
-      height: 32
-  - id: huyen_tinh
-    title: "Huy\u1EC1n Tinh S\u01A1n M\u1EA1ch"
-    scene: Assets/Scenes/TheGioi/Vung_huyen_tinh.unity
-    core:
-    - {x: -74, y: 66}
-    - {x: 74, y: 66}
-    - {x: 82, y: 80}
-    - {x: 74, y: 108}
-    - {x: 88, y: 138}
-    - {x: 80, y: 170}
-    - {x: 84, y: 190}
-    - {x: -68, y: 190}
-    - {x: -72, y: 160}
-    - {x: -64, y: 128}
-    - {x: -76, y: 100}
-    - {x: -70, y: 84}
-    tiles:
-    - serializedVersion: 2
-      x: -80
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -48
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -16
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 16
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 48
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -80
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -48
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: -16
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 16
-      y: 120
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 48
-      y: 120
-      width: 32
-      height: 32
-  - id: huyet_thu
-    title: "Huy\u1EBFt Th\xFA Nguy\xEAn"
-    scene: Assets/Scenes/TheGioi/Vung_huyet_thu.unity
-    core:
-    - {x: 74, y: 66}
-    - {x: 74, y: -72}
-    - {x: 95, y: -55}
-    - {x: 110, y: -60}
-    - {x: 150, y: -58}
-    - {x: 180, y: -62}
-    - {x: 210, y: -60}
-    - {x: 210, y: 71}
-    - {x: 184, y: 69}
-    - {x: 156, y: 66}
-    - {x: 128, y: 67}
-    - {x: 90, y: 72}
-    tiles:
-    - serializedVersion: 2
-      x: 80
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: -40
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: -8
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: 24
-      width: 32
-      height: 32
-  - id: yeu_vuong
-    title: "Y\xEAu V\u01B0\u01A1ng \u0110i\u1EC7n"
-    scene: Assets/Scenes/TheGioi/Vung_yeu_vuong.unity
-    core:
-    - {x: 74, y: 66}
-    - {x: 90, y: 72}
-    - {x: 128, y: 67}
-    - {x: 156, y: 66}
-    - {x: 184, y: 69}
-    - {x: 210, y: 71}
-    - {x: 210, y: 190}
-    - {x: 84, y: 190}
-    - {x: 80, y: 170}
-    - {x: 88, y: 138}
-    - {x: 74, y: 108}
-    - {x: 82, y: 80}
-    tiles:
-    - serializedVersion: 2
-      x: 80
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: 24
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: 56
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 112
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 144
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 176
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 208
-      y: 88
-      width: 32
-      height: 32
-    - serializedVersion: 2
-      x: 80
-      y: 120
-      width: 32
-      height: 32
-  player: {fileID: 644443051}
-  loadDistance: 50
-  unloadDistance: 80
-  loadScreen: 40
-  unloadScreen: 56
-  checkSeconds: 0.25
---- !u!4 &1752337670
+--- !u!4 &1792813608
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1752337668}
+  m_GameObject: {fileID: 1792813607}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 677855247}
+  - {fileID: 1111958108}
+  - {fileID: 1481764880}
+  - {fileID: 1066226058}
+  - {fileID: 873187390}
+  - {fileID: 509644172}
+  - {fileID: 1708150123}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1809566836
@@ -5931,6 +5238,699 @@ MonoBehaviour:
   - text: "c\u1EA7u \u0111\xE1, k\u1EBFt gi\u1EDBi Tr\xFAc C\u01A1"
     position: {x: 120, y: 64}
     kind: 2
+--- !u!1 &2100518290
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2100518292}
+  - component: {fileID: 2100518291}
+  m_Layer: 0
+  m_Name: "Th\u1EBF gi\u1EDBi \u2022 n\u1EA1p v\xF9ng"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2100518291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100518290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a755dbc5db4e17428fde529388f8394, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.World.WorldStreamer
+  regions:
+  - id: tien_phong_doanh
+    title: "Ti\xEAn Phong Doanh"
+    scene: Assets/Scenes/TheGioi/Vung_tien_phong_doanh.unity
+    core:
+    - {x: -230, y: -180}
+    - {x: -87, y: -180}
+    - {x: -84, y: -158}
+    - {x: -76, y: -130}
+    - {x: -80, y: -105}
+    - {x: -78, y: -80}
+    - {x: -74, y: -72}
+    - {x: -74, y: -62}
+    - {x: -86, y: -56}
+    - {x: -110, y: -52}
+    - {x: -140, y: -55}
+    - {x: -170, y: -50}
+    - {x: -200, y: -54}
+    - {x: -230, y: -50}
+    tiles:
+    - serializedVersion: 2
+      x: -240
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: -40
+      width: 32
+      height: 32
+  - id: van_yeu
+    title: "V\u1EA1n Y\xEAu L\xE2m"
+    scene: Assets/Scenes/TheGioi/Vung_van_yeu.unity
+    core:
+    - {x: -230, y: -50}
+    - {x: -200, y: -54}
+    - {x: -170, y: -50}
+    - {x: -140, y: -55}
+    - {x: -110, y: -52}
+    - {x: -86, y: -56}
+    - {x: -74, y: -62}
+    - {x: -74, y: 54}
+    - {x: -92, y: 50}
+    - {x: -110, y: 48}
+    - {x: -140, y: 54}
+    - {x: -170, y: 56}
+    - {x: -200, y: 50}
+    - {x: -230, y: 56}
+    tiles:
+    - serializedVersion: 2
+      x: -208
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: 24
+      width: 32
+      height: 32
+  - id: than_thao
+    title: "Th\u1EA7n Th\u1EA3o C\u1ED1c"
+    scene: Assets/Scenes/TheGioi/Vung_than_thao.unity
+    core:
+    - {x: -74, y: -72}
+    - {x: 74, y: -72}
+    - {x: 95, y: -55}
+    - {x: 98, y: -62}
+    - {x: 105, y: -80}
+    - {x: 115, y: -100}
+    - {x: 118, y: -140}
+    - {x: 112, y: -180}
+    - {x: -87, y: -180}
+    - {x: -84, y: -158}
+    - {x: -76, y: -130}
+    - {x: -80, y: -105}
+    - {x: -78, y: -80}
+    tiles:
+    - serializedVersion: 2
+      x: -80
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -48
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -16
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 16
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 48
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -80
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -48
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -16
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 16
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 48
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: -72
+      width: 32
+      height: 32
+  - id: bach_duoc
+    title: "B\xE1ch D\u01B0\u1EE3c S\u01A1n"
+    scene: Assets/Scenes/TheGioi/Vung_bach_duoc.unity
+    core:
+    - {x: 95, y: -55}
+    - {x: 110, y: -60}
+    - {x: 150, y: -58}
+    - {x: 180, y: -62}
+    - {x: 210, y: -60}
+    - {x: 210, y: -180}
+    - {x: 112, y: -180}
+    - {x: 118, y: -140}
+    - {x: 115, y: -100}
+    - {x: 105, y: -80}
+    - {x: 98, y: -62}
+    tiles:
+    - serializedVersion: 2
+      x: 112
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: -104
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: -72
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: -40
+      width: 32
+      height: 32
+  - id: linh_thach
+    title: "Linh Th\u1EA1ch Kho\xE1ng \u0110\u1ED9ng"
+    scene: Assets/Scenes/TheGioi/Vung_linh_thach.unity
+    core:
+    - {x: -230, y: 56}
+    - {x: -200, y: 50}
+    - {x: -170, y: 56}
+    - {x: -140, y: 54}
+    - {x: -110, y: 48}
+    - {x: -92, y: 50}
+    - {x: -74, y: 54}
+    - {x: -74, y: 66}
+    - {x: -70, y: 84}
+    - {x: -76, y: 100}
+    - {x: -64, y: 128}
+    - {x: -72, y: 160}
+    - {x: -68, y: 190}
+    - {x: -230, y: 190}
+    tiles:
+    - serializedVersion: 2
+      x: -272
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -272
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -272
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -272
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -240
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -208
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -176
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -144
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -112
+      y: 120
+      width: 32
+      height: 32
+  - id: huyen_tinh
+    title: "Huy\u1EC1n Tinh S\u01A1n M\u1EA1ch"
+    scene: Assets/Scenes/TheGioi/Vung_huyen_tinh.unity
+    core:
+    - {x: -74, y: 66}
+    - {x: 74, y: 66}
+    - {x: 82, y: 80}
+    - {x: 74, y: 108}
+    - {x: 88, y: 138}
+    - {x: 80, y: 170}
+    - {x: 84, y: 190}
+    - {x: -68, y: 190}
+    - {x: -72, y: 160}
+    - {x: -64, y: 128}
+    - {x: -76, y: 100}
+    - {x: -70, y: 84}
+    tiles:
+    - serializedVersion: 2
+      x: -80
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -48
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -16
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 16
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 48
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -80
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -48
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: -16
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 16
+      y: 120
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 48
+      y: 120
+      width: 32
+      height: 32
+  - id: huyet_thu
+    title: "Huy\u1EBFt Th\xFA Nguy\xEAn"
+    scene: Assets/Scenes/TheGioi/Vung_huyet_thu.unity
+    core:
+    - {x: 74, y: 66}
+    - {x: 74, y: -72}
+    - {x: 95, y: -55}
+    - {x: 110, y: -60}
+    - {x: 150, y: -58}
+    - {x: 180, y: -62}
+    - {x: 210, y: -60}
+    - {x: 210, y: 71}
+    - {x: 184, y: 69}
+    - {x: 156, y: 66}
+    - {x: 128, y: 67}
+    - {x: 90, y: 72}
+    tiles:
+    - serializedVersion: 2
+      x: 80
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: -40
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: -8
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: 24
+      width: 32
+      height: 32
+  - id: yeu_vuong
+    title: "Y\xEAu V\u01B0\u01A1ng \u0110i\u1EC7n"
+    scene: Assets/Scenes/TheGioi/Vung_yeu_vuong.unity
+    core:
+    - {x: 74, y: 66}
+    - {x: 90, y: 72}
+    - {x: 128, y: 67}
+    - {x: 156, y: 66}
+    - {x: 184, y: 69}
+    - {x: 210, y: 71}
+    - {x: 210, y: 190}
+    - {x: 84, y: 190}
+    - {x: 80, y: 170}
+    - {x: 88, y: 138}
+    - {x: 74, y: 108}
+    - {x: 82, y: 80}
+    tiles:
+    - serializedVersion: 2
+      x: 80
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: 24
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: 56
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 112
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 144
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 176
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 208
+      y: 88
+      width: 32
+      height: 32
+    - serializedVersion: 2
+      x: 80
+      y: 120
+      width: 32
+      height: 32
+  player: {fileID: 644443051}
+  loadDistance: 50
+  unloadDistance: 80
+  loadScreen: 40
+  unloadScreen: 56
+  checkSeconds: 0.25
+--- !u!4 &2100518292
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100518290}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2143742703
 GameObject:
   m_ObjectHideFlags: 0
@@ -6019,5 +6019,5 @@ SceneRoots:
   - {fileID: 642482845}
   - {fileID: 2065719856}
   - {fileID: 648944636}
-  - {fileID: 1752337670}
-  - {fileID: 1609765216}
+  - {fileID: 2100518292}
+  - {fileID: 1792813608}

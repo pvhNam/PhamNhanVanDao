@@ -19,6 +19,10 @@ namespace PhamNhanVanDao.Enemies
         internal const string Feign = "cay", Unveil = "thuc", Roots = "re", Dust = "bui";
         // loài hiền: gặm cỏ, chồm lên ngó
         internal const string Graze = "an", Alarm = "ngong";
+        // loài nổ bào tử: đám mây, lớp dưới và lớp trước mọi người; loài doạ trước khi đánh: cuộn ngủ (ngóc đầu doạ là Alarm)
+        internal const string Cloud = "bao", CloudFront = "baot", Coil = "cuon";
+        // loài có mai: thụt vào, nằm trong mai (mỗi khung nửa ô hướng), đuôi quật ra sau; ngọn sóng khi giậm chân
+        internal const string Tuck = "thut", Shell = "mai", Lash = "quat", Wave = "song";
 
         /// <summary>Một khung hình, kèm phần hình nằm dưới và trên điểm giữa bốn chân (đơn vị màn hình).</summary>
         internal readonly struct Cell
