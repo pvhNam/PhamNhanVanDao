@@ -17,6 +17,8 @@ namespace PhamNhanVanDao.Enemies
         internal const string Spit = "phun", Hang = "roi", Venom = "noc", Splash = "vung";
         // loài giả làm cây: đứng giả, hiện nguyên hình; rễ nhọn đâm lên và bụi toé dưới tay. Đều chỉ có một hướng (0)
         internal const string Feign = "cay", Unveil = "thuc", Roots = "re", Dust = "bui";
+        // loài hiền: gặm cỏ, chồm lên ngó
+        internal const string Graze = "an", Alarm = "ngong";
 
         /// <summary>Một khung hình, kèm phần hình nằm dưới và trên điểm giữa bốn chân (đơn vị màn hình).</summary>
         internal readonly struct Cell

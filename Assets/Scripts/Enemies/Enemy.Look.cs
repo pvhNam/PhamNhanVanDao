@@ -63,12 +63,13 @@ namespace PhamNhanVanDao.Enemies
         {
             if (TongMonView.Active == null)
                 return;
-            bool shown = mood != Mood.Gone;
+            bool shown = mood != Mood.Gone && !Burrowed;
             body.enabled = shown && !Hidden;
             shadow.enabled = shown;
             Warn();
             DrawVenom();
             DrawRoots();
+            DrawDust();
             if (!shown)
                 return;
 
@@ -81,7 +82,7 @@ namespace PhamNhanVanDao.Enemies
             placed = true;
             transform.position = feet;
 
-            float hop = mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
+            float hop = kind.Flies ? Altitude() : mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
             TongMonView.Stand(body.transform, at, Vector3.one);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
@@ -126,6 +127,10 @@ namespace PhamNhanVanDao.Enemies
                 return still;
             if (HangFrame() is { } hang)
                 return sheet.Get(EnemySheet.Hang, facing, hang);
+            if (FlightFrame() is { } flying)
+                return flying;
+            if (MeekFrame() is { } meek)
+                return meek;
             switch (mood)
             {
                 // phun: 0–2 thu mình, 3 phun, 4–5 thu về
@@ -165,7 +170,8 @@ namespace PhamNhanVanDao.Enemies
                 float beat = Time.time * 5f + (id.GetHashCode() & 0xff) * 0.37f;
                 return sheet.Get(EnemySheet.Idle, facing, (int)Mathf.Repeat(beat, n));
             }
-            bool run = speed > (kind.walkSpeed + kind.runSpeed) * 0.33f && sheet.Count(EnemySheet.Run) > 0;
+            // loài hiền nhảy cóc từng nhịp nên không đoán theo tốc độ được: chỉ lúc bỏ chạy mới phi
+            bool run = (kind.Timid ? mood == Mood.Flee : speed > (kind.walkSpeed + kind.runSpeed) * 0.33f) && sheet.Count(EnemySheet.Run) > 0;
             stride = Mathf.Repeat(stride + speed * Time.deltaTime / (run ? kind.runStride : kind.walkStride), 1f);
             string clip = run ? EnemySheet.Run : EnemySheet.Walk;
             return sheet.Get(clip, facing, (int)(stride * Mathf.Max(1, sheet.Count(clip))));
@@ -186,6 +192,8 @@ namespace PhamNhanVanDao.Enemies
             float alpha = Mathf.Clamp01((Time.time - fadeFrom) / 0.7f);
             if (mood == Mood.Dead)
                 alpha *= 1f - Mathf.Clamp01((Age - FallSeconds - LieSeconds) / FadeSeconds);
+            else if (mood == Mood.Hide)
+                alpha *= 1f - Mathf.Clamp01(Age / BurrowSeconds);
             // lên gần chỗ nấp thì khuất dần vào tán lá
             tint.a = alpha * (1f - Mathf.InverseLerp(0.8f, 1f, High)) * Veil();
             body.color = tint;

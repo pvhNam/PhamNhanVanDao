@@ -188,10 +188,16 @@ namespace PhamNhanVanDao.Enemies
         /// <summary>Đòn nặng nện xuống đất: bụi toé quanh chỗ nện, người chơi đứng gần thì thấy đất rung.</summary>
         private void Thump(Vector2 at, float strength)
         {
-            dustAt = at;
-            dustBorn = Time.time;
+            Puff(at);
             if (pack.Hero != null)
                 pack.Hero.Actions.Combat.Jolt(strength * Mathf.InverseLerp(11f, 3f, ((Vector2)pack.Hero.transform.position - at).magnitude));
+        }
+
+        /// <summary>Bụi đất tung lên ở một chỗ.</summary>
+        private void Puff(Vector2 at)
+        {
+            dustAt = at;
+            dustBorn = Time.time;
         }
 
         private void DrawRoots()
@@ -212,6 +218,10 @@ namespace PhamNhanVanDao.Enemies
                     beat++;
                 Prop(spot.spikes, sheet.Get(EnemySheet.Roots, 0, age <= 0f ? 0 : beat + 1), spot.at);
             }
+        }
+
+        private void DrawDust()
+        {
             float since = Time.time - dustBorn;
             if (dust == null)
             {

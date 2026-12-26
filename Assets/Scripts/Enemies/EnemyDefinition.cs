@@ -70,6 +70,20 @@ namespace PhamNhanVanDao.Enemies
         [SerializeField, Min(0.1f)] internal float recover = 0.55f;
         [Tooltip("Xoay người nhanh bao nhiêu độ mỗi giây.")]
         [SerializeField, Min(10f)] internal float turnSpeed = 540f;
+        [Tooltip("Bao nhiêu con trong bầy được lao vào cùng một lúc.")]
+        [SerializeField, Min(1)] internal int biters = 1;
+
+        [Header("Loài hiền (để 0 nếu loài này đánh lại)")]
+        [Tooltip("Người chơi tới gần chừng này mét, hoặc đánh nó, thì cả đám quanh đó bỏ chạy. Không bao giờ đánh lại.")]
+        [SerializeField, Min(0f)] internal float flee;
+        [Tooltip("Bị đuổi liền chừng này giây mà chưa bắt được thì chui xuống hang, coi như hụt. Đánh trúng thì nó chui chậm hơn.")]
+        [SerializeField, Min(1f)] internal float fleeSeconds = 9f;
+        [Tooltip("Chui hang rồi thì sau chừng này giây hiện lại ở ổ.")]
+        [SerializeField, Min(1f)] internal float hideSeconds = 40f;
+
+        [Header("Loài bay (để 0 nếu loài này đi dưới đất)")]
+        [Tooltip("Bay cao thêm chừng này mét so với hình vẽ (hình Độc Phong vốn đã cách đất 0,3 m). Vẫn bị vật chắn trên đường chặn lại.")]
+        [SerializeField, Min(0f)] internal float hover;
 
         [Header("Tinh anh (để 0 nếu là quái thường)")]
         [Tooltip("Đứng vững: chỉ đòn nặng mới làm khựng, và chừng này giây mới khựng một lần; không bị hất lên, gần như không bị " +
@@ -143,6 +157,8 @@ namespace PhamNhanVanDao.Enemies
         internal bool Steady => steady > 0f;
         internal bool Disguised => disguise > 0f;
         internal bool Roots => rootRange.y > 0f;
+        internal bool Timid => flee > 0f;
+        internal bool Flies => hover > 0f;
 
         public string Id => id;
         public string Title => title;

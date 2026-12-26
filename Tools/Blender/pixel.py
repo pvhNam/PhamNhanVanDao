@@ -29,7 +29,11 @@ SIEU = 6                                # số điểm lấy mẫu mỗi cạnh 
 MAT = dict(ThanhLang=dict(Mat=((0.62, 1.0, 0.95), 0.18, 0)),
            DocChu=dict(Mat=((1.0, 0.24, 0.20), 0.18, 0), Quy=((0.60, 0.90, 0.18), 0.34, 0.55), Nanh=((0.74, 0.94, 0.36), 0.4, 0.6)),
            ThuYeu=dict(Mat=((1.0, 0.74, 0.22), 0.18, 0), Rang=((0.90, 0.80, 0.52), 0.34, 0.5),
-                       La=((0.40, 0.21, 0.345), 0.5, 1.0)))
+                       La=((0.40, 0.21, 0.345), 0.5, 1.0)),
+           LinhTho=dict(Mat=((0.72, 0.10, 0.16), 0.2, 0.2), Sung=((0.36, 0.82, 0.60), 0.4, 0.8)),
+           DocPhong=dict(MatKep=((0.42, 0.11, 0.10), 0.45, 0.8), Noc=((0.60, 0.34, 0.98), 0.4, 0.6)))
+# bộ phận trong suốt (màng cánh): chỗ chỉ có nó, không có thân phía sau, thì điểm vẽ mờ chừng này
+TRONG = dict(DocPhong=(("Canh", "Gan"), 0.66))
 PPM_QUAI = 48                           # điểm vẽ mỗi mét của quái: mịn hơn nhà cửa, thô hơn nhân vật
 VIEN = np.array([0.035, 0.075, 0.115])  # màu viền gốc (sRGB)
 
@@ -444,7 +448,12 @@ def _o(kh, m, dong, i, j):
     if m["ten"] in MAT and "phan" in m:
         so = np.array([0] + [list(MAT[m["ten"]]).index(n) + 1 if n in MAT[m["ten"]] else 0 for n in m["phan"]])
         them["mat"] = so[f["so"][c]]
-    return f["mau"][c] / 255.0, dict(them, sau=f["sau"][c].astype(float) * k, so=f["so"][c].astype(np.int32), nang=f["nang"][c].astype(float))
+    a = f["mau"][c] / 255.0
+    if m["ten"] in TRONG:
+        mong = np.array([False] + [n in TRONG[m["ten"]][0] for n in m["phan"]])[f["so"][c]] & (a[..., 3] > 0.12) & (a[..., 3] < 0.97)
+        a[mong, 3] = 1
+        them["mong"] = mong
+    return a, dict(them, sau=f["sau"][c].astype(float) * k, so=f["so"][c].astype(np.int32), nang=f["nang"][c].astype(float))
 
 
 def _gon(a, net, tho):
@@ -474,6 +483,9 @@ def _ve_o(viec):
     (kh, m, d, i, j), muc, C, o = viec
     a, net, w, h, x, y = _gon(*_o(kh, m, d, i, j), m["tho"])
     v = ve(a, w, h, C=C, muc=muc, net=net, mau_mat=list(MAT.get(m["ten"], {}).values()), **o)
+    if "mong" in net:
+        t = m["tho"]
+        v[1:-1, 1:-1, 3][net["mong"].reshape(h, t, w, t).mean((1, 3)) > 0.4] *= TRONG[m["ten"]][1]
     r = np.zeros((m["ch"] // m["tho"] + 2, m["cw"] // m["tho"] + 2, 4))
     r[y:y + h + 2, x:x + w + 2] = v
     return r
@@ -526,17 +538,17 @@ def noc_doc():
     return r
 
 
-def bui_dat():
+def bui_dat(c=1.0, n=15):
     """Bụi đất toé thành vòng dưới tay Thụ Yêu (bui, sáu khung, nhìn chúc 30° nên bẹt một nửa, tâm ở giữa vòng): cuộn lên rồi lan
-    ra, nhỏ dần; vài hòn đất văng cao hơn."""
+    ra, nhỏ dần; vài hòn đất văng cao hơn. c: cỡ so với bụi của Thụ Yêu."""
     g = np.random.default_rng(9)
-    n = 15
     goc = np.arange(n) * 2 * np.pi / n + g.uniform(-0.15, 0.15, n)
     xa, to, cao = g.uniform(0.86, 1.08, n), g.uniform(0.75, 1.25, n), g.uniform(0.5, 1.0, n)
-    W, H, cx, cy = 157, 96, 78, 40
+    W, H, cx, cy = int(156 * c) | 1, int(96 * c), int(78 * c), int(40 * c)
     r = []
     for i, (R, q, nang, dat) in enumerate(((22, 9.5, 2, 7), (38, 10.5, 5, 22), (50, 9.0, 8, 31), (58, 7.0, 10, 28), (64, 4.6, 12, 14), (68, 2.4, 13, -1))):
         hinh = []
+        R, q, nang, dat = R * c, q * (0.35 + 0.65 * c), nang * c, dat * c
         for k in sorted(range(n), key=lambda k: -np.sin(goc[k])):        # xa vẽ trước
             x, y = cx + R * xa[k] * np.cos(goc[k]), cy + R * 0.5 * xa[k] * np.sin(goc[k]) + nang * cao[k]
             hinh.append((x, y, q * to[k], q * to[k] * 0.78, 4))
@@ -546,7 +558,7 @@ def bui_dat():
     return r
 
 
-THEM = dict(DocChu=noc_doc, ThuYeu=bui_dat)                                 # hình vẽ tay xếp chung vào tấm ảnh của loài
+THEM = dict(DocChu=noc_doc, ThuYeu=bui_dat, LinhTho=lambda: bui_dat(0.36, 9))                                 # hình vẽ tay xếp chung vào tấm ảnh của loài
 
 
 def quai_dong(kh, out, n=22, phong_=2, **o):

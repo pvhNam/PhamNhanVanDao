@@ -7,7 +7,8 @@ namespace PhamNhanVanDao.Enemies
 {
     /// <summary>
     /// Một bầy quái: nhìn người chơi hộ cả bầy, báo động cho cả bầy khi một con thấy hoặc bị đánh, chia chỗ đứng vây
-    /// quanh (ưu tiên sau lưng), chỉ cho một con lao cắn mỗi lúc, và bỏ đuổi khi người chơi đã chạy xa hoặc mất dấu.
+    /// quanh (ưu tiên sau lưng), chỉ cho một con (bầy ong: vài con) lao cắn mỗi lúc, và bỏ đuổi khi người chơi đã chạy xa hoặc
+    /// mất dấu. Loài hiền thì không có báo động cả bầy: con nào ở gần con bị động thì bỏ chạy theo (<see cref="Scare"/>).
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-10)]
@@ -24,7 +25,7 @@ namespace PhamNhanVanDao.Enemies
         private EnemyDefinition kind;
         private PlayerController player;
         private Vector2 centre;
-        private Enemy biter;
+        private readonly List<Enemy> biters = new();
         private float nextBite, lastSeen, back;
 
         internal IReadOnlyList<Enemy> Members => members;
@@ -89,6 +90,11 @@ namespace PhamNhanVanDao.Enemies
         {
             if (player == null)
                 return;
+            if (kind.Timid)
+            {
+                Scare(first);
+                return;
+            }
             lastSeen = Time.time;       // còn bị đánh thì còn biết người chơi ở đâu
             if (Alerted)
                 return;
@@ -104,10 +110,21 @@ namespace PhamNhanVanDao.Enemies
                     member.Wake(delay += Random.Range(0.12f, 0.3f));
         }
 
+        /// <summary>Một con giật mình: nó và các con đứng quanh đó bỏ chạy, con ở xa vẫn gặm cỏ.</summary>
+        private void Scare(Enemy first)
+        {
+            Target = player.transform.position;
+            foreach (var member in members)
+                if (member == first)
+                    member.Bolt(0.22f);
+                else if ((member.Position - first.Position).sqrMagnitude < 36f)
+                    member.Bolt(Random.Range(0.3f, 0.6f));
+        }
+
         private void CalmDown()
         {
             Alerted = false;
-            biter = null;
+            biters.Clear();
             foreach (var member in members)
                 member.Retreat();
         }
@@ -140,20 +157,21 @@ namespace PhamNhanVanDao.Enemies
             return Target + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
         }
 
-        /// <summary>Xin lượt lao cắn: mỗi lúc chỉ một con, cách nhau một nhịp.</summary>
+        /// <summary>Xin lượt lao cắn: mỗi lúc chỉ một con (hay <see cref="EnemyDefinition.biters"/> con), cách nhau một nhịp.</summary>
         internal bool TakeTurn(Enemy enemy)
         {
-            if (biter != null || !Visible || Time.time < nextBite || HeroAltitude > 0.8f)
+            if (biters.Count >= kind.biters || !Visible || Time.time < nextBite || HeroAltitude > 0.8f)
                 return false;
-            biter = enemy;
+            biters.Add(enemy);
+            // bầy ong: con thứ hai lao vào sau con thứ nhất một nhịp, để người chơi kịp thấy hai vòng đỏ
+            nextBite = Time.time + 0.3f;
             return true;
         }
 
         internal void EndTurn(Enemy enemy)
         {
-            if (biter != enemy)
+            if (!biters.Remove(enemy))
                 return;
-            biter = null;
             nextBite = Time.time + Random.Range(0.35f, 0.9f);
         }
     }
