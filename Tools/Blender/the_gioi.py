@@ -31,6 +31,8 @@ Thư mục ra (chép nguyên vào Assets/Art/TheGioi, trừ _walk.png, _shade.ex
     TheGioi_Map.jpg              ảnh chân thật nhìn từ trên xuống (chế độ map), không dùng trong game
     _walk.png                    ảnh kiểm tra đi lại (xám tới được, đỏ chặn, xanh không tới được, cam kết giới)
     <vùng>/<vùng>.json           ô nền, lưới độ cao, lõi, vùng màn hình, bản đồ che, va chạm của riêng vùng
+    <vùng>/<vùng>_Bank.bytes     lưới bờ bậc (step_banks), cùng lưới độ cao, một byte mỗi ô; chỉ các vùng trong
+                                 quy_hoach.STEP_REGIONS
     <vùng>/<vùng>_Height.bytes   độ cao đi được (int16 xăng-ti-mét), lưới phủ lõi vùng rộng thêm MARGIN mỗi bên
     <vùng>/<vùng>_Shade.bytes    độ rọi nắng 0..255
     <vùng>/<vùng>_Cover.bytes    số hiệu và độ sâu thô (gzip) để biết vật nào che nhân vật
@@ -203,18 +205,23 @@ def covered_cells(out_dir, H, cells):
     js, is_ = np.nonzero(cells)
     x, y, h = gq.cx[is_], gq.cy[js], H[js, is_]
     hits = np.zeros(len(js), int)
+    diem = []
     for dx, zz in ((a, b) for a in BODY_X for b in BODY_Z):
         u = x + dx
         col = np.floor((u - W.GRID_U0) / W.TILE).astype(int)
         v = D.SIN_E * y + D.COS_E * (h + zz)
         dc = D.COS_E * y - D.SIN_E * (h + zz) - FEET_BIAS
         row = np.floor((v - W.GRID_V0) / W.TILE).astype(int)
-        key = row * 1000 + col
-        for k in np.unique(key):
+        diem.append((row * 1000 + col, row, col, u, v, dc))
+    # xong hết mọi điểm trên thân của một ô nền rồi mới sang ô khác: mỗi ảnh chỉ phải đọc một lần
+    for k in np.unique(np.concatenate([np.unique(q[0]) for q in diem])):
+        for key, row, col, u, v, dc in diem:
             sel = np.nonzero(key == k)[0]
+            if not len(sel):
+                continue
             r_, c_ = int(row[sel[0]]), int(col[sel[0]])
             if f"{r_}_{c_}" not in paths:
-                continue
+                break
             depth, ids = (_load_gray(p) for p in paths[f"{r_}_{c_}"])
             px = np.clip(((u[sel] - (W.GRID_U0 + c_ * W.TILE)) * PPU).astype(int), 0, depth.shape[1] - 1)
             py = np.clip(((v[sel] - (W.GRID_V0 + r_ * W.TILE)) * PPU).astype(int), 0, depth.shape[0] - 1)
@@ -280,6 +287,29 @@ def body_walk(out_dir=None):
     return D.clean_walk(walk, [spawn()] + list(D.TELEPORTS))
 
 
+def step_banks(H, reach):
+    """Lưới bờ bậc cho cú nhảy qua sườn bậc thang (StepJump.cs) và cho nét vẽ bờ bậc (pixel_canh.py): 0 chỗ chân nhân
+    vật tới được; cờ 1: bị chặn vì dốc hay bị đất che; cờ 2: chặn hẳn (vật, nước, kết giới, ngoài vùng mở). Chỉ có cờ 1
+    thì nhảy qua được, có cả hai là sườn bậc có vật đứng trên. Ngoài vùng mở (bên kia kết giới, núi xa) không có cờ 1,
+    trừ phần nối liền 4 m của sườn bên trong, để vách không bị cắt ngang ở mép."""
+    why = D.G["why"]
+    soft = why["dốc"] | why["bị đất che"]
+    seen = soft & ~why["ngoài vùng mở"]
+    for _ in range(int(4.0 / D.CELL)):
+        grow = seen.copy()
+        grow[1:] |= seen[:-1]
+        grow[:-1] |= seen[1:]
+        grow[:, 1:] |= seen[:, :-1]
+        grow[:, :-1] |= seen[:, 1:]
+        seen = grow & soft
+    soft = seen
+    hard = np.zeros(H.shape, bool)
+    for n, m in why.items():
+        if n not in D.INVISIBLE:
+            hard |= m
+    return np.where(reach, 0, soft + 2 * (hard | ~soft)).astype(np.uint8)
+
+
 def export_data(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     g = D.G["data"]
@@ -321,6 +351,7 @@ def export_data(out_dir):
     TM.write_png(os.path.join(out_dir, "_walk.png"), dbg[::-1].astype(np.uint8))
     sun = sun_map(g, out_dir)
     loops = TM.trace_loops(reach)
+    banks = step_banks(H, reach)
 
     regions = []
     for r in W.built():
@@ -336,6 +367,9 @@ def export_data(out_dir):
             fh.write(np.ascontiguousarray(heights).tobytes())
         with open(os.path.join(rdir, r["id"] + "_Shade.bytes"), "wb") as fh:
             fh.write(np.ascontiguousarray(sun[j0:j1, i0:i1]).tobytes())
+        if r["id"] in D.Q.STEP_REGIONS:
+            with open(os.path.join(rdir, r["id"] + "_Bank.bytes"), "wb") as fh:
+                fh.write(np.ascontiguousarray(banks[j0:j1, i0:i1]).tobytes())
         walls = region_walls(g, loops, r["poly"])
         names = region_tiles(r)
         u0, v0, u1, v1 = W.screen_rect(names)

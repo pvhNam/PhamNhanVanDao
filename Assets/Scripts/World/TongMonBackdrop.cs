@@ -56,6 +56,9 @@ namespace PhamNhanVanDao.World
         [SerializeField] private TextAsset heights;
         [SerializeField] private TextAsset wallGrid;
         private byte[] wallCells;
+        [Tooltip("Lưới bờ bậc của vùng (thế giới mở): chỗ nhảy qua được, xem StepJump.")]
+        [SerializeField] private TextAsset banks;
+        private byte[] bankCells;
         [SerializeField] private TextAsset shade;
         [SerializeField] private Vector2 gridOrigin;
         [SerializeField, Min(0.01f)] private float gridCell = 0.25f;
@@ -126,6 +129,9 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Lõi mặt bằng của vùng trong thế giới mở: đa giác ranh giới, điểm nằm trong thì nền này trả lời độ cao.</summary>
         public void ConfigureCore(Vector2[] polygon) => core = polygon ?? Array.Empty<Vector2>();
+
+        /// <summary>Lưới bờ bậc, cùng lưới với độ cao: mỗi ô một byte, 0 là đi được, còn lại là cờ <see cref="Bank"/>, <see cref="Blocked"/>.</summary>
+        public void ConfigureBanks(TextAsset data) => banks = data;
 
         /// <summary>Nền một vùng của thế giới mở (có lõi mặt bằng); tông môn thì không.</summary>
         private bool IsRegion => core != null && core.Length >= 3;
@@ -361,6 +367,12 @@ namespace PhamNhanVanDao.World
                 if (!IsRegion)
                     Debug.LogError("Thiếu hoặc sai kích thước TongMon_Walls.bytes.", this);
             }
+            bankCells = banks ? banks.bytes : null;
+            if (bankCells != null && bankCells.Length != count)
+            {
+                bankCells = null;
+                Debug.LogError($"Lưới bờ bậc {banks.name} không khớp lưới độ cao: ở đây không nhảy qua bờ bậc được.", this);
+            }
             height = new float[count];
             light = new byte[count];
             if (heights != null && heights.bytes.Length >= count * 2)
@@ -459,6 +471,22 @@ namespace PhamNhanVanDao.World
                 for (int x = (int)lo.x; x <= (int)hi.x; x++)
                     wall = Mathf.Max(wall, wallCells[y * gridSize.x + x]);
             return wall;
+        }
+
+        internal const int Bank = 1, Blocked = 2;
+
+        /// <summary>Khung chân này chạm những loại ô nào: 0 chỉ đất đi được, cờ <see cref="Bank"/>, cờ <see cref="Blocked"/>.</summary>
+        internal int BanksAt(Vector2 feet, Vector2 half)
+        {
+            if (bankCells == null) return Blocked;
+            Vector2 lo = (feet - half - gridOrigin) / gridCell;
+            Vector2 hi = (feet + half - gridOrigin) / gridCell;
+            if (lo.x < 0 || lo.y < 0 || hi.x >= gridSize.x || hi.y >= gridSize.y) return Blocked;
+            int kinds = 0;
+            for (int y = (int)lo.y; y <= (int)hi.y; y++)
+                for (int x = (int)lo.x; x <= (int)hi.x; x++)
+                    kinds |= bankCells[y * gridSize.x + x];
+            return kinds;
         }
 
         /// <summary>Độ cao mặt đất đi được (mét) tại một điểm mặt bằng.</summary>

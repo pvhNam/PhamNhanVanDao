@@ -66,6 +66,7 @@ namespace PhamNhanVanDao.UI
             y = Entry(28f, y, "Đi lại", "W A S D", "Mũi tên");
             y = Entry(28f, y, "Khinh công (giữ để chạy)", "Shift");
             y = Entry(28f, y, "Nhảy · bấm đôi vượt tường", "Space");
+            y = Entry(28f, y, "Nhảy xuống bờ bậc", "Đi + Space");
             y = Entry(28f, y, "Ngự kiếm / hạ xuống", "F");
             y = Section(28f, y + 12f, "CHIẾN ĐẤU");
             y = Entry(28f, y, "Đánh thường · giữ liên đòn", "K");
