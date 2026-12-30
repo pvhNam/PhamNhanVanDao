@@ -996,13 +996,16 @@ def walk_floor(x0, y0, x1, y1, z, open=True):
     S.walk_floor.append(("open" if open else "solid", _rect(x0, y0, x1, y1), (x0, y0), (0.0, 1.0), 1.0, z, z))
 
 
-def walk_stairs(cx, width, y_top, depth_each, count, z_top, z_bot=0.0):
+def walk_stairs(cx, width, y_top, depth_each, count, z_top, z_bot=0.0, facing=-1, low=1.0):
     """Bậc đi lên theo hướng +y, mép trên ở y_top, như steps() dựng. Độ cao đi theo mũi bậc, không thấp hơn mặt bậc
-    nào, để chân nhân vật không lún vào bậc. Hai bên bậc không tự chặn: thêm block_rect cho má bậc."""
-    y_bot = y_top - depth_each * count
+    nào, để chân nhân vật không lún vào bậc. Hai bên bậc không tự chặn: thêm block_rect cho má bậc. facing=1: bậc ở
+    mặt sau, đi lên theo hướng -y. low < 1: bậc quá cao so với chân (nhà phóng to), chân bậc bắt đầu ở phần này của bậc
+    đầu, để độ cao lên dần chứ không nhảy một bậc."""
+    y_bot = y_top + facing * depth_each * count
     rise = (z_top - z_bot) / count
-    S.walk_floor.append(("stairs", _rect(cx - width / 2, y_bot, cx + width / 2, y_top), (cx, y_bot), (0.0, 1.0),
-                         max(depth_each * (count - 1), 1e-3), z_bot + rise, z_top))
+    S.walk_floor.append(("stairs", _rect(cx - width / 2, min(y_bot, y_top), cx + width / 2, max(y_bot, y_top)),
+                         (cx, y_bot), (0.0, -float(facing)),
+                         max(depth_each * (count - low), 1e-3), z_bot + rise * low, z_top))
 
 
 def night_light(pos, color=(1.0, 0.55, 0.25), intensity=1.4, radius=2.6):

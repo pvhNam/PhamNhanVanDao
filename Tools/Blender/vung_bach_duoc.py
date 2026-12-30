@@ -15,16 +15,18 @@ import kit_vung as KV
 import quy_hoach as Q
 import tong_mon_parts as T
 
-TELEPORT = (156.0, -96.0)
+TELEPORT = (159.5, -99.5)       # trên bãi cỏ phía nam đường (mặt bằng riêng ở quy_hoach.PADS): sát đường thì trên màn hình đài đè lên đường
 STELE = (130.0, -86.0)
 HALL = (176.0, -91.0)
 LOTUS = [(124, -121), (127, -118), (122, -126), (141, -118), (144, -121), (139, -137), (130, -140), (126, -137),
          (146, -132), (121, -132), (135, -116), (148, -126)]
 
 PLACES = [
-    ("truyền tống trận Bách Dược", 156.0, -96.0),
+    ("truyền tống trận Bách Dược", *TELEPORT),
     ("trước Dược Các", 176.0, -98.0),
     ("chòi bờ Hồ Linh Dược", 134.0, -108.0),
+    ("trong chòi bờ hồ", 133.0, -103.0),
+    ("trong Dược Các", 176.0, -91.0),
     ("rừng nấm", 168.0, -146.0),
     ("bãi Dược Xà", 114.0, -142.0),
     ("chân thác Bách Dược", 167.5, -121.5),
@@ -56,6 +58,8 @@ def herb_terraces(D):
                 continue        # cách suối đá một quãng
             if not D.W.inside(D.W.region("bach_duoc")["poly"], x, y) or math.hypot(x - HALL[0], y - HALL[1]) < 13:
                 continue
+            if math.hypot(x - TELEPORT[0], y - TELEPORT[1]) < 5:
+                continue        # mặt bằng của đài truyền tống trận
             zs = [D.terrain(x + dx, y + dy) for dx, dy in ((-1.8, 0), (1.8, 0), (0, -1.0), (0, 1.0))]
             if max(zs) - min(zs) > 0.25:
                 continue
@@ -94,7 +98,9 @@ def build(D):
     lk = Q.LAKES[0]
     for k, (x, y) in enumerate(LOTUS):
         D.place("Lotus", D.kit("Lotus"), x, y, lk["level"] + 0.01, 37 * k, 1.5, occlude=False, block=False)
-    D.place("Chòi bờ hồ", lambda: KV.pavilion(), 134.0, -104.5, None, 0, 1.7)
+    # chòi quay mặt ra hồ, đất phía trước thấp hơn sàn hơn 2 m: móng đá, lan can phía hồ, lối lên ở thềm đất phía sau;
+    # móng không rộng hết bệ, chừa bậc đá của đường chạy sát bên đông
+    D.place("Chòi bờ hồ", lambda: KV.pavilion(door="sau", base=(2.0, -1.6, 0.75)), 134.0, -104.5, None, 0, 1.7)
     # cầu ván đi được: chân cầu ở chỗ bờ cao hơn mặt hồ không quá 0,4 m (mặt cầu ngang bờ), chìa ra hồ 7,5 m
     y = -110.5
     while D.terrain(127.0, y) > lk["level"] + 0.4:

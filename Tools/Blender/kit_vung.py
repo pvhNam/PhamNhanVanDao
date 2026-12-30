@@ -427,23 +427,41 @@ def crystal_cluster(color="xanh_bang", h=4.0, seed=0):
 
 # ------------------------------------------------------------------ Huyền Tinh
 
-def pavilion(roof=K.ROOF_TEAL, seed=0):
+def pavilion(roof=K.ROOF_TEAL, seed=0, door="trước", base=None):
     """Đình nghỉ chân trên núi: bệ đá, bốn cột sơn son, lan can thấp, mái cong ngói xanh (dựng theo tỉ lệ của
-    sect_assets, đặt với tỉ lệ 1,6–2)."""
+    sect_assets, đặt với tỉ lệ 1,6–2). door: "trước" có sẵn hai bậc ở mặt trước; "sau" lối lên ở mặt sau, mặt trước là
+    lan can (đình quay mặt ra chỗ đất thấp); "bậc ngoài" mặt trước để trống, bậc dài dựng riêng theo mặt đất.
+    base: (sâu, x trái, x phải) móng đá dưới bệ khi đất phía trước thấp hơn chỗ đặt đình."""
     W, D, ph = 2.6, 2.6, 0.35
-    A.podium("đình", W + 0.6, D + 0.6, ph, stairs=1.1, stairs_n=2, landing=0.0)
+    A.podium("đình", W + 0.6, D + 0.6, ph, stairs=1.1 if door == "trước" else None, stairs_n=2, landing=0.0)
+    if base:
+        deep, x0, x1 = base
+        box("đình móng", ((x0 + x1) / 2, 0, -deep / 2), (x1 - x0 - 0.12, D + 0.48, deep), K.stone_blocks())
+        for x in (x0 + 0.13, x1 - 0.13):
+            box(f"đình móng góc {x:.2f}", (x, -(D + 0.48) / 2 + 0.1, -deep / 2), (0.26, 0.26, deep), K.STONE_LIGHT())
+        for i in range(int((W / 2 + 0.3 - x1) / 0.35)):         # phần bệ chìa ra ngoài móng: con sơn đá đỡ
+            box(f"đình con sơn {i}", (x1 + 0.2 + 0.35 * i, -D / 2 - 0.05, -0.1), (0.14, 0.4, 0.2), K.STONE())
     for sx in (-1, 1):
         for sy in (-1, 1):
             A.column(f"đình {sx}{sy}", sx * W / 2, sy * D / 2, ph, 1.7, 0.08)
-    for y in (D / 2,):
-        A.railing("đình lan can sau", [(-W / 2, y), (W / 2, y)], ph, 0.32, 0.04)
+    y = -D / 2 if door == "sau" else D / 2
+    A.railing("đình lan can sau", [(-W / 2, y), (W / 2, y)], ph, 0.32, 0.04)
     for sx in (-1, 1):
         A.railing(f"đình lan can {sx}", [(sx * W / 2, -D / 2), (sx * W / 2, D / 2)], ph, 0.32, 0.04)
     box("đình bàn đá", (0, 0.2, ph + 0.35), (0.7, 0.7, 0.06), K.STONE_LIGHT())
     cyl("đình chân bàn", (0, 0.2), 0.12, ph, ph + 0.33, K.STONE_LIGHT(), n=10)
     A.roof("đình", W, D, ph + 1.7, 1.0, roof, over=0.6, lift=0.32)
     A.hanging_lantern("đình đèn", 0, -D / 2 - 0.05, ph + 1.65, 0.13)
-    K.walk_floor(-W / 2 + 0.1, -D / 2 - 0.3, W / 2 - 0.1, D / 2 - 0.3, ph)
+    if door == "sau":
+        top = (D + 0.6) / 2
+        K.steps("đình bậc sau", (0, top, ph), 1.1, 0.17, ph, 2, K.STONE_LIGHT(), facing=1)
+        for sx in (-1, 1):
+            box(f"đình má bậc sau {sx}", (sx * 0.62, top + 0.17, ph / 2 - 0.02), (0.14, 0.34, ph - 0.04), K.STONE())
+            K.block_rect(sx * 0.65, top + 0.17, 0.07, 0.17)
+        K.walk_floor(-W / 2 + 0.1, -D / 2 + 0.2, W / 2 - 0.1, top, ph)
+        K.walk_stairs(0, 1.1, top, 0.17, 2, ph, facing=1)
+    else:
+        K.walk_floor(-W / 2 + 0.1, -D / 2 - 0.3, W / 2 - 0.1, D / 2 - 0.3, ph)
     for sx in (-1, 1):
         for sy in (-1, 1):
             K.block_rect(sx * W / 2, sy * D / 2, 0.1, 0.1)
@@ -683,7 +701,7 @@ def demon_hall():
     K.walk_floor(-(W + 1.2) / 2, -(D + 1.0) / 2 + 0.1, (W + 1.2) / 2, (D + 1.0) / 2 + 0.1, ph, open=False)
     K.walk_floor(-(W + 2.4) / 2, -(D + 2.2) / 2, (W + 2.4) / 2, -(D + 1.0) / 2 + 0.1, 0.6)
     K.walk_stairs(0, 3.0, -(D + 2.2) / 2, 0.17, 3, 0.6)
-    K.walk_stairs(0, 2.4, -(D + 1.0) / 2 + 0.1, 0.17, 2, ph, z_bot=0.6)
+    K.walk_stairs(0, 2.4, -(D + 1.0) / 2 + 0.1, 0.17, 2, ph, z_bot=0.6, low=0.35)
     K.walk_floor(-1.6, -(D + 1.0) / 2 + 0.1, 1.6, -D / 2 - 0.09, ph)
 
 

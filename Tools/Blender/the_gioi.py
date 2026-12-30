@@ -259,8 +259,11 @@ def body_walk(out_dir=None):
        cho thấy thân nhân vật vẫn hiện (covered_cells), hoặc nếu ô nằm trên đường, sân, bậc (D.looks_walkable: đường
        không bao giờ bị chặn ngang mà không thấy gì; chỗ bị che thì Unity hiện bóng xuyên), trừ khi đứng đó camera thấy
        ô nền chưa render.
-    2. D.clean_walk: lấp cột chặn vô hình, chỉ giữ chỗ chân nhân vật lọt tới."""
-    H, walk, why = STATE["H"], STATE["walk"].copy(), D.G["why"]
+    2. D.late_walk, D.drop_cells: lan can cầu, vật to rải tự do, chỗ hụt chân quá nửa mét (hông bậc thềm, mép đài trận).
+    3. D.clean_walk: lấp cột chặn vô hình, chỉ giữ chỗ chân nhân vật lọt tới."""
+    H, why = STATE["H"], D.G["why"]
+    why.pop("hụt chân", None)
+    walk = D.late_walk(STATE["walk"])
     only = why["bị đất che"].copy()
     for n, m in why.items():
         if n != "bị đất che":
@@ -284,6 +287,12 @@ def body_walk(out_dir=None):
         print(f"[the_gioi] luật bị đất che: mở lại {ok.sum() * g.cell * g.cell:.0f} m² (ảnh nền vẫn thấy nhân vật, "
               f"hoặc nằm trên đường), {(~ok).sum() * g.cell * g.cell:.0f} m² nữa thấy ô nền chưa render nên giữ chặn",
               flush=True)
+    # ô mép bệ đang bị chặn cũng xét: cụm nhỏ của luật đó được clean_walk lấp lại, trừ chỗ hụt chân
+    why["hụt chân"] = D.drop_cells(H, walk | why["mép bệ"])
+    walk &= ~why["hụt chân"]
+    cell = D.G["data"].cell ** 2
+    print("[the_gioi] chặn thêm lúc xuất: " + ", ".join(f"{n} {why[n].sum() * cell:.1f} m²" for n in
+                                                        ("lan can", "khối đặc", "hụt chân")), flush=True)
     return D.clean_walk(walk, [spawn()] + list(D.TELEPORTS))
 
 

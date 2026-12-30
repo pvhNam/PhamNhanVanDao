@@ -19,16 +19,22 @@ sách mọi vật đặt theo mẫu (khoá, chỗ, góc, cỡ, số hiệu, đ�
 
 --ban-do: chỉ xuất lớp thô nhìn thẳng từ trên xuống cho bản đồ phím M (ban_do_pixel.py): ban_do_nen.npz, không có vật đặt
 theo mẫu (nhà, cây, đá… vẽ bằng biểu tượng theo canh.json), khung như mục map của TheGioi.json, khoảng 2 phút.
+
+--day=<vùng>[,<vùng>…]: chỉ xuất khối đặc của công trình và độ cao đất trong vùng (day_<vùng>.npz) cho pixel_sang.py đo mỗi điểm dày bao
+nhiêu về phía sau: ảnh nền chỉ có mặt trước của nhà, thiếu số này thì nắng chui lọt qua trong nhà. Khoảng 4 phút, gần hết là dựng cảnh.
 """
 import json
 import os
 import sys
 import time
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import OpenImageIO as oiio  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import sect_kit as K  # noqa: E402
 import the_gioi as TG  # noqa: E402
@@ -186,6 +192,105 @@ def ban_do(out, ds_vat):
     print(f"[lop] bản đồ XONG {time.time() - t1:.1f} s", flush=True)
 
 
+def khoi_dac(tam_giac, o):
+    """Lưới ô vuông cạnh o của một mẫu: ô nào nằm trong vật đặc hoặc trong nhà kín. Kín: phía trên có mái và ít nhất 6 trong 8
+    hướng ngang gặp vách; đình trống cột, hiên trước cửa thì không, để nắng còn lọt."""
+    dinh = np.array([v for t in tam_giac for v in t]).reshape(-1, 3)
+    lo, hi = dinh.min(0), dinh.max(0)
+    cay = BVHTree.FromPolygons([Vector(v) for v in dinh], [(i, i + 1, i + 2) for i in range(0, len(dinh), 3)])
+    co = np.maximum(np.ceil((hi - lo) / o).astype(int), 1)
+    dac = np.zeros(co, bool)
+    xa = float(np.linalg.norm(hi - lo)) + 1
+    len_, ngang = Vector((0, 0, 1)), [Vector((np.cos(a), np.sin(a), 0)) for a in np.arange(8) * np.pi / 4 + .03]
+    for i, j, k in np.ndindex(*co):
+        p = Vector(lo + (np.array([i, j, k]) + .5) * o)
+        if cay.ray_cast(p, len_, xa)[0] is None:
+            continue
+        ho = 0
+        for h in ngang:
+            ho += cay.ray_cast(p, h, xa)[0] is None
+            if ho > 2:
+                break
+        dac[i, j, k] = ho <= 2
+    return lo, dac
+
+
+def do_day(out, vung, ds_vat):
+    """Khối đặc của mọi công trình trong vùng (xem --day), lưới 0,25 m: công trình đặt theo mẫu, và tường thành, tường đổ, bệ,
+    bậc dựng thẳng theo toạ độ thế giới. Cây đá trong THAY đã có hình riêng."""
+    o_vung = [W.tile(n) for n in TG.region_tiles(next(r for r in W.built() if r["id"] == vung))]
+    can = [(t["u"] - 20, t["u"] + t["w"] + 20, t["v"] - 20, t["v"] + t["h"] + 20) for t in o_vung]
+    nhom = {}
+    for ob in ds_vat:
+        x, y, z = ob.matrix_world.translation
+        v = .5 * y + .8660254 * z
+        if not khoa(ob).startswith(THAY) and not ob.get("soft") and any(a < x < b and c < v < d for a, b, c, d in can):
+            nhom.setdefault(khoa(ob), []).append(ob)
+    chon = {obs[0].name: k for k, obs in nhom.items()}
+    tam_giac = {k: [] for k in nhom}
+    dg = bpy.context.evaluated_depsgraph_get()
+    for q in dg.object_instances:
+        k = chon.get(q.parent.original.name) if q.is_instance and q.parent else None
+        if k is None or q.object.type != "MESH":
+            continue
+        me = q.object.to_mesh()
+        me.calc_loop_triangles()
+        m = q.parent.matrix_world.inverted() @ q.matrix_world
+        dinh = [tuple(m @ v.co) for v in me.vertices]
+        tam_giac[k] += [tuple(dinh[i] for i in t.vertices) for t in me.loop_triangles]
+        q.object.to_mesh_clear()
+    # dựng thẳng (the_gioi_dat.direct): cả nhóm chung một số hiệu, mặt lưới đã ở toạ độ thế giới
+    thang = {}
+    for ob in TM.OCCLUDERS:
+        if ob.type == "MESH" and not ob.get("soft") and not ob.name.startswith(("dây bùa", "cờ phướn")):
+            thang.setdefault(int(ob["oid"]), []).append(ob)
+    for oid, obs in thang.items():
+        tg = []
+        for ob in obs:
+            q = ob.evaluated_get(dg)
+            me = q.to_mesh()
+            me.calc_loop_triangles()
+            dinh = [tuple(ob.matrix_world @ v.co) for v in me.vertices]
+            tg += [tuple(dinh[i] for i in t.vertices) for t in me.loop_triangles]
+            q.to_mesh_clear()
+        if not tg:
+            continue
+        d = np.array(tg).reshape(-1, 3)
+        x, y, z = (d.min(0) + d.max(0)) / 2
+        if any(a < x < b and c < .5 * y + .8660254 * z < e for a, b, c, e in can):
+            k = f"thẳng {oid} {obs[0].name}"
+            goc = Matrix.Translation((x, y, z))
+            nhom[k] = [SimpleNamespace(matrix_world=goc)]
+            tam_giac[k] = [tuple(tuple(np.subtract(v, (x, y, z))) for v in t) for t in tg]
+    ra = dict(ten=[], vat=[])
+    for k, obs in sorted(nhom.items()):
+        if not tam_giac[k]:
+            continue
+        t0, o = time.time(), .25 / max(ob.matrix_world.to_scale().x for ob in obs)
+        lo, dac = khoi_dac(tam_giac[k], o)
+        if not dac.any():
+            continue
+        i = len(ra["ten"])
+        ra["ten"].append(k)
+        ra[f"dac{i}"], ra[f"goc{i}"] = dac, np.array([*lo, o])
+        ra["vat"] += [[i, *ob.matrix_world.translation, ob.matrix_world.to_euler().z, ob.matrix_world.to_scale().x] for ob in obs]
+        print(f"[lop] {k}: {len(obs)} chỗ, lưới {dac.shape}, đặc {dac.mean():.0%}, {time.time() - t0:.1f} s", flush=True)
+    g = D.G["land"]
+    np.savez_compressed(os.path.join(out, f"day_{vung}.npz"), dat=D.G["H"].astype(np.float32), luoi=np.array([g.x0, g.y0, g.cell]), **ra)
+
+
+def danh_so(ds, cu):
+    """Đánh pass_index cho các chất liệu hoặc vật trong ds theo danh sách tên cũ. Trả về danh sách tên (số trừ 1)."""
+    ten = list(cu)
+    so = {t: i for i, t in enumerate(ten)}
+    for q in ds:
+        if q.name not in so:
+            so[q.name] = len(ten)
+            ten.append(q.name)
+        q.pass_index = (so[q.name] + 1) % 32767
+    return ten
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     out = os.path.abspath(args[0])
@@ -199,6 +304,12 @@ def main():
     bo_trong_suot()
     print(f"[lop] dựng cảnh {time.time() - t0:.0f} s", flush=True)
     ds_vat = dat_theo_mau()
+    day = next((a[6:] for a in args if a.startswith("--day=")), None)
+    if day:
+        for vung in day.split(","):
+            do_day(out, vung, ds_vat)
+            print(f"[lop] độ dày {vung} XONG {time.time() - t0:.0f} s", flush=True)
+        return
     canh = []
     for ob in ds_vat:
         k = khoa(ob)
@@ -208,12 +319,14 @@ def main():
                      dat_o(loc.x, loc.y)])
         if k.startswith(THAY):
             ob.visible_camera = False
-    chat = [m.name for m in bpy.data.materials]
-    for i, m in enumerate(bpy.data.materials):
-        m.pass_index = i + 1
-    vat = [ob.name for ob in bpy.data.objects]
-    for i, ob in enumerate(bpy.data.objects):
-        ob.pass_index = (i + 1) % 32767
+    # render lại vài ô vào thư mục đã có lớp thô: giữ số cũ của chất liệu và vật, thứ mới nối vào cuối, để các ô kia và
+    # chat.json vẫn khớp
+    cu = {}
+    if only and os.path.exists(os.path.join(out, "canh.json")):
+        with open(os.path.join(out, "canh.json"), encoding="utf-8") as fh:
+            cu = json.load(fh)
+    chat = danh_so(bpy.data.materials, cu.get("chat", []))
+    vat = danh_so(bpy.data.objects, cu.get("mau", []))
     ten_o = {r["id"]: TG.region_tiles(r) for r in W.built()}
     nha = []                       # nhà tranh (TMP.hut): [tên, x, y, chân vách z, rộng, sâu, góc]; pixel_canh.py vẽ mặt tiền
     for ob in bpy.data.objects:
@@ -228,7 +341,9 @@ def main():
     with open(os.path.join(out, "canh.json"), "w", encoding="utf-8") as fh:
         den = [[*[round(float(v), 3) for v in li["pos"]], *[round(float(v), 3) for v in li["color"][:3]], li["intensity"], li["radius"]]
                for li in TM.WORLD_LIGHTS]
-        json.dump(dict(vat=canh, chat=chat, mau=vat, o=ten_o, den=den, nha=nha, le=LE), fh, ensure_ascii=False)
+        # thap: số hiệu các vật thấp đứng lên hoặc đi sát được (the_gioi_dat.GHOST), pixel_canh.py ghi độ sâu thật cho chúng
+        thap = sorted({int(ob["oid"]) for ob in TM.OCCLUDERS if ob.get("ghost")})
+        json.dump(dict(vat=canh, chat=chat, mau=vat, o=ten_o, den=den, nha=nha, le=LE, thap=thap), fh, ensure_ascii=False)
     if "--chi-canh" in args:
         print(f"[lop] {len(nha)} nhà tranh, chỉ ghi canh.json", flush=True)
         return

@@ -66,7 +66,7 @@ namespace PhamNhanVanDao.Enemies
             cloudFront.transform.SetPositionAndRotation(at, TongMonView.FacingCamera);
             cloud.sortingOrder = order - 2;
             cloudFront.sortingOrder = order + 5;
-            Color ink = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, sky != null ? sky.Darkness : 0f));
+            Color ink = ShadeInk();
             cloud.color = cloudFront.color = ink;
         }
     }

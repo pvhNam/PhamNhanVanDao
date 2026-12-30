@@ -5,7 +5,7 @@
     …/python.exe Tools/Blender/pixel_canh.py che <thư mục ra> Assets/Art/TheGioi        (bản đồ che, sau khi đủ mọi ô)
 
 Ra <vùng>/Tiles/<lớp>_<hàng>_<cột>.png như Assets/Art/TheGioi: A_ cảnh, B_ cảnh khi vật che ẩn đi, D_ độ sâu, O_ số hiệu vật
-che (16 bit), L_ đèn đêm, M_ mặt nạ chuyển động.
+che (16 bit), L_ đèn đêm, M_ mặt nạ chuyển động. Ô nào có vật thấp hay đá nằm sau vật che thì có thêm E_: độ sâu của chúng (16 bit).
 
 Lưới vẽ 24 điểm mỗi mét, thẳng hàng với tông môn (nền cỏ, vách núi lấy từ SectTerrain.png, VachNuiPixel.png). Mỗi ô 768 điểm.
 Cách vẽ:
@@ -669,7 +669,7 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
     ma[vien | suon] = 0
     chay = np.where(nuoc & (ma > 0), huong_chay(u0 + (i - le + .5) / G, v0 + O - (j - le + .5) / G, sau), 0)
     dong = np.stack([ma * 28 / 255, toi, chay], -1)
-    return np.clip(ra, 0, 1), sau_ra, so_ra, dict(kieu=kieu, phat=phat, dong=dong, huong=np.where(((kieu == "dat") | nuoc)[..., None], [0, 0, 1.0], huong))
+    return np.clip(ra, 0, 1), sau_ra, so_ra, dict(vat=P["vat"], kieu=kieu, phat=phat, dong=dong, huong=np.where(((kieu == "dat") | nuoc)[..., None], [0, 0, 1.0], huong))
 
 
 def ve_bo_bac(ra, D, bac, la_dat, sau, gx, gy, t, loai):
@@ -1173,18 +1173,72 @@ def trung_binh(lop, ds, song):
     return {k: (np.array(v[0]), v[1], v[2]) for k, v in r.items()}
 
 
+# phần chân đứng lên được của các vật thấp: mặt bậc trên đường, mặt đài truyền tống trận
+MAT_DUNG = re.compile(r"bậc đường .* bậc \d|array (top|ring|rune|heart)")
+KE_CHAN = .08        # mặt đứng ghi lùi ra sau mặt đi lại chừng này (m) để bàn chân không bị cắt
+
+
+def nap_mat_di(the_gioi):
+    """Độ cao mặt đi lại của mọi vùng (<vùng>_Height.bytes), kể cả mặt bậc, mặt đài: [(gốc x, gốc y, cỡ ô, lưới)]."""
+    ra = []
+    for f in sorted(glob.glob(os.path.join(the_gioi, "*", "*_Height.bytes"))):
+        with open(f[:-len("_Height.bytes")] + ".json", encoding="utf-8") as fh:
+            g = json.load(fh)["grid"]
+        ra.append((g["x0"], g["y0"], g["cell"], np.fromfile(f, "<i2").reshape(g["ny"], g["nx"]) * .01))
+    return ra
+
+
+def cao_mat_di(x, y):
+    h = np.full(x.shape, np.nan)
+    for x0, y0, c, luoi in KHO["mat_di"]:
+        fx, fy = (x - x0) / c - .5, (y - y0) / c - .5
+        m = np.isnan(h) & (fx >= 0) & (fy >= 0) & (fx < luoi.shape[1] - 1) & (fy < luoi.shape[0] - 1)
+        i, j = np.floor(fx[m]).astype(int), np.floor(fy[m]).astype(int)
+        tx, ty = fx[m] - i, fy[m] - j
+        h[m] = (luoi[j, i] * (1 - tx) + luoi[j, i + 1] * tx) * (1 - ty) + (luoi[j + 1, i] * (1 - tx) + luoi[j + 1, i + 1] * tx) * ty
+    return h
+
+
+def vat_thap(D_, O_, vat, u0, v0):
+    """Vật thấp (bậc đá trên đường, đài trận, luống thuốc, rào: canh.json, mục thap) không ghi số hiệu, nên lúc nào cũng
+    ghi độ sâu thật và che phần thân đứng sau nó; trước kia chúng mang số hiệu để nhân vật luôn vẽ đè lên, thành ra đứng
+    ngoài bậc đá mà như đi xuyên vào trong. Mặt bậc, mặt đài thì độ sâu lùi về mặt đi lại (chân đi theo dốc thẳng, còn mặt
+    bậc nhấp nhô cao hơn tới một bậc), không thì bàn chân người đứng trên đó bị cắt."""
+    thap = np.isin(O_, KHO["canh"].get("thap", ()))
+    ten = np.array([False] + [bool(MAT_DUNG.match(t)) for t in KHO["canh"]["mau"]])
+    di = ten[vat]
+    di |= (lan(di, 1, 0) | lan(di, -1, 0) | lan(di, 0, 1) | lan(di, 0, -1)) & thap          # nét viền sát mặt đứng
+    di &= thap | (O_ == 0)
+    D_, O_ = D_.copy(), np.where(thap, 0, O_)
+    j, i = np.nonzero(di)
+    if not len(j):
+        return D_, O_
+    x, v, d = u0 + (i + .5) / G, v0 + O - (j + .5) / G, D_[j, i]
+    y0 = S30 * v + C30 * d
+    dy = np.arange(-.6, .601, .05)
+    y = y0[:, None] + dy
+    f = S30 * y + C30 * cao_mat_di(np.broadcast_to(x[:, None], y.shape), y) - v[:, None]    # > 0: tia nhìn đã xuống dưới mặt
+    cat = (f[:, :-1] <= 0) & (f[:, 1:] > 0)
+    k = np.where(cat, np.abs(dy[:-1] + .025), 9).argmin(1)
+    n = np.arange(len(j))
+    a, b = f[n, k], f[n, k + 1]
+    y = y0 + dy[k] + .05 * np.where(cat[n, k], -a / np.where(cat[n, k], b - a, 1), 0)
+    D_[j, i] = np.where(cat[n, k], np.maximum(d, (y - S30 * v) / C30 + KE_CHAN), d + KE_CHAN)
+    return D_, O_
+
+
 KHO = {}
 
 
-def mo_kho(lop, cay, duong, tb, giu=(), bac=()):
+def mo_kho(lop, cay, duong, tb, giu=(), bac=(), mat_di=()):
     DUONG.update(duong)
     with open(os.path.join(lop, "canh.json"), encoding="utf-8") as fh:
         MAT_TIEN["anh"] = anh(os.path.join(DUONG["thht"], "ThanNhaPixel.png"))
-        KHO.update(lop=lop, canh=json.load(fh), D=Dat(), C=Cay(cay), tb=tb, giu=giu, bac=bac)
+        KHO.update(lop=lop, canh=json.load(fh), D=Dat(), C=Cay(cay), tb=tb, giu=giu, bac=bac, mat_di=mat_di)
 
 
 def ve_o(viec):
-    """Vẽ một ô: A_, D_, O_, L_, M_ từ lớp thô A, B_ từ lớp thô B."""
+    """Vẽ một ô: A_, D_, O_, L_, M_ từ lớp thô A, B_, E_ từ lớp thô B."""
     n, b, ra = viec
     lop, canh = KHO["lop"], KHO["canh"]
     r, c = map(int, n.split("_"))
@@ -1206,10 +1260,13 @@ def ve_o(viec):
     co_hinh = mem != sau                                   # chỗ có cây đá dán lên: không phát sáng, không gợn nước
     mo = np.ones((N, N))
     ghi(np.dstack([hinh, mo]), os.path.join(ra, f"{b}_{n}.png"))
-    if b == "A":
-        e = np.clip((D_ + DO_SAU) / (2 * DO_SAU), 0, 1) * 65535
-        ghi16(np.where(D_ > 5e3, 65535, np.round(e)), os.path.join(ra, f"D_{n}.png"))
-        ghi16(O_, os.path.join(ra, f"O_{n}.png"))
+    d_ghi, o_ghi = vat_thap(D_, O_, them["vat"], u0, v0)
+    e = np.where(d_ghi > 5e3, 65535, np.round(np.clip((d_ghi + DO_SAU) / (2 * DO_SAU), 0, 1) * 65535))
+    if b == "B":                                           # vật thấp và đá, thấy được cả khi vật che phía trước mờ đi
+        ghi16(np.where(np.isin(O_, canh.get("thap", ())) | (D_ != sau), e, 65535), os.path.join(ra, f"E_{n}.png"))
+    else:
+        ghi16(e, os.path.join(ra, f"D_{n}.png"))
+        ghi16(o_ghi, os.path.join(ra, f"O_{n}.png"))
         them["dong"][co_hinh] = [0, 1, 0]
         them["dong"][..., 2] = np.where(co_hinh, la, them["dong"][..., 2])
         them["phat"][co_hinh] = 0
@@ -1218,6 +1275,23 @@ def ve_o(viec):
         ghi(np.dstack([den_dem(hinh, D_, them["phat"], canh.get("den", []), u0, v0, them["huong"]), mo]),
             os.path.join(ra, f"L_{n}.png"))
     return n, b
+
+
+def loc_sau(thu, thu_goc):
+    """Lớp E_ (độ sâu của vật thấp, đá nằm sau vật che) chỉ giữ điểm nào có vật che ở lớp O_ phủ lên; ô không có điểm nào
+    thì bỏ tệp. Thiếu lớp này thì vật che vừa mờ đi là nhân vật vẽ đè lên mọi thứ sau nó: đứng ngoài lan can bậc đá mà như đi
+    xuyên vào trong. Trả về số điểm giữ lại."""
+    def o_cua(n):
+        return next(p for p in (os.path.join(t, f"O_{n}.png") for t in (thu, thu_goc)) if os.path.exists(p))
+    giu = 0
+    for p in sorted(glob.glob(os.path.join(thu, "E_*.png"))):
+        doc = lambda q: oiio.ImageBuf(q).get_pixels(oiio.UINT16)[..., 0].astype(int)
+        e = np.where(doc(o_cua(os.path.basename(p)[2:-4])) > 0, doc(p), 65535)
+        os.remove(p)
+        if (e < 65535).any():
+            ghi16(e, p)
+            giu += int((e < 65535).sum())
+    return giu
 
 
 def che(ra, goc, vung):
@@ -1261,6 +1335,7 @@ def main():
     giu = cho_giu(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
     print(f"[pixel_canh] {len(giu)} chỗ không được để cây che", flush=True)
     bac = nap_bac(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
+    mat_di = nap_mat_di(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
     viec = []
     for v, ns in vung.items():
         for n in ns:
@@ -1270,9 +1345,14 @@ def main():
             os.makedirs(thu, exist_ok=True)
             viec += [(n, b, thu) for b in lay("lop", "AB") if co(n, b) and not (
                 "--tiep" in args and os.path.exists(os.path.join(thu, f"{b}_{n}.png")))]
-    with ProcessPoolExecutor(min(luong, max(1, len(viec))), initializer=mo_kho, initargs=(lop, cay, duong, tb, giu, bac)) as ex:
+    with ProcessPoolExecutor(min(luong, max(1, len(viec))), initializer=mo_kho, initargs=(lop, cay, duong, tb, giu, bac, mat_di)) as ex:
         for n, b in ex.map(ve_o, viec):
             print(f"[pixel_canh] {b} {n} xong", flush=True)
+    if any(b == "B" for _, b, _ in viec):
+        for thu in sorted({t for _, _, t in viec}):
+            v = os.path.basename(os.path.dirname(thu))
+            n = loc_sau(thu, os.path.join(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")), v, "Tiles"))
+            print(f"[pixel_canh] {v}: {len(glob.glob(os.path.join(thu, 'E_*.png')))} ô có lớp E_, {n} điểm", flush=True)
 
 
 if __name__ == "__main__":

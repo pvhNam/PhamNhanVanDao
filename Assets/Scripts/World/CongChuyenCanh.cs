@@ -625,6 +625,10 @@ namespace PhamNhanVanDao.World
                     beams[i].transform.localScale = new Vector3(0.9f, height, 1f);
                     beams[i].color = new Color(VeilColor.r, VeilColor.g, VeilColor.b, 0.38f * strength * flicker);
                 }
+                // màn sáng hắt lên đất và người đứng gần
+                if (night > 0f)
+                    WorldSun.Shine((beamBase[0] + beamBase[beamBase.Length - 1]) * 0.5f + new Vector3(0f, 1.1f, 0f), VeilColor,
+                        2f * breath, 4f, 0.8f);
                 // đốm sáng bay lên dọc màn rồi tan
                 for (int i = 0; i < Motes; i++)
                 {
