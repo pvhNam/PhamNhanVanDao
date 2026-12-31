@@ -12,7 +12,8 @@ namespace PhamNhanVanDao.World
     /// quanh màn hình cùng hình người, quái, điểm hái vào một ảnh, dò xem điểm nào khuất nắng (shader Sun Shadow), rồi
     /// đặt các biến của SunLight.hlsl để nền và hình cùng dùng. Hình nào gọi <see cref="Cast"/> thì đổ bóng. Vùng chưa có
     /// lớp ánh sáng, và cả tông môn, vẽ y như trước. Đèn đêm ở WorldSun.Lamps.cs, mặt nước soi bóng ở WorldSun.Mirror.cs,
-    /// cỏ ở WorldSun.Grass.cs, mây, sương, đom đóm ở WorldSun.Air.cs. F4 bật tắt để so hai cách.
+    /// cỏ ở WorldSun.Grass.cs, mây, sương, đom đóm ở WorldSun.Air.cs, tia nắng, tuyết ở WorldSun.Weather.cs, bóng của nhân vật
+    /// chính ở WorldSun.Figure.cs. F4 bật tắt để so hai cách.
     /// </summary>
     internal static partial class WorldSun
     {
@@ -51,7 +52,8 @@ namespace PhamNhanVanDao.World
         {
             internal readonly SpriteRenderer Body;
             internal readonly float Cut;
-            internal Caster(SpriteRenderer body, float cut) { Body = body; Cut = cut; }
+            internal readonly bool Own;
+            internal Caster(SpriteRenderer body, float cut, bool own) { Body = body; Cut = cut; Own = own; }
         }
 
         private static readonly List<Caster> casters = new List<Caster>();
@@ -69,6 +71,7 @@ namespace PhamNhanVanDao.World
             RenderPipelineManager.beginCameraRendering -= Draw;
             RenderPipelineManager.beginCameraRendering += Draw;
             casters.Clear();
+            figures.Clear();
             if (material != null)
                 Object.DestroyImmediate(material);
             material = null;
@@ -81,19 +84,24 @@ namespace PhamNhanVanDao.World
             ResetLamps();
             ResetMirror();
             ResetGrass();
+            ResetWeather();
             started = off = lit = failed = false;
             Shader.SetGlobalVector(SkyId, Vector4.zero);
             Shader.SetGlobalVector(WindowId, Vector4.zero);
         }
 
+        /// <summary>Độ đục từ chừng này mới là thân, cho hình có bóng vẽ sẵn dưới chân (đục chừng 0,6).</summary>
+        internal const float PaintedCut = 0.71f;
+
         /// <summary>
-        /// Hình này đổ bóng theo nắng. <paramref name="cut"/>: độ đục từ chừng này mới tính là thân (nhân vật chính có
-        /// bóng vẽ sẵn đục chừng 0,6 dưới chân, phải để cao hơn mức đó). Hình bị huỷ thì tự ra khỏi danh sách.
+        /// Hình này đổ bóng theo nắng. <paramref name="cut"/>: độ đục từ chừng này mới tính là thân.
+        /// <paramref name="own"/>: bóng nắng vẽ riêng, phải gọi <see cref="Stand"/> mỗi khung hình (vẫn soi nước, chắn đèn
+        /// như hình khác). Hình bị huỷ thì tự ra khỏi danh sách.
         /// </summary>
-        internal static void Cast(SpriteRenderer body, float cut = 0.5f)
+        internal static void Cast(SpriteRenderer body, float cut = 0.5f, bool own = false)
         {
             if (body != null)
-                casters.Add(new Caster(body, cut));
+                casters.Add(new Caster(body, cut, own));
         }
 
         /// <summary>
@@ -149,6 +157,7 @@ namespace PhamNhanVanDao.World
             bool wanted = !off && !failed && SunOnScreen(centre - half, centre + half) && Ready();
             if (!wanted)
             {
+                figures.Clear();
                 NoLamps();
                 NoGrass();
                 if (lit)
@@ -159,6 +168,7 @@ namespace PhamNhanVanDao.World
             lit = true;
             commands.Clear();
             Trace(centre - half, centre + half);
+            figures.Clear();
             context.ExecuteCommandBuffer(commands);
         }
 
@@ -197,6 +207,7 @@ namespace PhamNhanVanDao.World
         {
             Light now = At(hour);
             Mood mood = MoodHere();
+            SetWeather(ref now, mood, low, high);
             // đủ xa cho vật cao nhất quanh đây: ngắn hơn thì bóng nhà bị cắt cụt một đường thẳng
             float tall = TallestAround(low, high);
             float need = tall / Mathf.Max(now.Toward.z, 0.12f);
@@ -209,6 +220,12 @@ namespace PhamNhanVanDao.World
             Vector2 to = Floor((Vector2.Max(high, high + toward) + rim) * Ppu) + Vector2.one;
             // cây, nhà ở phía trên màn hình vẫn soi xuống mặt nước đang thấy
             to.y = Mathf.Max(to.y, Mathf.Floor((high.y + MirrorRim) * Ppu));
+            // tia nắng có chân ở ngay ngoài màn hình vẫn vươn vào
+            if (rays > 0f)
+            {
+                from = Vector2.Min(from, Floor((low - Vector2.one * RayRim) * Ppu));
+                to = Vector2.Max(to, Floor((high + Vector2.one * RayRim) * Ppu));
+            }
             Vector2 size = to - from;
             Fit(Mathf.CeilToInt(size.x), Mathf.CeilToInt(size.y));
             Vector2 first = Floor(low * Ppu) - Vector2.one, last = Floor(high * Ppu) + Vector2.one * 2f;
@@ -241,7 +258,7 @@ namespace PhamNhanVanDao.World
             DrawHue(window);
             DrawGrass(low, high);
             c.SetRenderTarget(scene);
-            DrawCasters(window, SpritePass, false);
+            DrawCasters(window, SpritePass);
 
             c.SetRenderTarget(raw);
             c.ClearRenderTarget(false, true, new Color(1f, 1f, 0f, 1f));
@@ -251,18 +268,16 @@ namespace PhamNhanVanDao.World
             c.ClearRenderTarget(false, true, new Color(1f, 1f, 0f, 1f));
             c.SetGlobalTexture(RawTexId, raw);
             Quad(CleanPass, null);
+            DrawFigures(now.Toward, first, last);
             c.SetGlobalTexture(ShadeTexId, clean);
+            DrawRays(low, high, now);
             DrawLamps(low, high);
             DrawMirror(window, low, high, now.Night);
         }
 
-        /// <summary>
-        /// Vẽ các hình đứng trong cảnh bằng một lượt của shader. <paramref name="flying"/>: chỉ vẽ nhân vật đang bay cao, đặt
-        /// lại vào độ sâu thật (<see cref="FlyAt"/>); không thì bỏ qua người bay cao.
-        /// </summary>
-        private static void DrawCasters(Rect window, int pass, bool flying)
+        /// <summary>Vẽ các hình đứng trong cảnh bằng một lượt của shader.</summary>
+        private static void DrawCasters(Rect window, int pass)
         {
-            float front = WorldGround.ForegroundDepth + 1f;
             for (int i = casters.Count - 1; i >= 0; i--)
             {
                 SpriteRenderer body = casters[i].Body;
@@ -272,26 +287,20 @@ namespace PhamNhanVanDao.World
                     continue;
                 }
                 Sprite sprite = body.sprite;
-                // đang ẩn, tàng hình, hay bay cao (vẽ đè lên mọi thứ, không còn độ sâu thật) thì không đổ bóng
-                if (sprite == null || !body.enabled || !body.gameObject.activeInHierarchy || body.color.a < 0.44f ||
-                    body.transform.position.z <= front != flying)
+                // đang ẩn hay tàng hình thì không đổ bóng
+                if (sprite == null || !body.enabled || !body.gameObject.activeInHierarchy || body.color.a < 0.44f)
                     continue;
                 Bounds bounds = body.bounds;
                 if (!window.Overlaps(Rect.MinMaxRect(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y)))
                     continue;
-                Rect r = sprite.rect;
-                float unit = 1f / sprite.pixelsPerUnit;
-                Vector2 pivot = sprite.pivot;
                 block.Clear();
                 block.SetTexture(MainTexId, sprite.texture);
                 Matrix4x4 model = body.transform.localToWorldMatrix *
                     Matrix4x4.Scale(new Vector3(body.flipX ? -1f : 1f, body.flipY ? -1f : 1f, 1f));
-                if (flying)
-                    model.m23 += aloft - body.transform.position.z;
                 block.SetMatrix(ModelId, model);
-                block.SetVector(RectId, new Vector4(-pivot.x, -pivot.y, r.width - pivot.x, r.height - pivot.y) * unit);
-                block.SetVector(UvId, new Vector4(r.xMin, r.yMin, r.xMax, r.yMax));
+                SetFrame(sprite);
                 block.SetFloat(CutId, casters[i].Cut);
+                block.SetFloat(OwnId, casters[i].Own ? 1f : 0f);
                 if (pass == HueSpritePass)
                     block.SetVector(TintId, With((Vector4)body.color.linear, RobeOf(body)));
                 Quad(pass, block);
@@ -346,12 +355,18 @@ namespace PhamNhanVanDao.World
         {
             internal Vector4 Day, Night;    // độ tươi, tương phản, phơi sáng, tối bốn góc: ban ngày, ban đêm
             internal Vector3 Dark, Bright;  // cộng thêm vào vùng tối, nhân thêm vào vùng sáng của hình
-            internal float Tall;            // bề cao (mét) của vật cao nhất vùng: bóng dò đủ xa cho nó
+            internal float Tall;            // bề cao (mét) của vật cao nhất vùng, kể cả cảnh đỉnh: bóng dò đủ xa cho nó
             internal float Mist, Flies;     // sương dày, đom đóm đông gấp chừng nào mức chung (0 là không có)
+            internal float Rays, Snow;      // tia nắng rõ gấp chừng nào mức chung; tuyết rơi dày chừng nào (0 là không có)
         }
 
-        private static Mood Of(Vector4 day, Vector4 night, Vector3 dark, Vector3 bright, float tall, float mist, float flies) =>
-            new Mood { Day = day, Night = night, Dark = dark, Bright = bright, Tall = tall, Mist = mist, Flies = flies };
+        private static Mood Of(Vector4 day, Vector4 night, Vector3 dark, Vector3 bright, float tall, float mist, float flies,
+            float rays, float snow = 0f) =>
+            new Mood
+            {
+                Day = day, Night = night, Dark = dark, Bright = bright, Tall = tall, Mist = mist, Flies = flies,
+                Rays = rays, Snow = snow,
+            };
 
         private static Mood MoodOf(TongMonBackdrop region) =>
             moods.TryGetValue(region.RegionId, out Mood own) ? own : moods["bach_duoc"];
@@ -361,28 +376,28 @@ namespace PhamNhanVanDao.World
         {
             // sân đất trại lính: nắng khô, không gắt màu
             ["tien_phong_doanh"] = Of(new Vector4(1f, 0.4f, 0.94f, 0.48f), new Vector4(1.12f, 0.38f, 1.38f, 0.75f),
-                new Vector3(0.01f, 0.005f, 0f), new Vector3(1.02f, 1f, 0.97f), 12f, 0.7f, 0.5f),
+                new Vector3(0.01f, 0.005f, 0f), new Vector3(1.02f, 1f, 0.97f), 17f, 0.7f, 0.5f, 0.7f),
             // rừng già: xanh sẫm, vùng tối ngả lục
             ["van_yeu"] = Of(new Vector4(1.14f, 0.42f, 1.13f, 0.55f), new Vector4(1.14f, 0.36f, 1.62f, 0.68f),
-                new Vector3(0f, 0.015f, 0.015f), new Vector3(0.99f, 1.02f, 0.97f), 16f, 1.25f, 1f),
+                new Vector3(0f, 0.015f, 0.015f), new Vector3(0.99f, 1.02f, 0.97f), 19f, 1.25f, 1f, 1.25f),
             // đồng cỏ hoa: tươi và trong nhất
             ["than_thao"] = Of(new Vector4(1.15f, 0.38f, 1.1f, 0.42f), new Vector4(1.16f, 0.36f, 1.42f, 0.72f),
-                Vector3.zero, new Vector3(1.01f, 1f, 0.99f), 12f, 0.9f, 1f),
+                Vector3.zero, new Vector3(1.01f, 1f, 0.99f), 15f, 0.9f, 1f, 0.9f),
             // cỏ thuốc xanh tươi, đêm ngả xanh ngọc
             ["bach_duoc"] = Of(new Vector4(1.12f, 0.38f, 1.09f, 0.45f), new Vector4(1.16f, 0.36f, 1.4f, 0.75f),
-                Vector3.zero, Vector3.one, 12f, 1f, 1f),
+                Vector3.zero, Vector3.one, 12f, 1f, 1f, 1f),
             // mỏ linh thạch: đêm tinh thể xanh rực lên
             ["linh_thach"] = Of(new Vector4(1.14f, 0.42f, 1.08f, 0.5f), new Vector4(1.22f, 0.42f, 1.36f, 0.85f),
-                new Vector3(0f, 0.01f, 0.03f), new Vector3(1f, 1.01f, 1.01f), 12f, 0.8f, 0.6f),
+                new Vector3(0f, 0.01f, 0.03f), new Vector3(1f, 1.01f, 1.01f), 17f, 0.8f, 0.6f, 0.7f),
             // tuyết: bớt sáng kẻo cháy trắng, bóng ngả lam
             ["huyen_tinh"] = Of(new Vector4(1.08f, 0.4f, 0.82f, 0.45f), new Vector4(1.1f, 0.4f, 1.18f, 0.65f),
-                new Vector3(0f, 0.01f, 0.04f), new Vector3(0.98f, 1f, 1.03f), 12f, 0.9f, 0f),
+                new Vector3(0f, 0.01f, 0.04f), new Vector3(0.98f, 1f, 1.03f), 12f, 0.9f, 0f, 0.8f, 1f),
             // sa mạc đất đỏ: cát sáng sẵn nên bớt phơi sáng
             ["huyet_thu"] = Of(new Vector4(1f, 0.42f, 0.86f, 0.5f), new Vector4(1.12f, 0.4f, 1.4f, 0.8f),
-                new Vector3(0.02f, 0f, 0.01f), new Vector3(1.02f, 0.985f, 0.97f), 12f, 0.25f, 0.25f),
+                new Vector3(0.02f, 0f, 0.01f), new Vector3(1.02f, 0.985f, 0.97f), 12f, 0.25f, 0.25f, 0.5f),
             // thành quỷ: tương phản mạnh, vùng tối ngả tím, tối bốn góc
             ["yeu_vuong"] = Of(new Vector4(1.12f, 0.46f, 1.12f, 0.7f), new Vector4(1.16f, 0.42f, 1.5f, 0.8f),
-                new Vector3(0.03f, 0f, 0.03f), new Vector3(1.04f, 0.98f, 0.96f), 18f, 0.5f, 0f),
+                new Vector3(0.03f, 0f, 0.03f), new Vector3(1.04f, 0.98f, 0.96f), 18f, 0.5f, 0f, 0.6f),
         };
 
         /// <summary>Sắc thái ở chỗ nhân vật đứng: gần ranh giới thì trộn các vùng, đúng ranh giới là mỗi bên một nửa.</summary>
@@ -408,12 +423,14 @@ namespace PhamNhanVanDao.World
                 sum.Bright += one.Bright * share;
                 sum.Mist += one.Mist * share;
                 sum.Flies += one.Flies * share;
+                sum.Rays += one.Rays * share;
+                sum.Snow += one.Snow * share;
                 total += share;
             }
             if (total <= 0f)
                 return moods["bach_duoc"];
             return Of(sum.Day / total, sum.Night / total, sum.Dark / total, sum.Bright / total,
-                12f, sum.Mist / total, sum.Flies / total);
+                12f, sum.Mist / total, sum.Flies / total, sum.Rays / total, sum.Snow / total);
         }
 
         /// <summary>Bề cao (mét) của vật cao nhất ở các vùng quanh màn hình.</summary>

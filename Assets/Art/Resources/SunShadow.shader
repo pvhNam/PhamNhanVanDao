@@ -12,6 +12,9 @@
 //   9 Vệt     vệt đèn đêm kéo dài trên mặt nước, cộng dồn
 //  10 Cỏ      từng bụi cỏ mọc trên thảm cỏ, lay theo gió, rẽ ra quanh chân người và quái (WorldSun.Grass.cs)
 //  11 Đom đóm, 12 quầng sáng của đom đóm (WorldSun.Air.cs)
+//  13 Tia nắng xuyên tán lá, 14 tuyết rơi (WorldSun.Weather.cs)
+//  15 Dáng    bóng của nhân vật chính (WorldSun.Figure.cs), nhân vào ảnh của lượt Dọn
+//  16 Biển mây dưới chân dải núi Huyền Tinh (WorldSun.Sea.cs), vẽ vào ảnh của lượt Cỏ
 // Ảnh ra có hàng 0 ở phía nam (dưới), đọc bằng Load với số thứ tự điểm trừ _SunWindow.xy.
 Shader "PhamNhanVanDao/Sun Shadow"
 {
@@ -152,6 +155,7 @@ Shader "PhamNhanVanDao/Sun Shadow"
             float4 _SunRect;        // khung hình: góc dưới trái, góc trên phải, đơn vị của hình
             float4 _SunUV;          // khung hình trên ảnh (điểm ảnh)
             float _SunCut;          // độ đục từ chừng này mới là thân
+            float _SunOwn;          // 1: bóng nắng của hình này do lượt Dáng vẽ riêng
 
             struct Varyings
             {
@@ -175,7 +179,7 @@ Shader "PhamNhanVanDao/Sun Shadow"
             {
                 clip(_MainTex.Load(int3(int2(floor(i.texel)), 0)).a - _SunCut);
                 depth = ToBuffer(i.d);
-                return float4(i.d, SUN_SPRITE, 0.0, 1.0);
+                return float4(i.d, SUN_SPRITE + 0.25 * _SunOwn, 0.0, 1.0);
             }
             ENDHLSL
         }
@@ -634,8 +638,8 @@ Shader "PhamNhanVanDao/Sun Shadow"
             {
                 LampVaryings o;
                 float2 at = _LampAt[lamp].xy;
-                // dung nham sáng cả mặt (w âm), không phải một ngọn đèn: không có vệt
-                float wide = _LampWay[lamp].w < 0.0 ? -100.0 : 0.5 + 0.40 * _LampRgb[lamp].w;
+                // dung nham sáng cả mặt (w âm), đài sen khổng lồ sáng cả khối (cỡ từ 7 m): không phải một ngọn đèn, không có vệt
+                float wide = _LampWay[lamp].w < 0.0 || _LampRgb[lamp].w >= 7.0 ? -100.0 : 0.5 + 0.40 * _LampRgb[lamp].w;
                 float2 low = max(floor((at - float2(wide, 22.0)) * SUN_PPU), _SunView.xy);
                 float2 high = max(min(ceil((at + float2(wide, 0.0)) * SUN_PPU), _SunView.zw), low);
                 if (wide < 0.0) high = low;
@@ -713,7 +717,7 @@ Shader "PhamNhanVanDao/Sun Shadow"
             {
                 float4 positionCS : SV_POSITION;
                 nointerpolation float4 root : TEXCOORD0;    // xy: gốc bụi (điểm vẽ); z: độ sâu; w: hạt giống
-                nointerpolation float4 tip : TEXCOORD1;     // x: ngọn lệch ngang (điểm), y: cao (điểm), z: sáng thêm vì gió
+                nointerpolation float4 tip : TEXCOORD1;     // x: ngọn lệch ngang (điểm), y: cao (điểm), z: sáng thêm vì gió, w: biển hoa
                 nointerpolation float3 hue : TEXCOORD2;
                 nointerpolation float3 shape : TEXCOORD3;   // x: hình thứ mấy, y: hình đó cao mấy điểm, z: chỗ hoa
             };
@@ -736,6 +740,9 @@ Shader "PhamNhanVanDao/Sun Shadow"
                 // cỏ mọc thành từng đám: giữa đám cao, ra mép thấp dần; ngoài đám lác đác vài bụi lùn
                 float field = 0.66 * SunNoise(root * float2(0.0085, 0.0155) + 40.0) + 0.34 * SunNoise(root * float2(0.031, 0.056));
                 float tall = smoothstep(0.43, 0.62, field);
+                // biển hoa quanh cây anh đào khổng lồ: mọc dày, bụi nào cũng cao
+                float sea = FlowerSea(root / SUN_PPU);
+                tall = max(tall, 0.92 * sea);
                 if (seed > 0.05 + 1.05 * tall) return o;
                 float3 hue = 0.0;
                 if (!SunInside(root) || Meadow(root, hue) < 0.5) return o;
@@ -786,7 +793,7 @@ Shader "PhamNhanVanDao/Sun Shadow"
                 float up = 0.5 * lean.y + sqrt(1.0 - bent * bent);
                 up = max(up * (1.0 - 0.85 * flat_), 0.16);
                 o.root = float4(root, depth, seed);
-                o.tip = float4(floor(lean.x * (1.0 - 0.35 * flat_) * height * SUN_PPU + 0.5), max(floor(min(up, 1.0) * height * SUN_PPU + 0.5), 1.0), gust * (1.0 - min(force, 1.0)), tall);
+                o.tip = float4(floor(lean.x * (1.0 - 0.35 * flat_) * height * SUN_PPU + 0.5), max(floor(min(up, 1.0) * height * SUN_PPU + 0.5), 1.0), gust * (1.0 - min(force, 1.0)), sea);
                 o.hue = hue / (1.0 + near + far);
                 float2 low = root + float2(min(o.tip.x, 0.0) - 9.0, -1.0);
                 float2 high = root + float2(max(o.tip.x, 0.0) + 9.0, o.tip.y + 1.0);
@@ -808,11 +815,14 @@ Shader "PhamNhanVanDao/Sun Shadow"
                 float kind = frac(i.root.w * 57.0);
                 float2 f = float2(x - i.shape.z, i.shape.y - 1.0 - row);
                 bool bloom = kind < 0.07 && i.shape.x < 3.5 && f.x >= 0.0 && f.x <= 1.0 && f.y >= 0.0 && f.y <= 1.0;
-                clip(bloom ? 1.0 : tone - 0.5);
+                float3 petal = 0.0;
+                bool flower = i.tip.w > 0.01 && SeaFlower(float2(x, row), i.root, i.shape, i.tip.w, petal);
+                clip(bloom || flower ? 1.0 : tone - 0.5);
                 float3 color = i.hue * (tone < 1.5 ? float3(0.29, 0.35, 0.62) : tone < 2.5 ? float3(0.48, 0.57, 0.74) : tone < 3.5 ? float3(0.86, 0.90, 0.86)
                     : tone < 4.5 ? float3(1.48, 1.34, 1.04) : float3(2.20, 1.68, 1.30));
                 if (tone > 3.5) color *= 1.0 + 0.45 * i.tip.z;
                 if (bloom) color = (kind < 0.025 ? float3(0.86, 0.84, 0.74) : kind < 0.05 ? float3(0.90, 0.62, 0.10) : float3(0.56, 0.34, 0.78)) * (f.y < 0.5 ? 1.0 : 0.70);
+                if (flower) color = petal;
                 float rel = i.root.z - 0.57735027 * max(q.y, 0.0) / SUN_PPU - SunScene(p).x;
                 clip(q.y > 0.5 ? -0.004 - rel : 0.1 - rel);
                 return float4(color, min(rel, -0.01));
@@ -899,6 +909,279 @@ Shader "PhamNhanVanDao/Sun Shadow"
                 // vật đứng trước con đom đóm thì che quầng của nó
                 float open = smoothstep(-0.6, 0.1, SunScene(p).x - i.at.z);
                 return float4(i.tint * (0.085 * i.at.w * edge * edge * open), 0.0);
+            }
+            ENDHLSL
+        }
+
+        // ---- Tia nắng, tuyết (WorldSun.Weather.cs)
+
+        Pass
+        {
+            Name "Sun Rays"
+            Tags { "LightMode" = "SunRays" }
+            ZWrite Off
+            ZTest Always
+            Blend One One
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                nointerpolation float4 foot : TEXCOORD0;    // xy: chỗ chạm đất (điểm vẽ), z: độ sâu, w: nửa bề ngang
+                nointerpolation float2 beam : TEXCOORD1;    // x: dài mấy mét, y: độ sáng
+            };
+
+            Varyings Vert(uint id : SV_VertexID, uint ray : SV_InstanceID)
+            {
+                Varyings o;
+                float high;
+                float power = SunRay(ray, o.foot, high);
+                o.beam = float2(high, power);
+                float3 h = SunView(_SunDir.xyz);
+                float2 along = h.xy * SUN_PPU;
+                float2 side = normalize(float2(-h.y, h.x));
+                float2 corner = Corner(id);
+                float2 px = o.foot.xy + along * lerp(-0.35, high, corner.y) + side * ((corner.x * 2.0 - 1.0) * (o.foot.w * 1.3 + 1.0));
+                o.positionCS = power > 0.02 ? Place(px) : float4(2.0, 2.0, 0.0, 1.0);
+                return o;
+            }
+
+            float4 Frag(Varyings i) : SV_Target
+            {
+                float2 p = floor(i.positionCS.xy) + 0.5 + _SunWindow.xy;
+                float3 h = SunView(_SunDir.xyz);
+                float wide = length(h.xy);
+                float2 way = h.xy / wide;
+                float2 r = p - i.foot.xy;
+                float t = dot(r, way) / (wide * SUN_PPU);       // đã đi lên bao nhiêu mét
+                float off = abs(dot(r, float2(-way.y, way.x))) / i.foot.w;
+                float body = off < 0.45 ? 1.0 : off < 0.8 ? 0.62 : off < 1.0 ? 0.28 : 0.0;
+                // sáng nhất ở ngay dưới tán, xuống gần đất thì loãng ra
+                float k = t / i.beam.x;
+                float fade = smoothstep(-0.02, 0.16, k) * (1.0 - smoothstep(0.62, 1.0, k)) * (0.55 + 0.45 * k);
+                // vật đứng trước tia thì che tia
+                float open = smoothstep(-0.10, 0.25, SunScene(p).x - (i.foot.z + h.z * t));
+                float power = i.beam.y * body * fade * open;
+                // đốm nắng dưới chân tia, trên lá thì không
+                float pool = length(r / float2(1.25, 0.72)) / i.foot.w;
+                float4 s = SunScene(p);
+                bool ground = abs(s.x - i.foot.z - 1.7320508 * r.y / SUN_PPU) < 0.4 && (s.y < 0.5 || s.y > 1.5);
+                pool = ground ? (pool < 0.6 ? 0.62 : pool < 1.0 ? 0.36 : 0.0) * i.beam.y : 0.0;
+                // bụi bay lơ lửng trong tia
+                float2 dust = p - float2(3.1, 2.3) * _RayOn.y - 5.0 * sin(float2(0.23, 0.17) * _RayOn.y);
+                float2 nook = floor(dust / float2(15.0, 13.0));
+                float2 tag = fmod(nook + 8192.0, 4096.0);
+                float2 speck = floor((nook + float2(SunHash(tag + 1.9), SunHash(tag + 4.7))) * float2(15.0, 13.0));
+                float glint = all(floor(dust) == speck) ? saturate(sin(_RayOn.y * 0.9 + SunHash(tag + 6.1) * 40.0)) : 0.0;
+                return float4(max(power * (1.0 + 1.5 * glint), pool * 0.85), 0.0, 0.0, 0.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Snow"
+            Tags { "LightMode" = "SunSnow" }
+            ZWrite Off
+            ZTest Always
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                nointerpolation float4 at : TEXCOORD0;      // xy: điểm vẽ, z: độ sâu, w: cỡ
+            };
+
+            Varyings Vert(uint id : SV_VertexID, uint flake : SV_InstanceID)
+            {
+                Varyings o;
+                float3 at;
+                float size = Snowflake(flake, at);
+                o.at = float4(at, size);
+                o.positionCS = size > 0.5 ? Place(at.xy + (Corner(id) * 2.0 - 1.0) * (size > 1.5 ? 1.5 : 0.5)) : float4(2.0, 2.0, 0.0, 1.0);
+                return o;
+            }
+
+            float4 Frag(Varyings i) : SV_Target
+            {
+                float2 p = floor(i.positionCS.xy) + 0.5 + _SunWindow.xy;
+                float2 q = p - i.at.xy;
+                float rel = i.at.z - SunScene(p).x;
+                bool square = i.at.w < 2.5;
+                clip(min(-0.004 - rel, square ? min(q.x, q.y) + 0.5 : 1.5 - abs(q.x) - abs(q.y)));
+                // tự tính ánh sáng, không theo nắng của mặt đất phía sau; đêm thì sáng hơn thật một chút cho dễ thấy
+                float3 color = (_SunSky.rgb * 1.8 + _SunColor.rgb * 0.40) * (1.0 + 1.1 * _SunColor.w) * (i.at.w < 1.5 ? float3(0.80, 0.90, 1.0) : 1.0);
+                // cánh hoa anh đào
+                if (_SnowWay.z > 0.5) color *= i.at.w < 1.5 ? float3(1.30, 0.62, 0.72) : i.at.w < 2.5 ? float3(1.15, 0.50, 0.62) : float3(1.25, 0.86, 0.86);
+                if (i.at.w > 2.5 && abs(q.x) + abs(q.y) > 0.5) color *= float3(0.72, 0.82, 0.96);
+                return float4(color, rel - 2.0 * GLOWING);
+            }
+            ENDHLSL
+        }
+
+        // ---- Bóng của nhân vật chính (WorldSun.Figure.cs)
+
+        Pass
+        {
+            Name "Figure Shadow"
+            Tags { "LightMode" = "SunFigure" }
+            ZWrite Off
+            ZTest Always
+            // nhân vào phần nắng (R) và phần trời (G) đã có
+            Blend DstColor Zero
+            ColorMask RG
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            Texture2D<float4> _MainTex;
+            float4 _SunRect;        // khung hình: góc dưới trái, góc trên phải, đơn vị của hình
+            float4 _SunUV;          // khung hình trên ảnh (điểm ảnh)
+            float _SunCut;          // độ đục từ chừng này mới là thân
+            float4 _FigureAt;       // xy: chỗ chân trên mặt bằng, z: độ cao của chân; w: bóng đậm chừng nào
+            float4 _FigureSun;      // xyz: hướng nắng tính cho người này; w: thanh kiếm đang cưỡi dài mấy mét (0 là không)
+            float4 _FigureWay;      // xy: hướng mũi kiếm; z: một đơn vị của hình là mấy mét, số âm khi hình lật
+            float4 _FigureView;     // khung có thể có bóng: góc dưới trái, góc trên phải (điểm vẽ)
+
+            float4 Vert(uint id : SV_VertexID) : SV_POSITION
+            {
+                return Place(lerp(_FigureView.xy, _FigureView.zw, Corner(id)));
+            }
+
+            // 1 khi chỗ này trên hình (đơn vị của hình, tính từ chân) là thân người
+            float Body(float2 at)
+            {
+                float2 k = (at - _SunRect.xy) / (_SunRect.zw - _SunRect.xy);
+                if (any(k < 0.0) || any(k >= 1.0)) return 0.0;
+                return _MainTex.Load(int3(int2(floor(lerp(_SunUV.xy, _SunUV.zw, k))), 0)).a > _SunCut ? 1.0 : 0.0;
+            }
+
+            // nửa bề ngang thanh kiếm ở chỗ cách mũi k phần chiều dài (tính theo chiều dài): lưỡi, chắn tay, chuôi, đốc
+            float Blade(float k)
+            {
+                if (k < 0.0 || k > 1.0) return -1.0;
+                if (k < 0.66) return lerp(0.012, 0.042, saturate(k / 0.07));
+                if (k < 0.78) return 0.15 - 0.9 * abs(k - 0.72);
+                return k < 0.93 ? 0.026 : 0.042;
+            }
+
+            float4 Frag(float4 position : SV_POSITION) : SV_Target
+            {
+                float2 p = floor(position.xy) + 0.5 + _SunWindow.xy;
+                float4 s = SunScene(p);
+                float lit = 1.0;
+                float open = 1.0;
+                if (s.z > 0.0 && s.y < 6.5)
+                {
+                    float2 c = p / SUN_PPU;
+                    float3 at = float3(c.x, 0.5 * c.y + 0.8660254 * s.x, 0.8660254 * c.y - 0.5 * s.x);
+                    float3 sun = _FigureSun.xyz;
+                    float wide = length(sun.xy);
+                    float2 way = sun.xy / wide;
+                    // Hình phẳng mà cứ đứng yên thì nắng chiếu ngang chỉ còn một vệt mảnh. Coi như hình luôn xoay mặt về
+                    // phía nắng: đi từ điểm này về phía mặt trời, tới mặt phẳng ấy thì xem trúng chỗ nào trên hình.
+                    float t = dot(_FigureAt.xy - at.xy, way) / wide;
+                    if (t > 0.0)
+                    {
+                        float3 q = at + sun * t;
+                        float2 across = way.y > 0.0 ? float2(way.y, -way.x) : float2(-way.y, way.x);
+                        float2 spot = float2(dot(q.xy - _FigureAt.xy, across) / _FigureWay.z,
+                                             (q.z - _FigureAt.z) * 0.8660254 / abs(_FigureWay.z));
+                        float e = 0.011 / abs(_FigureWay.z);
+                        float hit = Body(spot + float2(e, e)) + Body(spot + float2(-e, e)) + Body(spot + float2(e, -e)) + Body(spot - e);
+                        if (hit > 1.5) lit = 0.0;
+                    }
+                    float fall = _FigureAt.z - at.z;
+                    float2 off = at.xy - _FigureAt.xy;
+                    if (_FigureSun.w > 0.0)
+                    {
+                        float2 r = off + sun.xy * ((fall - 0.04) / sun.z);
+                        float k = 0.53 - dot(r, _FigureWay.xy) / _FigureSun.w;
+                        if (fall > 0.06 && abs(dot(r, float2(-_FigureWay.y, _FigureWay.x))) < Blade(k) * _FigureSun.w) lit = 0.0;
+                        // người đứng trên kiếm: vùng tối dưới chân dài theo thanh kiếm
+                        off -= _FigureWay.xy * (dot(off, _FigureWay.xy) * 0.42);
+                    }
+                    lit = lerp(1.0, lit, _FigureAt.w);
+                    // Chân che bớt ánh sáng trời của chỗ đất ngay dưới nó, nên đứng trong râm vẫn không bị lơ lửng. Lên cao
+                    // thì vùng tối này loãng và rộng ra.
+                    if (fall > -0.2 && fall < 10.0)
+                    {
+                        fall = max(fall, 0.0);
+                        float near = saturate(1.35 - length(off) / (0.36 + 0.10 * fall));
+                        open = 1.0 - SunStep(near, 4.0) * 0.55 / (1.0 + 0.30 * fall);
+                    }
+                }
+                return float4(lit, open, 1.0, 1.0);
+            }
+            ENDHLSL
+        }
+
+        // ---- Biển mây (WorldSun.Sea.cs): từng cụm mây tròn, hàng phía bắc vẽ trước, chìm xuống đất ở chỗ đất cao hơn
+
+        Pass
+        {
+            Name "Cloud Sea"
+            Tags { "LightMode" = "SunCloudSea" }
+            ZWrite Off
+            ZTest Always
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                nointerpolation float4 at : TEXCOORD0;      // xy: tâm (điểm vẽ), z: độ sâu, w: bán kính (điểm vẽ)
+                nointerpolation float4 look : TEXCOORD1;    // x: hạt giống, y: ở mép biển mây (0) hay giữa (1)
+            };
+
+            Varyings Vert(uint id : SV_VertexID, uint puff : SV_InstanceID)
+            {
+                Varyings o;
+                o.positionCS = float4(2.0, 2.0, 0.0, 1.0);
+                o.look = 0.0;
+                float3 at;
+                float size;
+                o.at = 0.0;
+                float seed = CloudPuff(puff, at, size, o.look.y);
+                if (size <= 0.0) return o;
+                o.look.x = seed;
+                o.at = float4(floor(at.xy * SUN_PPU) + 0.5, at.z, size * SUN_PPU);
+                o.positionCS = Place(o.at.xy + (Corner(id) * 2.0 - 1.0) * ceil(o.at.w * float2(1.22, 0.96)));
+                return o;
+            }
+
+            float4 Frag(Varyings i) : SV_Target
+            {
+                float2 p = floor(i.positionCS.xy) + 0.5 + _SunWindow.xy;
+                float2 q = (p - i.at.xy) / i.at.w;
+                // vành mây lồi lõm từng múi
+                float turn = atan2(q.y, q.x + 0.0001), t = _SeaWay.x;     // đúng tâm thì atan2(0, 0) không ra số
+                float lobes = 0.90 + 0.10 * abs(sin(turn * 2.5 + i.look.x * 40.0 + 0.10 * t)) + 0.05 * sin(turn * 9.0 + i.look.x * 90.0);
+                float2 n = q / (float2(1.18, 0.86) * lobes);
+                float r = dot(n, n);
+                clip(1.0 - r);
+                float front = sqrt(1.0 - r);
+                float4 s = SunScene(p);
+                float rel = i.at.z - 0.55 * front * i.at.w / SUN_PPU - s.x;
+                clip(s.z > 0.0 ? -0.05 - rel : -1.0);
+                // múi con nổi trên mặt cụm mây
+                float2 bump = float2(SunNoise(p * 0.115 + i.look.x * 37.0), SunNoise(p * 0.115 + i.look.x * 37.0 + 19.0)) - 0.5;
+                float3 normal = normalize(float3(n + 0.75 * bump, front + 0.12));
+                float3 sun = SunView(_SunDir.xyz);
+                float lit = saturate(0.5 + 0.5 * dot(normal, float3(sun.xy, -sun.z)));
+                float up = saturate(0.5 + 0.62 * n.y + 0.30 * bump.y);
+                // năm nấc màu: khe giữa hai cụm xanh thẫm, lưng mây trắng ấm theo nắng; vạt mây trũng thì tối hơn vạt nhô lên
+                float swell = SunNoise(i.at.xy * float2(0.006, 0.013) + float2(-0.02, 0.0) * t) - 0.5;
+                float tone = floor(saturate(0.40 * lit + 0.62 * up + 0.42 * swell - 0.14) * 4.99) / 4.0;
+                float3 dim = _SunSky.rgb * float3(0.50, 0.70, 1.02) + _SunColor.rgb * float3(0.05, 0.06, 0.09);
+                float3 high = _SunSky.rgb * 0.92 + _SunColor.rgb * 0.44;
+                float3 color = lerp(dim, high, pow(saturate(tone), 0.80));
+                return float4(color, rel - 2.0 * GLOWING);
             }
             ENDHLSL
         }

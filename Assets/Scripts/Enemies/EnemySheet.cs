@@ -42,7 +42,8 @@ namespace PhamNhanVanDao.Enemies
         private sealed class Frame
         {
             public string clip;
-            public int index, facing, x, y, w, h, px, py;
+            public int index, facing, x, y, w, h;
+            public float px, py;        // tâm xoay, có thể nằm giữa điểm
         }
 
         [Serializable]
@@ -114,7 +115,7 @@ namespace PhamNhanVanDao.Enemies
             if (cells.TryGetValue(f, out var cell))
                 return cell;
             var sprite = Sprite.Create(atlas, new Rect(f.x * scale, f.y * scale, f.w * scale, f.h * scale),
-                new Vector2((float)f.px / f.w, (float)f.py / f.h), ppu * scale, 0, SpriteMeshType.FullRect);
+                new Vector2(f.px / f.w, f.py / f.h), ppu * scale, 0, SpriteMeshType.FullRect);
             sprite.name = $"{atlas.name}_{clip}_{index}_{facing}";
             return cells[f] = new Cell(sprite, f.py / ppu, (f.h - f.py) / ppu);
         }

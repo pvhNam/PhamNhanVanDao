@@ -1,4 +1,8 @@
-"""Lưới vượt tường Thanh Huyền Tông. Chạy riêng với thư mục chứa TongMon.json hoặc qua tong_mon.py data."""
+"""Lưới vượt tường Thanh Huyền Tông. Chạy riêng với thư mục chứa TongMon.json hoặc qua tong_mon.py data.
+
+TongMon_Walls.bytes có hai lớp byte nối nhau, cùng lưới độ cao: lớp 1 là tường (xem `export`), lớp 2 là chỗ có mái trên đầu
+(255) hay không (0), đo bằng do_khoi.py nên chỉ tong_mon.py data mới làm mới được; chạy riêng thì giữ lớp cũ trong thư mục.
+"""
 import json
 import sys
 from collections import deque
@@ -47,7 +51,7 @@ def floors(data):
     return reachable
 
 
-def export(out_dir, data):
+def export(out_dir, data, roof=None):
     # 0: đất đáp được. 255: vẫn chặn. Các ô khác lưu cao độ chân tường theo dm cộng 1.
     g = data["grid"]
     root = Path(out_dir)
@@ -77,7 +81,13 @@ def export(out_dir, data):
         mark(z, points, .8, 1.6)
     walls[walls == 0] = 255
     walls[land] = 0
-    walls.tofile(root / "TongMon_Walls.bytes")
+    path = root / "TongMon_Walls.bytes"
+    if roof is None:
+        old = np.fromfile(path, dtype=np.uint8) if path.exists() else walls[:0]
+        if old.size != 2 * walls.size:
+            raise SystemExit("Chưa có lớp mái che: chạy tong_mon.py data.")
+        roof = old[walls.size:].reshape(walls.shape) > 0
+    np.stack([walls, np.where(roof & land, 255, 0).astype(np.uint8)]).tofile(path)
 
 
 if __name__ == "__main__":

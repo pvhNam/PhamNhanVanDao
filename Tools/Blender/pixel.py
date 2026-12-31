@@ -37,7 +37,8 @@ MAT = dict(ThanhLang=dict(Mat=((0.62, 1.0, 0.95), 0.18, 0)),
            HoQuy=dict(Mat=((1.0, 0.58, 0.12), 0.2, 0)))
 # bộ phận trong suốt (màng cánh): chỗ chỉ có nó, không có thân phía sau, thì điểm vẽ mờ chừng này
 TRONG = dict(DocPhong=(("Canh", "Gan"), 0.66))
-PPM_QUAI = 48                           # điểm vẽ mỗi mét của quái: mịn hơn nhà cửa, thô hơn nhân vật
+PPM_QUAI = 24                           # điểm vẽ mỗi mét của quái: bằng cảnh và nhân vật (trước 31/12/2026 là 48)
+TAY = PPM_QUAI / 48                     # các hình vẽ tay ở dưới khai báo cỡ theo 48 điểm mỗi mét
 VIEN = np.array([0.035, 0.075, 0.115])  # màu viền gốc (sRGB)
 
 
@@ -326,10 +327,10 @@ def thu_net(net, w, h, mau_mat=None):
     d = np.sort(d, 0)
     r = {}
     if "mat" in net:
-        q = np.stack([lay(net["mat"], (i + 0.5) / 4, (j + 0.5) / 4) for i in range(4) for j in range(4)])
+        q = np.stack([lay(net["mat"], (i + 0.5) / 8, (j + 0.5) / 8) for i in range(8) for j in range(8)])
         r["mat"] = np.zeros((h, w), np.int32)
         for i, (_, phu, _) in enumerate(mau_mat, 1):
-            r["mat"][(q == i).mean(0) >= phu] = i
+            r["mat"][(q == i).mean(0) >= (phu * TAY if phu <= 0.2 else phu)] = i     # mắt nhỏ hơn một điểm vẽ vẫn phải thấy
     if "noi" in net:
         r["noi"] = lay(net["noi"], 0.5, 0.5)
     return dict(r, sau=np.where(co > 0, np.take_along_axis(d, np.maximum(co - 1, 0)[None] // 2, 0)[0], np.nan), so=lay(net["so"], 0.5, 0.5))
@@ -383,54 +384,76 @@ def bieu_tuong(a, net=None, ppu=1.0, n=64, k=4, mau=20):
     return phong(r, k)
 
 
-def giu_co(a, k=3, mau=18):
-    """Vẽ lại mà giữ cỡ ảnh, để tâm xoay trong tệp .meta vẫn đúng (điểm hái: 128 điểm ảnh mỗi mét, 3 điểm ảnh một điểm vẽ).
-    Hình sát mép ảnh thì thu nhỏ một chút quanh chân cho đủ chỗ viền."""
+def mot_vat(a, ppu, pivot, mau=18, net=None):
+    """Một vật đứng yên (điểm hái) vẽ ở PPM_QUAI điểm mỗi mét, một điểm ảnh một điểm vẽ. pivot: tâm xoay theo phần của ảnh render.
+    Trả ảnh cắt sát hình và tâm xoay (điểm vẽ từ góc dưới trái), luôn rơi đúng góc một điểm để vật khớp với lưới điểm của nền."""
+    t = round(ppu / PPM_QUAI * 3)                           # ba điểm vẽ ăn đúng chừng này điểm render
     H, W = a.shape[:2]
-    w, h = W // k, H // k
-    a = a[H - h * k:, :w * k]
-    y, x = sat(a)
-    thieu = max(k - x.start, k - y.start, k - (w * k - x.stop), k - (h * k - y.stop), 0)
-    if thieu:
-        f = 1 - 2 * thieu / min(h, w) / k
-        n = co_gian(a, int(w * k * f), int(h * k * f))
-        a = np.zeros_like(a)
-        y0, x0 = (h * k - n.shape[0]) // 2, (w * k - n.shape[1]) // 2
-        a[y0:y0 + n.shape[0], x0:x0 + n.shape[1]] = n
-    v = ve(a, w, h, mau)[1:-1, 1:-1]
-    r = np.zeros((H, W, 4))
-    r[H - h * k:, :w * k] = phong(v, k)
-    return r, thieu
+    px, py = pivot[0] * W, pivot[1] * H
+    def le(truoc, sau):                                     # chừa lề: tâm xoay vào đúng góc ô, tổng là bội của t
+        x = int(np.ceil(truoc / t) + 1) * t
+        return round(x - truoc), int(np.ceil((sau + x) / t) + 1) * t
+    trai, rong = le(px, W - px)
+    duoi, cao = le(py, H - py)
+    pad = ((cao - duoi - H, duoi), (trai, rong - trai - W))
+    if net is not None:
+        net = {n: np.pad(v, pad, constant_values=np.nan if n == "sau" else 0) for n, v in net.items()}
+    w, h = rong // t * 3, cao // t * 3
+    r = ve(np.pad(a, (*pad, (0, 0))), w, h, mau, net=net)[1:-1, 1:-1]
+    ys, xs = np.nonzero(r[..., 3])
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    x, y = round((px + trai) / t * 3), round((py + duoi) / t * 3)
+    return np.pad(r[y0:y1, x0:x1], ((1, 1), (1, 1), (0, 0))), x - int(x0) + 1, y - (h - int(y1)) + 1
 
 
-def sect3d(src, out, only, k=3, mau=24):
-    """Linh thảo, linh thạch của tông môn, render bằng diem_hai.py --tong-mon (<tên>/<tên>_Color.png, _net.exr, .json).
-    Ảnh ra 128 điểm ảnh mỗi mét như các điểm hái khác, nới lề cho đủ chỗ viền nên tâm xoay đổi theo: ghi vào json và in ra
-    để sửa spritePivot trong .meta."""
+def nhap(path, a, px, py):
+    """Ghi ảnh, rồi sửa tâm xoay, số điểm mỗi mét, kiểu lọc trong tệp .meta nằm cạnh nó (nếu có)."""
+    import re
+    ghi(a, path)
+    h, w = a.shape[:2]
+    print(f"{os.path.basename(path)} {w}x{h}, tâm xoay x {px / w:.8f} y {py / h:.8f}")
+    if os.path.exists(path + ".meta"):
+        with open(path + ".meta", encoding="utf-8", newline="") as f:
+            m = f.read()
+        for mau, moi in ((r"spritePivot: \{.*?\}", f"spritePivot: {{x: {px / w:.8f}, y: {py / h:.8f}}}"), (r"spritePixelsToUnits: \S+", f"spritePixelsToUnits: {PPM_QUAI}"),
+                         (r"filterMode: \d", "filterMode: 0"), (r"spriteMeshType: \d", "spriteMeshType: 0")):
+            m, n = re.subn(mau, moi, m, count=1)
+            assert n == 1, mau
+        with open(path + ".meta", "w", encoding="utf-8", newline="") as f:
+            f.write(m)
+
+
+def diem_hai(src, out, only=None):
+    """Sáu loại điểm hái của thế giới mở: ảnh render 128 điểm mỗi mét, tâm xoay trong diem_hai.json."""
+    kho = json.load(open(os.path.join(src, "diem_hai.json"), encoding="utf-8"))
+    for f in sorted(os.listdir(src)):
+        if f.endswith(".png") and (not only or f[:-4] in only):
+            nhap(os.path.join(out, f), *mot_vat(doc(os.path.join(src, f)), 128, tam_cua(kho, f[:-4])))
+
+
+def tam_cua(kho, ten):
+    k = kho[ten] if ten in kho else kho["sprites"][ten]
+    return k["pivot"] if isinstance(k, dict) else k
+
+
+def sect3d(src, out, only, mau=24):
+    """Linh thảo, linh thạch của tông môn, render bằng diem_hai.py --tong-mon (<tên>/<tên>_Color.png, _net.exr, .json)."""
     for ten in only:
         d = os.path.join(src, ten)
         kho = json.load(open(os.path.join(d, ten + ".json"), encoding="utf-8"))
-        s, t = kho["sprites"]["Color"], round(kho["ppu"] * k / 128)      # t: điểm render mỗi điểm vẽ
-        a, net = doc(os.path.join(d, ten + "_Color.png")), doc_net(os.path.join(d, ten + "_net.exr"), 128 / k)
-        H, W = a.shape[:2]
-        assert net["so"].shape == (H, W)
-        net["noi"] = np.zeros((H, W), np.int32)
+        a, net = doc(os.path.join(d, ten + "_Color.png")), doc_net(os.path.join(d, ten + "_net.exr"), PPM_QUAI)
+        assert net["so"].shape == a.shape[:2]
+        net["noi"] = np.zeros(a.shape[:2], np.int32)
         for so, bac in kho["noi"].items():
             net["noi"][net["so"] == int(so)] = bac
-        w, h = -(-W // t) + 2, -(-H // t) + 2                            # chừa một điểm vẽ mỗi bên cho viền
-        tren = h * t - t - H
-        le = ((tren, t), (t, w * t - t - W))
-        a = np.pad(a, (*le, (0, 0)))
-        net = {n: np.pad(v, le, constant_values=np.nan if n == "sau" else 0) for n, v in net.items()}
-        r = phong(ve(a, w, h, mau, net=net)[1:-1, 1:-1], k)
-        px, py = (s["pivot"][0] * W + t) / (w * t), (s["pivot"][1] * H + t) / (h * t)
-        kho = dict(ppu=128, cameraElevationDeg=kho["cameraElevationDeg"], sprites=dict(Color=dict(pivot=[px, py], size=[w * k, h * k])),
-                   spriteWidth=round(w * k / 128, 4), footprint=kho["footprint"], lights=kho["lights"])
+        r, px, py = mot_vat(a, kho["ppu"], kho["sprites"]["Color"]["pivot"], mau, net)
+        h, w = r.shape[:2]
         os.makedirs(os.path.join(out, ten), exist_ok=True)
-        ghi(r, os.path.join(out, ten, ten + "_Color.png"))
+        nhap(os.path.join(out, ten, ten + "_Color.png"), r, px, py)
+        kho = dict(ppu=PPM_QUAI, cameraElevationDeg=kho["cameraElevationDeg"], sprites=dict(Color=dict(pivot=[px / w, py / h], size=[w, h])),
+                   spriteWidth=round(w / PPM_QUAI, 4), footprint=kho["footprint"], lights=kho["lights"])
         with open(os.path.join(out, ten, ten + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(kho, f, indent=1, ensure_ascii=False)
-        print(ten, f"{w * k}x{h * k}, tâm xoay x {px:.8f} y {py:.8f}")
 
 
 # ------------------------------------------------------------------ tấm hình quái cử động
@@ -500,7 +523,10 @@ NOC, BUI, BAO, NUOC = ([np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)]) / 255
 
 
 def _tam_noc(w, h, *hinh, mau=NOC):
-    """Vẽ các đốm nọc, đốm bụi (x, y, rx, ry, bậc sáng cao nhất), y đi lên từ mép dưới: mỗi đốm có viền sẫm, sáng dần về trên trái."""
+    """Vẽ các đốm nọc, đốm bụi (x, y, rx, ry, bậc sáng cao nhất), y đi lên từ mép dưới: mỗi đốm có viền sẫm, sáng dần về trên trái.
+    Số đo tính theo 48 điểm mỗi mét, ảnh ra theo PPM_QUAI."""
+    w, h = int(np.ceil(w * TAY)), int(np.ceil(h * TAY))
+    hinh = [(cx * TAY, cy * TAY, max(rx * TAY, 0.75), max(ry * TAY, 0.75), cao) for cx, cy, rx, ry, cao in hinh]
     y, x = np.mgrid[:h, :w]
     y = h - 1 - y
     bac = np.full((h, w), -1)
@@ -524,7 +550,7 @@ def noc_doc():
     nửa, tâm ở giữa vũng). Trả về danh sách (động tác, khung, ảnh, tâm x, tâm y tính từ mép dưới), đơn vị điểm vẽ."""
     r = []
     for i, (rx, ry, dx, dy) in enumerate(((4.2, 4.2, 0, 0), (4.8, 3.6, 1, 0), (4.0, 4.4, 0, 1), (3.6, 4.8, -1, 0))):
-        r.append(("noc", i, _tam_noc(19, 19, (9 + dx * 5.5, 9 - 5 + dy, 1.5, 1.5, 3), (9 - 5.2, 9 + 4 - dy, 1.2, 1.2, 3), (9, 9, rx, ry, 5)), 9.5, 9.5))
+        r.append(("noc", i, _tam_noc(19, 19, (9 + dx * 5.5, 9 - 5 + dy, 1.5, 1.5, 3), (9 - 5.2, 9 + 4 - dy, 1.2, 1.2, 3), (9, 9, rx, ry, 5)), 9.5 * TAY, 9.5 * TAY))
     g = np.random.default_rng(5)
     goc = np.sort(g.uniform(0, 2 * np.pi, 9)) + np.linspace(0, 0.4, 9)
     xa, to, len_ = g.uniform(0.75, 1.0, 9), g.uniform(0.7, 1.3, 9), g.uniform(0.6, 1.0, 9)
@@ -538,7 +564,7 @@ def noc_doc():
             hinh += [(cx + R * 1.08 * xa[k] * np.cos(goc[k]), cy + R * 0.54 * xa[k] * np.sin(goc[k]) + 24 * cao * len_[k], giot * to[k], giot * to[k], 5) for k in range(9)]
         if i >= 3:                                          # bọt sủi
             hinh += [(cx + x, cy + y, q, q * 0.8, 5) for x, y, q in ((-9, 2, 2.2), (6, -3, 2.6), (13, 3, 1.7), (-2, 5, 1.6), (-15, -2, 1.5))[i - 3:]]
-        r.append(("vung", i, _tam_noc(W, H, *hinh), cx + 0.5, cy + 0.5))
+        r.append(("vung", i, _tam_noc(W, H, *hinh), (cx + 0.5) * TAY, (cy + 0.5) * TAY))
     return r
 
 
@@ -558,7 +584,7 @@ def bui_dat(c=1.0, n=15):
             hinh.append((x, y, q * to[k], q * to[k] * 0.78, 4))
             if dat > 0 and k % 2 == 0:
                 hinh.append((x * 0.8 + cx * 0.2, y + dat * cao[k], 1.7 * to[k], 1.7 * to[k], 2))
-        r.append(("bui", i, _tam_noc(W, H, *hinh, mau=BUI), cx + 0.5, cy + 0.5))
+        r.append(("bui", i, _tam_noc(W, H, *hinh, mau=BUI), (cx + 0.5) * TAY, (cy + 0.5) * TAY))
     return r
 
 
@@ -571,9 +597,10 @@ def may_bao_tu(R=77, n=15):
     hat = np.stack([g.uniform(-0.85, 0.85, 34), g.uniform(-0.8, 0.8, 34), g.uniform(0, 1, 34)], 1)
     hat = hat[np.hypot(hat[:, 0], hat[:, 1]) < 0.9]
     W, H, cx, cy = 2 * R + 37, R + 73, R + 18, R // 2 + 16
-    y, x = np.mgrid[:H, :W]
-    y = H - 1 - y
-    o4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[y % 4, x % 4] / 16.0
+    cao, rong = int(np.ceil(H * TAY)), int(np.ceil(W * TAY))
+    y, x = np.mgrid[:cao, :rong]
+    o4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[(cao - 1 - y) % 4, x % 4] / 16.0
+    x, y = (x + 0.5) / TAY - 0.5, (cao - 0.5 - y) / TAY - 0.5
     r = []
     for i, (q, cum, day) in enumerate(((0.36, 13, 0.62), (0.70, 14, 0.52), (0.94, 12, 0.44)) + ((1.0, 10.5, 0.40),) * 4 + ((1.02, 7.5, 0.30), (1.04, 5, 0.20), (1.05, 2.6, 0.10))):
         t = 2 * np.pi * (i - 3) / 4
@@ -601,10 +628,10 @@ def may_bao_tu(R=77, n=15):
                     h = (h + i / 4.0) % 1
                     if i > 6 and h > 0.75 - 0.2 * (i - 6):
                         continue
-                    px, py = int(cx + u * R * q), int(cy + v * R * 0.5 * q + 4 + 30 * h)
-                    a[H - 1 - py - 1:H - py, px:px + 2] = (*BAO[5 if h < 0.6 else 4], 1)
+                    px, py = int((cx + u * R * q) * TAY), int((cy + v * R * 0.5 * q + 4 + 30 * h) * TAY)
+                    a[cao - 1 - py, px] = (*BAO[5 if h < 0.6 else 4], 1)
             lop[ten] = a
-        r += [(k, i, v, cx + 0.5, cy + 0.5) for k, v in lop.items()]
+        r += [(k, i, v, (cx + 0.5) * TAY, (cy + 0.5) * TAY) for k, v in lop.items()]
     return r
 
 
@@ -621,7 +648,7 @@ def song_nuoc():
             k = i - 3
             hinh = [(20, 5, 16 + k, 5 - k, 3), (20, 8, 11 - 2.5 * k, 7.5 - 2 * k, 4)]
             bot = [(20 + q * (7 + 3.5 * k), 9 + h - k * 2, 2.6 - 0.6 * k, 2.2 - 0.5 * k, 5) for q, h in ((-1.5, 2), (-0.6, 9), (0.3, 12), (1.0, 7), (1.7, 1))]
-        r.append(("song", i, _tam_noc(41, 36, *hinh, *bot, mau=NUOC), 20.5, 5.5))
+        r.append(("song", i, _tam_noc(41, 36, *hinh, *bot, mau=NUOC), 20.5 * TAY, 5.5 * TAY))
     return r
 
 
@@ -629,10 +656,11 @@ THEM = dict(DocChu=noc_doc, ThuYeu=bui_dat, LinhTho=lambda: bui_dat(0.36, 9), Na
             HoQuy=lambda: bui_dat(0.9) + song_nuoc())       # hình vẽ tay xếp chung vào tấm ảnh của loài
 
 
-def quai_dong(kh, out, n=22, phong_=2, **o):
+def quai_dong(kh, out, n=22, phong_=1, **o):
     """Vẽ mọi khung thô do quai_dong.py --pixel để lại, một bảng màu chung, xếp thành <Tên>.png và <Tên>.json."""
     from multiprocessing import Pool
     m = json.load(open(os.path.join(kh, "_khung.json"), encoding="utf-8"))
+    m["tho"] = m["ppu"] // PPM_QUAI                         # mỗi điểm vẽ gộp chừng này điểm render mỗi cạnh
     o = dict(dict(khoi=0.12, dam=1.25), **o)
     viec = [(kh, m, d, i, j) for d, so in m["dong"].items() for i in range(so) for j in range(len(m["huong"]))
             if os.path.exists(os.path.join(kh, f"{d}_{i}.npz")) and (d not in m.get("mot", ()) or m["huong"][j] == 0)]
@@ -646,9 +674,9 @@ def quai_dong(kh, out, n=22, phong_=2, **o):
         y0, y1, x0, x1 = ys.min() - 1, ys.max() + 2, xs.min() - 1, xs.max() + 2
         a = np.pad(a, ((1, 1), (1, 1), (0, 0)))[y0 + 1:y1 + 1, x0 + 1:x1 + 1]
         # tâm xoay: ảnh vẽ rộng hơn ô một điểm mỗi bên
-        khung.append((d, i, m["huong"][j], phong(a, phong_), int((m["px"] // m["tho"] + 1 - x0) * phong_), int((y1 - m["py"] // m["tho"] - 1) * phong_)))
+        khung.append((d, i, m["huong"][j], phong(a, phong_), float(m["px"] / m["tho"] + 1 - x0) * phong_, float(y1 - m["py"] / m["tho"] - 1) * phong_))
     for d, i, a, px, py in THEM[m["ten"]]() if m["ten"] in THEM else ():
-        khung.append((d, i, 0, phong(a, phong_), int(px * phong_), int(py * phong_)))
+        khung.append((d, i, 0, phong(a, phong_), px * phong_, py * phong_))
     co = [k[3].shape[:2] for k in khung]
 
     def xep(rong):
@@ -695,11 +723,7 @@ def main():
                 r = ve(a, round(a.shape[1] * s), round(a.shape[0] * s), 24, net=g and doc_net(g, PPM_QUAI, c))
             ghi(r, os.path.join(out, ma + ".png"))
     elif viec == "diem_hai":
-        for f in sorted(os.listdir(src)):
-            if f.endswith(".png") and (not only or f[:-4] in only):
-                r, thieu = giu_co(doc(os.path.join(src, f)))
-                ghi(r, os.path.join(out, f))
-                print(f, "thu nhỏ", thieu)
+        diem_hai(src, out, only)
     elif viec == "sect3d":
         sect3d(src, out, only or ["LinhThao", "LinhThach", "LinhThachCan"])
     elif viec == "quai_dong":

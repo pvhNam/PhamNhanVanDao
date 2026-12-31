@@ -275,6 +275,13 @@ PADS = [
 # Cây tự mọc phía nam bậc đá trên đường, tán phủ mất bậc: bỏ cây trong vòng này (x, y, bán kính). Cây bị bỏ vẫn chiếm một số
 # hiệu, nên số hiệu của mọi vật dựng sau không lệch
 NO_TREES = [(130.8, -100.3, 1.0), (141.2, -150.9, 1.0), (73.7, -150.6, 1.0), (66.2, -154.0, 1.0)]
+# Khoảng trống quanh cảnh đỉnh (canh_dinh.py): không cây, bụi, đá tự mọc trong vòng này (x, y, bán kính), số hiệu vẫn giữ như
+# NO_TREES
+GLADES = [(-93.6, -126.0, 9.5), (-95.0, -137.0, 6.0),                       # Cự Kiếm
+          (-194.0, 1.0, 10.0), (-193.0, -10.0, 8.0), (-192.0, -18.0, 5.0),  # Vạn Niên Cổ Thụ
+          (2.6, -149.0, 12.0), (3.0, -160.0, 6.0),                          # Vạn Hoa Thụ
+          (-124.0, 81.0, 7.0), (131.0, 34.5, 7.5),                          # Linh Thạch Mẫu, Cự Long Cốt
+          (134.6, 74.0, 6.0), (161.4, 74.0, 6.0)]                           # Ma Đầu Dung Nham
 
 # Khoét thung lũng, đèo, hẻm: mức đáy theo từng điểm, nửa bề rộng, độ dốc bờ
 VALLEYS = [
@@ -410,7 +417,7 @@ GATHER = [
 # Truyền tống trận và bia trấn vực (mỗi vùng một bia)
 # Huyền Tinh: phần núi thấp phía nam vướng luật camera (thấy ô nền tông môn) tới giai đoạn 5, nên trận và bia đặt trên
 # dải núi tuyết phía bắc (y 150–180), chỗ đi được.
-TELEPORTS = [(-151, -110), (-112, 78), (0, 172), (-124, -51), (10, -126), (159.5, -99.5), (156, -20), (136, 50),
+TELEPORTS = [(-151, -110), (-112, 78), (0, 172), (-124, -51), (14.3, -126), (159.5, -99.5), (156, -20), (136, 50),
              (148, 92)]
 STELES = [(-189, -96), (-125.5, 60), (-22, 168), (-142, -50), (-56, -121), (130, -86), (122, 15), (136.5, 87)]
 
@@ -429,6 +436,12 @@ LABELS = [
     ("cầu gỗ sang Thần Thảo Cốc", -78, -147, 2), ("cầu gỗ sang Bách Dược Sơn", 104, -98, 2),
     ("đèo đông bắc", 192, -56, 2), ("đèo sang Huyền Tinh", -96, 132, 2), ("đường lên mỏ", -132, 48, 2),
     ("cầu đá, kết giới Trúc Cơ", 120, 64, 2),
+]
+# Tên cảnh đỉnh (canh_dinh.py, CanhDinh.cs) trên bản đồ M. Để riêng: LABELS còn dùng để đặt tên trận, tên cổng gần nó nhất
+SIGHTS = [
+    ("Cự Kiếm", -93.6, -125, 1), ("Vạn Niên Cổ Thụ", -194, 1.5, 1), ("Vạn Hoa Thụ", -1, -154, 1),
+    ("Liên Đài", 134, -126.5, 1), ("Linh Thạch Mẫu", -124, 82.5, 1), ("Vân Hải", 3, 142, 1),
+    ("Cự Long Cốt", 131, 35.4, 1), ("Ma Đầu Môn", 148, 73, 1),
 ]
 
 # Rừng và vật rải: kiểu cây → (khoảng cách lưới rải m, bán kính tán m)

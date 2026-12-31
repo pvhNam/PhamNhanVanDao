@@ -225,10 +225,11 @@ SOFT = ("Cỏ ", "Búi cỏ ", "Dương xỉ ", "Nấm ", "Bụi khô ", "Khóm 
 GHOST = "ghost"
 
 
-def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
+def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True, oid=None):
     """Nhân bản mẫu `key` (dựng một lần bằng fn ở gốc toạ độ) tới (x, y). occlude: vật che nhân vật (mờ khi che,
     ẩn ở lớp B), số hiệu theo vùng chứa (x, y); GHOST: xem trên. Mẫu đã dùng làm vật che thì luôn là vật che. Mẫu có tên
-    mở đầu bằng một mục của SOFT (cây cỏ thấp, không chặn, không che) thì không vẽ vào lớp D_, O_."""
+    mở đầu bằng một mục của SOFT (cây cỏ thấp, không chặn, không che) thì không vẽ vào lớp D_, O_. oid: số hiệu cho sẵn,
+    không lấy số kế tiếp trong dãy (canh_dinh.py)."""
     z = ground(x, y) if z is None else z
     em = TM.place(key, fn, x, y, z, yaw, scale, occlude=False, block=block)
     if key.startswith(SOFT) and not occlude and not block:
@@ -239,7 +240,7 @@ def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True):
         em["ghost"] = True
         TM.OCCLUDERS.append(em)
     elif occlude:
-        em["oid"] = new_id(x, y)
+        em["oid"] = new_id(x, y) if oid is None else oid
         em["ochunk"] = 0
         TM.OCCLUDERS.append(em)
         for ob in TM.PROTOS[key][3]:
@@ -271,10 +272,19 @@ def teleport(x, y, scale=1.15):
     z = ground(x, y)
     TELEPORTS.append((x, y))
     place("TruyenTongTran", kit("TruyenTongTran"), x, y, z, 0.0, scale, occlude=GHOST, block=False)
-    r = 1.16 * scale
-    FLOORS.append(([(x + r * math.cos(math.tau * (k + 0.5) / 8), y + r * math.sin(math.tau * (k + 0.5) / 8))
-                    for k in range(8)], z + 0.2 * scale))
+    FLOORS.append((dais(x, y, scale), z + 0.2 * scale))
     CLEAR.append([(x - 2.6, y - 2.6), (x + 2.6, y - 2.6), (x + 2.6, y + 2.6), (x - 2.6, y + 2.6)])
+
+
+def dais(x, y, scale=1.15):
+    """Mặt đài truyền tống trận: hình tám cạnh."""
+    r = 1.16 * scale
+    return [(x + r * math.cos(math.tau * (k + 0.5) / 8), y + r * math.sin(math.tau * (k + 0.5) / 8)) for k in range(8)]
+
+
+def on_teleport():
+    """Ô lưới dữ liệu nằm trên mặt đài của một truyền tống trận."""
+    return G["data"].raster([dais(x, y) for x, y in TELEPORTS])
 
 
 def rect(cx, cy, hx, hy):
@@ -313,6 +323,10 @@ def busy_mask(g, grow):
     return TM.dilate(g.raster(polys), grow)
 
 
+def in_glade(x, y):
+    return any(math.hypot(x - cx, y - cy) < r for cx, cy, r in Q.GLADES)
+
+
 def nature():
     """Cây (theo mật độ của quy_hoach), bụi, đá, cây đổ trên cả lưới mặt đất."""
     gl, dens, masks = G["land"], G["dens"], G["masks"]
@@ -331,7 +345,7 @@ def nature():
                 y = gl.y0 + (j + 0.5 + rnd.uniform(-0.38, 0.38)) * step
                 if rnd.random() >= sample(gl, D, x, y) or taken(tg, busy, x, y):
                     continue
-                if any(math.hypot(x - cx, y - cy) < r for cx, cy, r in Q.NO_TREES):
+                if in_glade(x, y) or any(math.hypot(x - cx, y - cy) < r for cx, cy, r in Q.NO_TREES):
                     new_id(x, y)
                     continue
                 v = rnd.randrange(3)
@@ -360,6 +374,10 @@ def nature():
                 continue
             z = terrain(x, y)
             p = rnd.random()
+            if in_glade(x, y):
+                if p < 0.42 * f + 0.22 * t:
+                    new_id(x, y)                # bụi bị bỏ vẫn chiếm một số hiệu
+                continue
             if p < 0.42 * f + 0.22 * t:
                 v = rnd.randrange(4)
                 look = "forest" if f > 0.2 else ("green" if v < 3 else "maple")
@@ -403,7 +421,7 @@ def nature():
             x = gl.x0 + (i + 0.5 + rnd.uniform(-0.4, 0.4)) * step
             y = gl.y0 + (j + 0.5 + rnd.uniform(-0.4, 0.4)) * step
             f, t = float(sample(gl, forest, x, y)), float(sample(gl, trees, x, y))
-            if f + t < 0.08 or taken(tg, busy, x, y) or sample(gl, road, x, y) < 1.5:
+            if f + t < 0.08 or taken(tg, busy, x, y) or sample(gl, road, x, y) < 1.5 or in_glade(x, y):
                 continue
             if sample(gl, masks["water"], x, y) > 0.02 or float(sample(gl, slope, x, y)) > 1.1:
                 continue

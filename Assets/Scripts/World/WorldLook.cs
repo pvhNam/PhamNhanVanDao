@@ -184,6 +184,17 @@ namespace PhamNhanVanDao.World
         }
     }
 
+    /// <summary>Các ô lưới ngự kiếm dưới một khung chân (<see cref="WorldGround.FlightAt"/>), độ cao tuyệt đối tính bằng mét.</summary>
+    internal struct FlightCells
+    {
+        /// <summary>Mặt đất, mặt nước cao nhất.</summary>
+        public float Surface;
+        /// <summary>Đỉnh vật cản cao nhất; −∞ khi không có vật nào, +∞ khi không được bay vào.</summary>
+        public float Top;
+        /// <summary>Mọi ô đều là chỗ chân tới được, trên đầu trống: đáp xuống được.</summary>
+        public bool Land;
+    }
+
     /// <summary>
     /// Mặt đất của thế giới: hỏi đúng nền đang nạp chứa điểm mặt bằng đó (lõi của vùng). Điểm nằm ngoài mọi vùng đang
     /// nạp thì hỏi vùng gần nhất. Chưa nạp vùng nào thì độ cao 0, nắng đầy.
@@ -223,6 +234,58 @@ namespace PhamNhanVanDao.World
         {
             TongMonBackdrop b = At(plan);
             return b != null ? b.BanksAt(plan, half) : TongMonBackdrop.Blocked;
+        }
+
+        /// <summary>Các vùng đang nạp đều có lưới ngự kiếm. Chưa có (chưa dựng lại thế giới) thì bay vẫn bị vật thấp cản.</summary>
+        internal static bool HasFlight
+        {
+            get
+            {
+                foreach (TongMonBackdrop b in WorldLook.Loaded)
+                    if (!b.HasFlight)
+                        return false;
+                return WorldLook.Loaded.Count > 0;
+            }
+        }
+
+        /// <summary>Lưới ngự kiếm dưới khung chân này; false khi ở ngoài mọi vùng đang nạp (coi như không bay vào được).</summary>
+        internal static bool FlightAt(Vector2 plan, Vector2 half, out FlightCells cells)
+        {
+            IReadOnlyList<TongMonBackdrop> all = WorldLook.Loaded;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i].FlightAt(plan, half, out cells))
+                    return true;
+            cells = default;
+            return false;
+        }
+
+        /// <summary>Khung chân này có chỗ nằm dưới mái: hiên nhà, đình, vòm cổng, cửa động, nấm khổng lồ.</summary>
+        internal static bool RoofedAt(Vector2 plan, Vector2 half)
+        {
+            foreach (TongMonBackdrop b in WorldLook.Loaded)
+                if (b.RoofedAt(plan, half))
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Phần của bước <paramref name="step"/> không đưa khung chân này vào dưới mái: vướng thì trượt dọc theo mép mái.
+        /// Cho người đang cất cánh, hạ cánh sát hiên nhà, thân còn ở ngang mái.
+        /// </summary>
+        internal static Vector2 KeepOut(Vector2 from, Vector2 step, Vector2 half)
+        {
+            if (!RoofedAt(from + step, half) || RoofedAt(from, half))
+                return step;
+            var east = new Vector2(step.x, 0f);
+            var north = new Vector2(0f, step.y);
+            return !RoofedAt(from + east, half) ? east : !RoofedAt(from + north, half) ? north : Vector2.zero;
+        }
+
+        /// <summary>Độ cao mặt đất, hay mặt nước nếu chỗ đó ngập (mét).</summary>
+        internal static float SurfaceAt(Vector2 plan)
+        {
+            TongMonBackdrop b = At(plan);
+            return b != null ? b.SurfaceAt(plan) : 0f;
         }
 
         /// <summary>Độ rọi nắng 0..1 ở một điểm mặt bằng.</summary>

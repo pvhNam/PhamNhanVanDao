@@ -7,6 +7,7 @@ sườn núi. Đèo đá phía đông lên Huyền Tinh nằm trong vùng camera
 
 Hàm build(D) nhận module the_gioi_dat.
 """
+import math
 import random
 
 import kit_the_gioi as KT
@@ -55,6 +56,13 @@ def build(D):
     # chùm linh thạch: khổng lồ giữa mỏ, nhỏ hơn rải trên sườn
     for k, s in enumerate(s for s in Q.STRUCTURES if s["kind"] == "crystal" and s["y"] > 50 and s["x"] < -74):
         h = s["h"] * (0.85 if k else 1.0)
+        if k == 0:
+            # chùm giữa mỏ là Linh Thạch Mẫu, dựng sau cùng (canh_dinh.py). Ở đây chỉ giữ số hiệu, chỗ chặn của chùm 9 m cũ để
+            # cây đá dựng sau không xê dịch
+            D.new_id(s["x"], s["y"])
+            D.TM.WORLD_FOOT.append([(s["x"] + h * 0.28 * math.cos(math.tau * i / 10), s["y"] + h * 0.28 * math.sin(math.tau * i / 10))
+                                    for i in range(10)])
+            continue
         D.place(f"Chùm linh thạch {k}", lambda h=h, k=k: KV.crystal_cluster("xanh_bang", h, seed=60 + k), s["x"], s["y"],
                 None, 25 * k, 1.0)
 

@@ -17,7 +17,7 @@ import quy_hoach as Q
 STELE = (122.0, 15.0)
 SKULLS = [(146.0, -12.0, 1.3), (174.0, 40.0, 1.1), (120.0, -48.0, 0.9), (196.0, -30.0, 1.4), (168.0, 4.0, 1.0)]
 BONES = [(150.0, -46.0), (128.0, 2.0), (190.0, 12.0), (160.0, 44.0), (178.0, -48.0), (140.0, 22.0), (198.0, -16.0)]
-SPIRES = [(126.0, 30.0, 6.0), (182.0, 16.0, 5.0), (192.0, -36.0, 7.0), (116.0, -22.0, 5.5), (170.0, 52.0, 4.5),
+SPIRES = [(118.5, 28.5, 6.0), (182.0, 16.0, 5.0), (192.0, -36.0, 7.0), (116.0, -22.0, 5.5), (170.0, 52.0, 4.5),
           (200.0, 30.0, 6.5)]
 CAMP = (150.0, -24.0)
 
@@ -42,7 +42,8 @@ def build(D):
     for k, s in enumerate(s for s in Q.STRUCTURES if s["kind"] == "skeleton"):
         x, y = s["pts"][len(s["pts"]) // 2]
         D.CLEAR.append(D.rect(x, y, s["size"] * 1.4, s["size"] * 1.1))
-        D.direct(lambda s=s, k=k: KV.skeleton(f"bộ xương {k}", s["pts"], s["size"], D.terrain, seed=k * 10), x, y)
+        # đầu của bộ xương lớn là Cự Long Cốt (canh_dinh.py)
+        D.direct(lambda s=s, k=k: KV.skeleton(f"bộ xương {k}", s["pts"], s["size"], D.terrain, seed=k * 10, head_too=k > 0), x, y)
     for k, (x, y, sc) in enumerate(SKULLS):
         D.place(f"Đầu lâu thú {k % 2}", lambda k=k: KV.skull(k % 2), x, y, D.terrain(x, y) - 0.15, 70 * k, sc)
     for k, (x, y) in enumerate(BONES):

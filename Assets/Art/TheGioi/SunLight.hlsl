@@ -41,13 +41,17 @@ Texture2D<float4> _MirrorTex;       // rgb: thứ mặt nước soi; a: phủ l�
 // Cỏ mọc lúc chạy và đom đóm (WorldSun.Grass.cs, WorldSun.Air.cs; lượt Cỏ, Đom đóm của SunShadow.shader), cùng lưới điểm
 float4 _GrassOn;            // x: 1 khi ảnh dưới đây dùng được
 Texture2D<float4> _GrassTex;        // rgb: màu gốc; a: gần camera hơn nền chừng nào (mét, số âm), 0 là không có gì; trừ
-                                    // thêm GLOWING thì là chỗ tự sáng
+                                    // thêm GLOWING thì là chỗ tự sáng, trừ hai lần thì là bông tuyết
 #define GLOWING 100.0
 
 // Bóng mây và sương (WorldSun.Air.cs)
 float4 _SunCloud;           // xy: mây đã trôi chừng nào (mét); z: bóng mây che nắng tới mức này; w: quang mây hay nhiều mây
 float4 _SunMist;            // rgb: màu sương lúc này; w: dày chừng nào
 float4 _SunMistWay;         // x: đồng hồ của sương (giây)
+
+// Tia nắng xuyên tán lá (WorldSun.Weather.cs, lượt Tia nắng của SunShadow.shader), cùng lưới điểm
+float4 _SunRays;            // rgb: màu của tia; w: 1 khi ảnh dưới đây dùng được
+Texture2D<float> _SunRaysTex;       // tia nằm trước điểm đó sáng chừng nào
 
 float3 SunToLinear(float3 c)
 {
@@ -165,6 +169,19 @@ float SunFog(float2 px, float d, float kind)
     // tán lá: hạt thì lấm tấm, nấc thì thành vệt thẳng đứng (cả cây chung một chỗ trên mặt đất), nên để liền
     if (kind > 0.5 && kind < 1.5) return 0.24 * veil;
     float low = kind > 6.5 ? 0.6 : kind > 3.5 ? 1.0 : kind > 2.5 ? 0.45 : kind > 1.5 ? 0.8 : 0.72;
+    if (kind > 2.5 && kind < 3.5)
+    {
+        // thân cây, tường, tháp: cả mặt đứng chung một chỗ trên mặt đất, nên phải biết điểm này cao bao nhiêu mét so với
+        // chỗ thấp nhất nhìn thấy bên dưới nó. Càng cao thì sương càng loãng, từ 7 m trở lên gần như hết
+        float high = 0.0;
+        [unroll] for (int i = 1; i <= 8; i++)
+        {
+            float2 q = px - float2(0.0, float(i) * SUN_PPU);
+            float drop = 0.8660254 * float(i) + 0.5 * (SunScene(q).x - d);
+            high = max(high, SunInside(q) ? drop : 0.0);
+        }
+        low *= 1.0 - 0.85 * smoothstep(2.0, 7.0, high);
+    }
     float grain = SunHash(fmod(floor(px), 2048.0) + 0.29) - 0.5;
     return saturate(floor(veil * low * 12.0 + 0.5 + grain * 0.6) / 12.0);
 }
@@ -174,6 +191,20 @@ float SunMistAt(float2 px)
 {
     float2 c = clamp(floor(px - _SunWindow.xy), 0.0, _SunWindow.zw - 1.0);
     return _SunShadeTex.Load(int3(int2(c), 0)).z * _SunMist.w;
+}
+
+// Tia nắng nằm giữa mắt và điểm vẽ px, chia nấc như ánh đèn: cộng vào màu color của điểm đó. Phần lớn là làm vật phía sau
+// ửng nắng lên, chỉ một phần là màu của tia, để cảnh không bạc đi.
+float3 SunRaysOn(float3 color, float2 px)
+{
+    float3 ray = 0.0;
+    if (_SunRays.w > 0.5 && SunInside(px))
+    {
+        float power = _SunRaysTex.Load(int3(int2(floor(px - _SunWindow.xy)), 0));
+        float grain = SunHash(fmod(floor(px * 0.5), 2048.0) + 0.17) - 0.5;
+        ray = _SunRays.rgb * (floor(power * 9.0 + 0.5 + grain * 0.4) / 9.0);
+    }
+    return ray * (0.55 + 1.7 * color);
 }
 
 // Độ dày của một điểm nền: cây cỏ thấp mỏng, nước không chắn nắng, đất và vật theo nấc ghi trong lớp N_ (pixel_sang.py, DAY)
@@ -186,6 +217,7 @@ float SunDepth(float kind, float4 facing)
 }
 
 // Đi từ điểm vẽ p (độ sâu d) về phía mặt trời, gặp vật thì là bóng. people = 0: bỏ qua người và quái (dùng cho chính họ).
+// Hình có phần lẻ (nhân vật chính) thì luôn bỏ qua: bóng của họ vẽ riêng, đúng dáng người (lượt Dáng của SunShadow.shader).
 float SunShadow(float2 p, float d, float start, int steps, float jitter, float people)
 {
     if (max(_SunColor.r, _SunColor.b) < 0.01) return 1.0;
@@ -203,7 +235,7 @@ float SunShadow(float2 p, float d, float start, int steps, float jitter, float p
         if (!SunInside(q)) break;
         float4 s = SunScene(q);
         float behind = d + h.z * t - s.x;
-        if (behind > 0.07 + 0.02 * t && behind - reach < (s.y > 6.5 ? 0.5 * people : s.w) && (people > 0.5 || s.y < 6.5))
+        if (behind > 0.07 + 0.02 * t && behind - reach < (s.y > 6.5 ? 0.5 * people : s.w) && s.y < (people > 0.5 ? 7.1 : 6.5))
         {
             // bóng dài hơn tầm dò thì nhạt dần ở cuối, không cụt thành một đường thẳng
             lit = _SunBounce.w * smoothstep(0.65, 1.0, t / _SunDir.w);
@@ -332,6 +364,6 @@ float3 SunSprite(Texture2D image, SamplerState point_, float2 uv, float3 plain, 
     light += lamp * near;
     float3 color = plain * light + (plain * 0.75 + 0.10) * _SunColor.rgb * (edge * lerp(0.15, 1.0, lit) * 0.6);
     color = lerp(color, _SunMist.rgb, SunMistAt(p) * near);
-    return lerp(before, SunGrade(color + extra + haze * near, screen), part);
+    return lerp(before, SunGrade(color + extra + (haze + SunRaysOn(color, p)) * near, screen), part);
 }
 #endif

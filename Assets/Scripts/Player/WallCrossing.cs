@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PhamNhanVanDao.Player
 {
-    // Nhảy đôi chỉ vượt dải tường đã đánh dấu. Ngự kiếm bay tự do trong biên bản đồ.
+    // Chỉ ở tông môn. Nhảy đôi chỉ vượt dải tường đã đánh dấu. Ngự kiếm bay tự do trong biên bản đồ. Thế giới mở: WorldFlight.
     internal sealed class WallCrossing
     {
         public const float Clearance = 3.45f;
@@ -19,6 +19,8 @@ namespace PhamNhanVanDao.Player
         private Vector2 landing;
         private bool inFlight, wasTrigger, returning;
         public bool Active { get; private set; }
+        /// <summary>Đang bay tự do trên cao, chưa hạ xuống.</summary>
+        public bool Free => inFlight;
         public float BaseHeight { get; private set; }
 
         public WallCrossing(TongMonView view)
@@ -46,6 +48,9 @@ namespace PhamNhanVanDao.Player
                 if (nearby[i].attachedRigidbody != body) return false;
             return count < nearby.Length;
         }
+
+        // Ngự kiếm chỉ đáp xuống chỗ trên đầu không có mái: hạ xuống giữa hiên nhà là đi xuyên mái.
+        private bool OpenSky(Vector2 point) => !map.RoofedAt(point, half) && ClearFooting(point);
 
         // Tìm đất đáp có đủ chỗ đứng. Không tìm xuyên qua vùng cấm, kể cả khi hai mép chung collider.
         private bool FindBank(Vector2 from, Vector2 dir, float limit, out Vector2 bank)
@@ -91,13 +96,13 @@ namespace PhamNhanVanDao.Player
                 returning = false;
                 Vector2 next = map.ClampFlight(from + velocity * dt, half);
                 int cell = map.WallAt(next, half);
-                Active = cell != 0 || !ClearFooting(next);
+                Active = cell != 0 || !OpenSky(next);
                 BaseHeight = cell is > 0 and < 255 ? (cell - 1) * .1f : 0;
                 return (next - from) / dt;
             }
 
             // Tắt F hoặc hết linh lực: duy trì độ cao cho đến khi cả hai chân ra chỗ trống.
-            if (map.WallAt(from, half) == 0 && ClearFooting(from))
+            if (map.WallAt(from, half) == 0 && OpenSky(from))
             {
                 Reset();
                 return velocity;
@@ -105,18 +110,12 @@ namespace PhamNhanVanDao.Player
 
             Active = true;
             if (!returning || !ClearFooting(landing))
-                returning = map.FindLanding(from, half, ClearFooting, out landing);
+                returning = map.FindLanding(from, half, OpenSky, out landing);
             return returning ? Vector2.ClampMagnitude((landing - from) / dt, 10f) : Vector2.zero;
         }
 
         public Vector2 Move(Vector2 velocity, bool doubleJump, bool flying, float altitude)
         {
-            // thế giới mở chưa có lưới tường (không có nền tông môn trong scene): nhảy, bay như bình thường
-            if (map == null)
-            {
-                if (Active || inFlight) Reset();
-                return velocity;
-            }
             Vector2 from = body.position;
             float dt = Time.fixedDeltaTime;
             if (inFlight || (flying && altitude >= Clearance && map.HasFlightGrid))

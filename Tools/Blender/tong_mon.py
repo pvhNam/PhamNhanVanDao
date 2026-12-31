@@ -36,6 +36,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 import sect_kit as K  # noqa: E402
 import sect_assets as A  # noqa: E402
 import tong_mon_layout as L  # noqa: E402
+import do_khoi  # noqa: E402
 import tong_mon_walls  # noqa: E402
 import tong_mon_parts as T  # noqa: E402
 import tam_quan  # noqa: E402
@@ -57,6 +58,8 @@ RAMPS = []             # bậc thang / cầu bậc: (đa giác, điểm đầu, 
 WATER = []             # mặt nước (đa giác) — không đi được trừ chỗ có cầu
 FALLS_FEET = []        # chân thác: (tên, x, y, mặt nước z, bề rộng) — hơi nước, gợn sóng trong game
 PROTOS = {}
+# vật mẫu không tính là mái che trên đầu (tán lá thì ngự kiếm lướt qua được)
+OPEN_SKY = ("green", "pine", "cherry", "maple", "willow", "BambooGrove", "Bụi", "Cỏ", "Đá ")
 
 
 # ================================================================== tiện ích
@@ -1424,7 +1427,11 @@ def export_data(out_dir, write_maps=True):
     }
     with open(os.path.join(out_dir, "TongMon.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
-    tong_mon_walls.export(out_dir, meta)
+    # mái che: chỉ nhà cửa đặt theo mẫu; cây cối, đá, tường, vách núi thì không
+    roofs = do_khoi.Roofs(g, H)
+    for _, _, points in do_khoi.placed(lambda name, ob: not name.startswith(OPEN_SKY) and not ob.hide_render):
+        roofs.add(points)
+    tong_mon_walls.export(out_dir, meta, roofs.grid())
     if write_maps:
         export_maps(out_dir, g)
 
