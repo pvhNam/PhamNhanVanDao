@@ -33,8 +33,8 @@ var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     IncludeFields = true,
     NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
 };
+var training = new TrainingGround();
 var skills = ArenaSkill.Load();
-var training = new TrainingGround(skills);
 var online = new Dictionary<string, Fighter>(StringComparer.OrdinalIgnoreCase);
 var slots = new SemaphoreSlim(20);
 var attempts = new ConcurrentDictionary<IPAddress, long>();
@@ -52,6 +52,7 @@ while (true)
     {
         try { Serve(client); }
         catch (AuthenticationException ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} TLS: {ex.GetBaseException().Message}"); }
+        catch (InvalidDataException ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} InvalidDataException: {ex.Message}"); }
         catch (Exception ex) { Console.Error.WriteLine($"{DateTime.UtcNow:u} {ex.GetType().Name}"); }
         finally { client.Dispose(); slots.Release(); }
     });
@@ -102,9 +103,19 @@ void Serve(TcpClient client)
         return;
     }
     string name = login.Name;
-    if (!accounts.Authenticate(name, login.Password, login.Register, out var progress))
+    string? progress;
+    try
     {
-        Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
+        if (!accounts.Authenticate(name, login.Password, login.Register, out progress))
+        {
+            Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
+            return;
+        }
+    }
+    catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException or FormatException)
+    {
+        Send(new { error = "Không đọc được tiến độ trên máy chủ. Bản lưu vẫn được giữ nguyên." });
+        Console.Error.WriteLine($"{DateTime.UtcNow:u} Lỗi đọc bản lưu: {ex.GetType().Name}");
         return;
     }
     // Use the same character save as the Unity hotbar, including older saves.
@@ -143,21 +154,16 @@ void Serve(TcpClient client)
                 if (save.Length > 32768) throw new InvalidDataException();
                 using var doc = JsonDocument.Parse(save);
                 var root = doc.RootElement;
-                if (root.GetProperty("version").GetInt32() is not (1 or 2) || root.GetProperty("player").GetProperty("id").GetString() != name)
+                if (root.GetProperty("version").GetInt32() != 1 || root.GetProperty("player").GetProperty("id").GetString() != name)
                     throw new InvalidDataException();
                 accounts.Save(name, save);
-                var player=root.GetProperty("player");
-                lock(online)
-                {
-                    fighter.CollectedFires=ReadFires(player);
-                    fighter.Realm=ReadRealm(player);
-                }
             }
             if (tick.Leave) { Send(new { ok = true }); return; }
             var p = tick.Present ? tick.Pose : null;
             if (p != null && (Math.Abs(p.X) > 1000 || Math.Abs(p.Y) > 1000 || p.Lift is < 0 or > 10 ||
                 p.Frame is not { Length: > 0 and < 64 } || p.Robe is < 0 or > 4)) throw new InvalidDataException();
             if (p != null && !p.ValidGear()) throw new InvalidDataException();
+            if (p?.Skill != null && (!login.SkillEffects || !p.ValidSkill(effectIds))) p = p with { Skill = null };
             if (tick.Actions is { Length: > 64 }) throw new InvalidDataException();
             PostAction[] actions = login.Extended && tick.Actions is { Length: > 0 } batch
                 ? batch : tick.Action.kind == 0 ? [] : [tick.Action];
@@ -181,7 +187,7 @@ void Serve(TcpClient client)
                 if(actions.Length>0 && (fight.extinguishedCast>0 || actions.Any(h=>h.source==PhamNhanVanDao.SkillTrial.NineLotus.Id)))
                     actions=actions.Where(fighter.CanHitPost).ToArray();
                 players = online.Values.Where(a => a != fighter && a.Pose != null)
-                    .Select(a => new Avatar(a.Name, login.Extended ? a.Pose! : a.Pose!.Legacy(), a.Status(time))).ToArray();
+                    .Select(a => new Avatar(a.Name, login.SkillEffects ? a.Pose! : a.Pose!.Legacy(login.Extended), a.Status(time))).ToArray();
             }
             var posts = p == null ? null : training.Update(p, fight.down > 0 ? [] : actions, lastHits, login.Extended, LearnFire);
             fight.learnedFires=learned;
@@ -192,15 +198,36 @@ void Serve(TcpClient client)
     finally { lock (online) online.Remove(name); }
 }
 
-record Login(int Protocol, string Name, string Password, bool Register, bool Extended = false);
-record Pose(float X, float Y, float Lift, string Frame, int Robe, WeaponPose Gear)
+record Login(int Protocol, string Name, string Password, bool Register, bool Extended = false, bool SkillEffects = false);
+record Pose(float X, float Y, float Lift, string Frame, int Robe, WeaponPose Gear, SkillPose? Skill = null)
 {
-    public Pose Legacy()
+    public Pose Legacy(bool extended)
     {
-        if (Gear.weapon != 37) return this;
         var gear = Gear;
-        gear.weapon = 0;
-        return this with { Gear = gear };
+        if (gear.weapon > (extended ? 37 : 36)) gear.weapon = 0;
+        return this with { Gear = gear, Skill = null };
+    }
+
+    public bool ValidSkill(HashSet<string> catalog)
+    {
+        var s = Skill!;
+        bool Known(string? id) => string.IsNullOrEmpty(id) || (id.Length <= 24 && catalog.Contains(id));
+        static bool Point(float x, float y) => Math.Abs(x) <= 1000 && Math.Abs(y) <= 1000;
+        if (!Known(s.id) || !Known(s.field) || !Known(s.mark) || !Known(s.guard) ||
+            !Point(s.startX,s.startY) || !Point(s.goalX,s.goalY) || !Point(s.fieldX,s.fieldY) ||
+            !Point(s.markX,s.markY) || !Point(s.fromX,s.fromY) || !Point(s.targetX,s.targetY) ||
+            s.radius is < 0 or > 30 || s.guardianLeft is < 0 or > 120 || s.guardianAge is < 0 or > 120 ||
+            s.serial < 0 || s.beat is < 0 or > 350) return false;
+        if (s.swordTargets is { Length: > 0 } targets)
+        {
+            if (s.id != "VK01-1" || s.firstSword is < 0 or >= 350 || targets.Length % 2 != 0 ||
+                s.firstSword + targets.Length / 2 > 350 || targets.Any(v => Math.Abs(v) > 1000)) return false;
+        }
+        else if (s.firstSword != 0) return false;
+        if (string.IsNullOrEmpty(s.id)) return s.guardianLeft > 0 || !string.IsNullOrEmpty(s.field) ||
+            !string.IsNullOrEmpty(s.guard) || !string.IsNullOrEmpty(s.mark);
+        return s.duration is > 0 and <= 60 && s.age >= 0 && s.age <= s.duration &&
+            s.release is >= 0 and <= 60 && s.arrival is >= 0 and <= 60;
     }
 
     static bool ValidHand(HandPose h) => Math.Abs(h.x) <= 4 && Math.Abs(h.y) <= 4 && Math.Abs(h.z) <= 8 &&

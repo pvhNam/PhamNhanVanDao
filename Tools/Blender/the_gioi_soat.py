@@ -33,7 +33,8 @@ SPECK = 16                # cụm chặn từ chừng này ô trở xuống (1 m
 PPU = 64
 DEPTH_HALF = D.DEPTH_HALF
 SHOTS = 14                # số ảnh soi mỗi loại (cụm lớn nhất)
-VISIBLE = ("chân vật", "chặn khai báo", "đá", "nước", "dung nham")   # luật chặn có vật thấy được
+# luật chặn có vật thấy được ("hụt chân": mép đài, mép bệ cao hơn nửa mét)
+VISIBLE = ("chân vật", "chặn khai báo", "đá", "nước", "dung nham", "lan can", "khối đặc", "hụt chân")
 
 COLORS = {"tới": (0.15, 0.95, 0.2), "chặn": (0.95, 0.12, 0.1), "che": (1.0, 0.1, 1.0), "cột ẩn": (1.0, 0.9, 0.0),
           "đường chặn": (0.0, 0.95, 1.0), "khe hẹp": (1.0, 0.55, 0.0), "bị tách": (0.25, 0.35, 1.0)}
@@ -246,6 +247,7 @@ def run(root, H, walk, reach, spawn):
     speck = np.zeros(walk.shape, bool)
     nx = walk.shape[1]
     # chỉ lấy cụm không chạm phần chặn lớn: cụm của blocked (cap SPECK) mà mọi ô kề đều tới được hoặc trong cụm
+    rim = np.zeros(walk.shape, bool)        # mép đài thấp dần theo sườn: phần dưới nửa mét nối liền chỗ hụt chân
     for comp in components(cand & _small_blocks(blocked), cap=SPECK):
         if comp is None:
             continue
@@ -254,7 +256,9 @@ def run(root, H, walk, reach, spawn):
         ring[cj, ci] = False
         if reach[ring].all():
             speck[cj, ci] = True
-    seen = np.zeros(walk.shape, bool)
+            if why["hụt chân"][cj, ci].any():
+                rim[cj, ci] = why["mép bệ"][cj, ci]
+    seen = rim
     for n in VISIBLE:
         seen |= why[n]
     issues["cột ẩn"] = speck & ~seen

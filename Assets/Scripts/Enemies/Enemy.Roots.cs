@@ -74,7 +74,8 @@ namespace PhamNhanVanDao.Enemies
         private float Veil()
         {
             bool covers = false;
-            if (top > 2f && pack.Hero != null && Alive)
+            // Hồ Quy thấp hơn cây nhưng mai rộng, vẫn che kín người đứng sau
+            if (top > (kind.Shelled ? 1.1f : 2f) && pack.Hero != null && Alive)
             {
                 Vector2 d = (Vector2)pack.Hero.transform.position - feet;
                 covers = d.y > 0.3f && d.y * 0.5f < top - 0.2f && Mathf.Abs(d.x) < 1.6f;
@@ -188,10 +189,16 @@ namespace PhamNhanVanDao.Enemies
         /// <summary>Đòn nặng nện xuống đất: bụi toé quanh chỗ nện, người chơi đứng gần thì thấy đất rung.</summary>
         private void Thump(Vector2 at, float strength)
         {
-            dustAt = at;
-            dustBorn = Time.time;
+            Puff(at);
             if (pack.Hero != null)
                 pack.Hero.Actions.Combat.Jolt(strength * Mathf.InverseLerp(11f, 3f, ((Vector2)pack.Hero.transform.position - at).magnitude));
+        }
+
+        /// <summary>Bụi đất tung lên ở một chỗ.</summary>
+        private void Puff(Vector2 at)
+        {
+            dustAt = at;
+            dustBorn = Time.time;
         }
 
         private void DrawRoots()
@@ -212,6 +219,10 @@ namespace PhamNhanVanDao.Enemies
                     beat++;
                 Prop(spot.spikes, sheet.Get(EnemySheet.Roots, 0, age <= 0f ? 0 : beat + 1), spot.at);
             }
+        }
+
+        private void DrawDust()
+        {
             float since = Time.time - dustBorn;
             if (dust == null)
             {
@@ -225,14 +236,16 @@ namespace PhamNhanVanDao.Enemies
         }
 
         /// <summary>Dựng một hình phụ đứng trên đất, trước hay sau nhân vật tuỳ chỗ đứng.</summary>
-        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at)
+        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at) => Prop(image, cell, at, TongMonView.HeightAt(at));
+
+        private void Prop(SpriteRenderer image, in EnemySheet.Cell cell, Vector2 at, float ground)
         {
             image.sprite = cell.Sprite;
-            TongMonView.Stand(image.transform, TongMonView.GroundPoint(at), Vector3.one);
+            TongMonView.Stand(image.transform, TongMonView.ToView(at, ground), Vector3.one);
             image.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
             bool front = pack.Hero == null || at.y < pack.Hero.transform.position.y;
             image.sortingOrder = order + (front ? 4 : -1) + StageOrder;
-            Color ink = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, sky != null ? sky.Darkness : 0f));
+            Color ink = ShadeInk();
             image.color = ink;
         }
     }

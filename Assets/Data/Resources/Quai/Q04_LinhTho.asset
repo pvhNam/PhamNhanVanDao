@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q04_LinhTho
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: linh_tho
+  title: "Linh Th\u1ED1"
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 1"
+  hp: 45
+  damage: 0
+  walkSpeed: 1.1
+  runSpeed: 5.7
+  sight: 6
+  leash: 16
+  roam: 3.5
+  turnSpeed: 720
+  flee: 5.5
+  fleeSeconds: 9
+  hideSeconds: 40
+  drops:
+  - itemId: long_tho
+    chance: 0.7
+    min: 1
+    max: 2
+  - itemId: linh_thao
+    chance: 0.5
+    min: 1
+    max: 1
+  respawnSeconds: 240
+  atlas: {fileID: 2800000, guid: 56a61ed44a754bc39d610b43582d7338, type: 3}
+  frames: {fileID: 4900000, guid: e399591afb2b4977842c13e6cffc8747, type: 3}
+  walkStride: 0.6
+  runStride: 1.55
+  shadow: {x: 0.95, y: 0.55}
+  muzzle: 0.3
+  radius: 0.34
+  camps:
+  - id: linh_tho_than_thao
+    scene: Vung_than_thao
+    spots:
+    - {x: -47.375, y: -149.375}
+    - {x: -51.875, y: -150.875}
+    - {x: -47.875, y: -154.125}
+    - {x: -50.125, y: -157.125}
+  - id: linh_tho_ruong_thuoc
+    scene: Vung_than_thao
+    spots:
+    - {x: -33.875, y: -144.125}
+    - {x: -31.875, y: -153.875}
+    - {x: -25.125, y: -151.875}

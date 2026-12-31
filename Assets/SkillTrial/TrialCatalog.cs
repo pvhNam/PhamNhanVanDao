@@ -61,6 +61,15 @@ namespace PhamNhanVanDao.SkillTrial
             Serial++;
         }
 
+        internal void ShowRemote(TrialSkill art,float age,float remaining,bool ultimate)
+        {
+            if(Art==null || age+.5f<Age) Serial++;
+            Art=art;
+            started=Time.time-SkillTempo.ToSeconds(age);
+            until=Time.time+remaining;
+            Ultimate=ultimate;
+        }
+
         public bool BeginPalm(bool ultimate)
         {
             if(!Active || (ultimate && Used)) return false;

@@ -27,7 +27,7 @@ Tình trạng đến 15/12/2026:
     - Sự kiện `ItemCollected(itemId, quantity)` và mục tiêu nhiệm vụ `Collect`.
     - Phần thưởng vật phẩm của nhiệm vụ trao được mọi mã trong danh mục.
   - Điểm hái (`GatherDefinition`, `GatherNode`, ngày 16/12/2026): bụi linh thảo và mạch linh thạch trong tông môn, giữ E để hái, mọc lại theo giờ thật. Ngày 22/12/2026 thêm điểm hái ở bảy vùng của thế giới mở.
-  - Quái đầu tiên (`EnemyDefinition`, `Enemy`, ngày 23/12/2026): bầy Thanh Lang ở Vạn Yêu Lâm, rơi đồ qua `ItemBook.Give`, thắng thì phát `EnemyDefeated("thanh_lang")`. Nhân vật bị đánh qua `HeroHealth.Hurt`. Đòn thường và chiêu thức trúng quái qua `SectCombat.Foes.cs`. Loài thứ hai là Độc Chu (`doc_chu`): nấp trên cây, phun nọc, gây độc (`HeroHealth.Poison`). Loài thứ ba là Thụ Yêu (`thu_yeu`), tinh anh: giả làm cây, giáng tay, gọi rễ.
+  - Quái đầu tiên (`EnemyDefinition`, `Enemy`, ngày 23/12/2026): bầy Thanh Lang ở Vạn Yêu Lâm, rơi đồ qua `ItemBook.Give`, thắng thì phát `EnemyDefeated("thanh_lang")`. Nhân vật bị đánh qua `HeroHealth.Hurt`. Đòn thường và chiêu thức trúng quái qua `SectCombat.Foes.cs`. Loài thứ hai là Độc Chu (`doc_chu`): nấp trên cây, phun nọc, gây độc (`HeroHealth.Poison`). Loài thứ ba là Thụ Yêu (`thu_yeu`), tinh anh: giả làm cây, giáng tay, gọi rễ. Ở Thần Thảo Cốc có Linh Thố (`linh_tho`, hiền, bỏ chạy) và Độc Phong (`doc_phong`, bầy ong, gây độc).
   - `WorldState` (`SaveGame.Current.world`), mới có giờ mọc lại của điểm hái và giờ sống lại của quái. Chưa có `sceneId`, `spawnId`: chờ làm khung tải vùng.
 - **Chưa làm:**
   - Kiếm, đạo bào, ngọc bội và kỷ vật theo cốt truyện vẫn viết thẳng trong `SectPeaks.Inventory.cs`, chưa chuyển sang `ItemDefinition`.

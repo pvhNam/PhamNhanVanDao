@@ -68,6 +68,7 @@ namespace PhamNhanVanDao.EditorTools
         [Serializable] private sealed class CoverInfo { public float u0, v0, ppu; public int nx, ny; }
         [Serializable] private sealed class WallInfo { public float[] points; public bool closed; }
         [Serializable] private sealed class Point { public float x, y; }
+        [Serializable] private sealed class LampData { public int stride; public float[] lamps; }
 #pragma warning restore 0649
 
         [MenuItem("Tools/Phàm Nhân Vấn Đạo/Dựng thế giới mở (các vùng)")]
@@ -112,11 +113,14 @@ namespace PhamNhanVanDao.EditorTools
             var heights = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Height.bytes");
             var shade = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Shade.bytes");
             var cover = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Cover.bytes");
+            var banks = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + entry.id + "_Bank.bytes");
             int cells = data.grid.nx * data.grid.ny;
             if (heights == null || heights.bytes.Length != cells * 2)
                 throw new InvalidOperationException($"Lưới độ cao vùng {entry.id} thiếu hoặc không khớp {entry.id}.json.");
             if (shade != null && shade.bytes.Length != cells)
                 throw new InvalidOperationException($"Lưới độ rọi vùng {entry.id} không khớp {entry.id}.json.");
+            if (banks != null && banks.bytes.Length != cells)
+                throw new InvalidOperationException($"Lưới bờ bậc vùng {entry.id} không khớp {entry.id}.json.");
 
             EnsureTileImport(folder + "Tiles/", data);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -129,6 +133,8 @@ namespace PhamNhanVanDao.EditorTools
                 throw new InvalidOperationException($"Vùng {entry.id} thiếu lõi mặt bằng (core) trong {entry.id}.json.");
             Vector2[] core = PlanPolygon.FromFlat(data.core);
             backdrop.ConfigureCore(core);
+            backdrop.ConfigureBanks(banks);     // vùng không có lưới này thì bờ bậc chỉ chặn, không nhảy qua được
+            backdrop.ConfigureLamps(LoadLamps(folder + entry.id + "_Lamps.json"));
             if (cover != null && data.cover != null && data.cover.nx > 0)
                 backdrop.ConfigureCover(cover, new Vector2(data.cover.u0, data.cover.v0), data.cover.ppu,
                     new Vector2Int(data.cover.nx, data.cover.ny));
@@ -177,6 +183,32 @@ namespace PhamNhanVanDao.EditorTools
         }
 
         /// <summary>
+        /// Đèn đêm của vùng (Tools/Blender/pixel_den.py): mỗi đèn 13 số, xem đầu tệp đó. Vùng chưa có tệp này thì để trống,
+        /// nền dùng vệt đèn vẽ sẵn trong ảnh L_.
+        /// </summary>
+        private static NightLamp[] LoadLamps(string path)
+        {
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            if (json == null)
+                return Array.Empty<NightLamp>();
+            LampData data = JsonUtility.FromJson<LampData>(json.text);
+            if (data.stride != 13 || data.lamps == null || data.lamps.Length % 13 != 0)
+                throw new InvalidOperationException(path + " không đúng dạng: chạy lại Tools/Blender/pixel_den.py.");
+            var lamps = new NightLamp[data.lamps.Length / 13];
+            for (int i = 0; i < lamps.Length; i++)
+            {
+                float N(int k) => data.lamps[i * 13 + k];
+                lamps[i] = new NightLamp
+                {
+                    at = TongMonView.ToView(new Vector2(N(0), N(1)), N(2)), color = new Vector3(N(3), N(4), N(5)),
+                    power = N(6), size = N(7), clear = N(8), kind = (LampKind)(int)N(9),
+                    way = TongMonView.ToView(new Vector2(N(10), N(11)), N(12)),
+                };
+            }
+            return lamps;
+        }
+
+        /// <summary>
         /// Ảnh ô nền chép vào cùng lúc với thay đổi code có thể được nhập trước khi luật nhập (<see cref="TongMonImport"/>)
         /// kịp biên dịch, nên giữ kiểu mặc định: ảnh độ sâu bị nén 8 bit sRGB, mặt đất "gần" camera hơn và che mất nhân
         /// vật; số hiệu vật che hỏng nên vật che không mờ; ảnh pixel bị nén thì lem màu, nước đứng im. Thấy ảnh nào chưa
@@ -184,7 +216,7 @@ namespace PhamNhanVanDao.EditorTools
         /// </summary>
         private static void EnsureTileImport(string folder, RegionData data)
         {
-            string[] values = data.tiles.SelectMany(t => new[] { "A_", "B_", "D_", "O_", "L_", "M_" }
+            string[] values = data.tiles.SelectMany(t => new[] { "A_", "B_", "D_", "O_", "L_", "M_", "G_", "N_", "E_" }
                 .Select(layer => folder + layer + t.name + ".png")).ToArray();
             if (!values.Any(WrongImport))
                 return;
@@ -203,7 +235,7 @@ namespace PhamNhanVanDao.EditorTools
             if (TongMonImport.IsPixelTile(path))
                 return importer.mipmapEnabled || importer.filterMode != FilterMode.Point ||
                        importer.textureCompression != TextureImporterCompression.Uncompressed ||
-                       importer.sRGBTexture == Path.GetFileName(path).StartsWith("M_");
+                       importer.sRGBTexture == TongMonImport.IsPixelData(path);
             return importer.sRGBTexture || importer.GetPlatformTextureSettings("Standalone").format != TextureImporterFormat.R16;
         }
 
@@ -222,6 +254,11 @@ namespace PhamNhanVanDao.EditorTools
                     ids = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "O_" + t.name + ".png"),
                     lamps = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "L_" + t.name + ".png"),
                     motion = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "M_" + t.name + ".png"),
+                    // lớp ánh sáng theo giờ: vùng nào chưa có thì để trống, vẽ theo cách cũ
+                    plain = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "G_" + t.name + ".png"),
+                    facing = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "N_" + t.name + ".png"),
+                    // chỉ ô nào có bậc đá, đá, đài trận nằm sau vật che mới có lớp này
+                    hidden = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "E_" + t.name + ".png"),
                 };
                 if (tile.color == null || tile.depth == null)
                     throw new FileNotFoundException($"Thiếu ảnh màu hoặc độ sâu của ô {t.name} trong {folder}.");

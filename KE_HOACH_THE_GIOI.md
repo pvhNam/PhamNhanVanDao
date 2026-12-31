@@ -57,7 +57,7 @@ Hệ quả:
 - **Chiến đấu:**
   - Trận thật nằm trong sân thử `SanThuChieuThuc` (`SkillTrialArena`): scene riêng, toạ độ pixel riêng, vào bằng chuyển scene.
   - Ngoài thế giới mới có động tác đâm kiếm (`HeroActions.Attacking`), chưa có mục tiêu nào nhận đòn.
-- **Vật phẩm:** đã có từ ngày 16/12/2026 (`ItemDefinition`, `ItemBook.Give`, `ItemCollected`, mục tiêu `Collect`), cùng điểm hái linh thảo, linh thạch trong tông môn. Điểm hái ngoài thế giới (34 chỗ, tám loại) có từ ngày 22/12/2026. Quái rơi đồ có từ ngày 23/12/2026 (Thanh Lang, Độc Chu).
+- **Vật phẩm:** đã có từ ngày 16/12/2026 (`ItemDefinition`, `ItemBook.Give`, `ItemCollected`, mục tiêu `Collect`), cùng điểm hái linh thảo, linh thạch trong tông môn. Điểm hái ngoài thế giới (34 chỗ, tám loại) có từ ngày 22/12/2026. Quái rơi đồ có từ ngày 23/12/2026 (Thanh Lang, Độc Chu; ngày 24/12/2026 thêm Thụ Yêu, Linh Thố, Độc Phong).
 - **Lớp mặt nạ M** chỉ có ba kênh RGB (nước, thác, lá) và đã dùng hết. Dung nham cần thêm kênh.
 
 ## 4. Quy hoạch thế giới
@@ -210,6 +210,8 @@ Mỗi vùng có 1–3 truyền tống trận và một **bia trấn vực**. Ch�
 >
 > **Thụ Yêu** (24/12/2026), tinh anh đầu tiên: một con ở (−156, −18) trước cây tím khổng lồ, giả làm cây, giáng hai tay, gọi rễ đâm lên theo vòng báo, đòn nhẹ không làm khựng, sống lại sau 15 phút.
 >
+> **Linh Thố, Độc Phong** (24/12/2026), quái của Thần Thảo Cốc: bảy con Linh Thố quanh (−49, −153) và (−30, −150), hiền, bị đuổi thì chạy rồi chui hang; bầy năm con Độc Phong quanh tổ ong (80, −156), bay, hai con chích một lúc, độc nhẹ.
+>
 > Quái đánh người chơi đi qua `HeroHealth.Hurt`. Sát thương dùng đúng công thức của bia tập (`SectCombat.Damage`). Còn phải thống nhất với TV2: đánh quái có bắt buộc tốn linh lực và hồi chiêu không.
 
 - **`EnemyDefinition`** (ScriptableObject, giống `QuestDefinition`):
@@ -294,6 +296,7 @@ Chỉ thêm trường có giá trị mặc định, nên không cần tăng `Sav
 - 24/12/2026 (tối): Bản đồ M của thế giới cũng thành tranh pixel (`ban_do_pixel.py`, ảnh `TheGioi_Map.png` 1120 x 945), cùng kiểu với bản đồ tông môn của Hoài Nam, phần tông môn lấy thẳng từ `SectPlan.png`. Bản đồ lớn to hơn trước (chiếm gần hết chiều cao màn hình) để ở 1080p một điểm vẽ bằng một điểm màn hình; mép sương mờ vẽ theo điểm, có vân mây. Chỗ đã đi qua trong bản lưu cũ giữ nguyên.
 - 24/12/2026 (khuya): Mỗi nơi đến có một con đường riêng ngoài tường tông môn (trước đó hai trận môn cùng vào Cổng Tạp Dịch, hai trận môn cùng vào cổng đông nên không biết ra đâu). Cổng Tạp Dịch: đi thẳng ra Đồng Linh Thảo, nhánh rẽ phải ra bờ đông Thần Thảo Cốc. Cổng đông tách ba ngả: bắc ra cầu đá kết giới Trúc Cơ (trận môn mới `tran_mon_dong_bac` ở bến sông, có lối cát tới truyền tống trận và chân cầu), giữa ra Sa Nguyên Huyết Thú, nam ra cầu gỗ Bách Dược. Cổng và trận môn ghép một đối một, chỉ chuyển ở đầu đường (mép bản đồ chỗ khác không chuyển nữa). Biển ghi nơi đến ở đầu mỗi đường (`BienChiDuong.cs`), màn sáng ở cả phía tông môn.
 - 24/12/2026 (khuya): Ra khỏi tông môn thì đứng cách trận môn chừng 3 m (trước là 7–21 m), đi nhầm quay lại ngay. Sửa cầu đá suối Tạp Dịch, cầu vòm đông bắc, hai guồng nước và bậc cửa trong tông môn bị cỏ, nước vẽ đè: số hiệu vật che lệch 2 so với bảng ghi cứng trong shader pixel từ khi thêm cổng tây, cổng đông. Hai cổng này nay dùng số của ô tường, lớp `O_` và `TongMon_Cover.bytes` xuất lại.
+- 24/12/2026 (khuya): Quái của Thần Thảo Cốc, hình pixel: Linh Thố (loài hiền đầu tiên, bỏ chạy và chui hang) và bầy Độc Phong (loài bay đầu tiên), mục 5.5. Đây là việc của giai đoạn 4, làm trước vì cốt truyện đang chờ nhóm chốt. NPC, nhiệm vụ ở các vùng vẫn để sau.
 - **Còn thiếu:** số đo bộ nhớ và thời gian nạp trong bản build (bảng F3 trong game).
 
 | Giai đoạn | Việc | Xong khi | Vai trò chính |

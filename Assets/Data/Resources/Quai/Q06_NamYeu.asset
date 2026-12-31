@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q06_NamYeu
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: nam_yeu
+  title: "N\u1EA5m Y\xEAu"
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 5"
+  hp: 190
+  damage: 12
+  walkSpeed: 0.8
+  runSpeed: 2.1
+  sight: 7
+  leash: 16
+  roam: 0
+  lunge: 1.35
+  biteRadius: 1.6
+  windup: 1.15
+  cooldown: 4.5
+  recover: 1.3
+  turnSpeed: 420
+  biters: 2
+  disguise: 2.8
+  sporeSeconds: 4.5
+  poisonPerSecond: 3
+  poisonSeconds: 2
+  drops:
+  - itemId: bao_tu_nam
+    chance: 0.6
+    min: 1
+    max: 2
+  - itemId: linh_chi
+    chance: 0.2
+    min: 1
+    max: 1
+  respawnSeconds: 240
+  atlas: {fileID: 2800000, guid: d515f5c2d6114feab5b14347081c1c5d, type: 3}
+  frames: {fileID: 4900000, guid: 16e8050b7d15433fac8a00b0384c68d7, type: 3}
+  walkStride: 0.32
+  runStride: 0.55
+  shadow: {x: 1.3, y: 0.95}
+  muzzle: 0
+  radius: 0.4
+  camps:
+  - id: nam_yeu_rung_nam
+    scene: Vung_bach_duoc
+    spots:
+    - {x: 164.125, y: -142.875}
+    - {x: 167.875, y: -145.875}
+    - {x: 170.875, y: -148.875}
+    - {x: 174.625, y: -149.625}
+    - {x: 177.875, y: -151.375}
+  - id: nam_yeu_ven_ho
+    scene: Vung_bach_duoc
+    spots:
+    - {x: 134.375, y: -154.375}
+    - {x: 138.875, y: -154.375}
+    - {x: 138.125, y: -158.125}

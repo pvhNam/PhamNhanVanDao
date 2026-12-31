@@ -15,8 +15,8 @@ namespace PhamNhanVanDao.Core
     internal sealed class OnlineLink : IDisposable
     {
         [Serializable] internal sealed class Endpoint { public string host, pin; public int port; }
-        [Serializable] private sealed class Login { public int protocol = 3; public bool extended = true; public string name, password; public bool register; }
-        [Serializable] internal sealed class Pose { public float x, y, lift; public string frame; public int robe; public WeaponPose gear; }
+        [Serializable] private sealed class Login { public int protocol = 3; public bool extended = true, skillEffects = true; public string name, password; public bool register; }
+        [Serializable] internal sealed class Pose { public float x, y, lift; public string frame; public int robe; public WeaponPose gear; public SkillPose skill; }
         [Serializable] internal sealed class Avatar { public string name; public Pose pose; public DuelState fight; }
         [Serializable] internal sealed class Reply { public bool ok, extended, skillPvp; public string error, progress; public Avatar[] players; public PostState[] posts; public DuelState fight; }
 

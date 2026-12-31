@@ -77,6 +77,7 @@ namespace PhamNhanVanDao.Items
             halo = NewSprite("Linh quang", AmbienceSprites.SoftDot, glow, order - 1);
             for (int i = 0; i < Motes; i++)
                 motes[i] = NewSprite("Đốm sáng", AmbienceSprites.SoftDot, glow, order);
+            WorldSun.Cast(body);
             if (definition.block > 0f)
                 gameObject.AddComponent<CircleCollider2D>().radius = definition.block;
             if (definition.sprite != null)
@@ -181,7 +182,13 @@ namespace PhamNhanVanDao.Items
             }
             float night = sky != null ? sky.Darkness : 0f;
             if (inScene)
-                body.color = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunlight, 1f, night));
+            {
+                WorldSun.Tread(ground, 0.45f + 0.5f * width, false);
+                // chỗ có nắng và bóng thật thì không tự tô tối, đốm bóng dưới gốc cũng thôi
+                float real = WorldSun.WeightAt(ground);
+                body.color = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(Mathf.Lerp(sunlight, 1f, night), 1f, real));
+                shadow.color = new Color(ShadowColor.r, ShadowColor.g, ShadowColor.b, ShadowColor.a * (1f - real));
+            }
             if (!ready)
                 return;
 

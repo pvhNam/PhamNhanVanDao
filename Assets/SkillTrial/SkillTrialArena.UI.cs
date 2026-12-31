@@ -151,7 +151,7 @@ namespace PhamNhanVanDao.SkillTrial
             aimView = Actor("Tâm ngắm", "PixelFX/Reticle", 52, 32);
             aimView.color = new Color(1f, .86f, .51f, .74f);
             BuildPixelCues();
-            stage = new PixelStage(arena, visuals);
+            stage = new PixelStage(arena, visuals, equipment, state.Mountain);
             palmCue=Actor("Trấn Sơn Chưởng","PixelFX/"+MountainArt.Palm,1,1);
             palmCue.rectTransform.pivot=new Vector2(.5f,1-MountainArt.Seal/(float)MountainArt.CellSize);
             palmCue.enabled=false;

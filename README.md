@@ -174,10 +174,22 @@ Nhân vật đi trên mặt bằng thật (mét, x hướng đông, y hướng b
 
 ### Quái ngoài thế giới
 
-- **Đang có** (đều ở Vạn Yêu Lâm):
+- **Đang có ở Thần Thảo Cốc:**
+  - Linh Thố (Luyện Khí tầng 1): bốn con ở bãi cỏ phía nam ruộng thuốc, quanh toạ độ (−49, −153), và ba con phía đông bãi, quanh (−30, −150).
+  - Độc Phong (Luyện Khí tầng 2): một bầy năm con quanh mấy tổ ong phía nam nhà dược nông, quanh (80, −156).
+- **Đang có ở Vạn Yêu Lâm:**
   - Thanh Lang (Luyện Khí tầng 3): một bầy bốn con ở bãi trống phía bắc Phế Tích Cổ, quanh toạ độ (−134, 36).
   - Độc Chu (Luyện Khí tầng 4): một ổ bốn con quanh (−192, 33) và một ổ hai con cạnh lối rừng, quanh (−185, 8).
   - Thụ Yêu (**tinh anh**, Luyện Khí tầng 5): một con ở bãi trống ngay trước cây tím khổng lồ, quanh (−156, −18).
+- **Linh Thố:**
+  - Hiền, không bao giờ đánh lại. Lại gần khoảng 5,5 m (sau lưng thì gần hơn) hoặc đánh nó thì nó chồm lên ngó một nhịp rồi bỏ chạy, con nào ở gần cũng chạy theo.
+  - Chạy nhanh hơn người đi bộ nhưng cứ ba giây lại phải chậm lại thở, nên đi bộ khéo chặn đầu cũng bắt được; khinh công thì đuổi kịp dễ. Bị đuổi chừng 9 giây mà chưa bắt được thì nó chui xuống hang, khoảng 40 giây sau mới ra lại ở ổ.
+  - Hạ được thì có thể rơi 1–2 Lông Thỏ (70%), Linh Thảo (50%). Sống lại sau 4 phút.
+- **Độc Phong:**
+  - Lại gần tổ khoảng 6,5 m hoặc đánh một con là cả bầy xông ra, bay giật cục quanh người. Hai con có thể lao vào gần như cùng lúc: con ong bốc lên cao, chìa ngòi, vòng đỏ hiện dưới đất rồi nó bổ xuống. Đổi hướng hoặc nhảy lên là né được.
+  - Mỗi vết chích nhẹ (3 khí huyết) nhưng **trúng độc**: mất thêm 1 khí huyết mỗi giây trong 3 giây. Mỗi con chỉ chịu được một hai đòn.
+  - Chạy xa tổ hơn 17 m thì bầy bỏ đuổi. Đi trên đường mòn phía bắc thì không động tới bầy.
+  - Hạ được thì có thể rơi Nọc Ong (50%), Mật Linh Hoa (25%). Sống lại sau 3 phút.
 - **Thụ Yêu:**
   - Đứng im, nhắm mắt, trông như một cây tím nhỏ trong rừng; lâu lâu hé mắt một thoáng. Lại gần khoảng 4 m hoặc đánh nó thì nó hiện nguyên hình. Đánh trước được.
   - **Giáng hai tay:** người chơi ở gần thì nó giơ tay một giây rồi nện xuống, vòng đỏ to ngay trước mặt nó. Lùi ra xa nó là né được. Nện xong nó đứng khựng hơn một giây: lúc phản đòn.
@@ -274,7 +286,7 @@ Kế hoạch đầy đủ ở [KE_HOACH_THE_GIOI.md](KE_HOACH_THE_GIOI.md). Quy 
 | **Huyết Thú Nguyên** | đông | Cao nguyên đất đỏ, Sa Nguyên, hẻm núi, xương thú khổng lồ, trạm thợ săn. |
 | **Yêu Vương Điện** | đông bắc | Thành quỷ đá đen, điện ba tầng, núi lửa, vực dung nham, cầu có kết giới Trúc Cơ. |
 
-Vùng mới đã có điểm hái và ba loài quái đầu tiên (Thanh Lang, Độc Chu, Thụ Yêu ở Vạn Yêu Lâm), chưa có NPC, nhiệm vụ. Tông môn nối với thế giới qua Hộ Sơn Đại Trận (bên dưới).
+Vùng mới đã có điểm hái và năm loài quái đầu tiên (Linh Thố, Độc Phong ở Thần Thảo Cốc; Thanh Lang, Độc Chu, Thụ Yêu ở Vạn Yêu Lâm), chưa có NPC, nhiệm vụ. Tông môn nối với thế giới qua Hộ Sơn Đại Trận (bên dưới).
 
 - **Chơi thử:**
   1. Bấm Play ở `Assets/Scenes/ThanhHuyenTong.unity` hay `TheGioi.unity` đều bắt đầu ở tông môn, cạnh Cổng Tạp Dịch (đang mở scene thế giới thì tự chuyển về tông môn). Đi ra một cổng của tông môn: màn hình đen trong khi các vùng quanh chỗ tới được nạp, rồi hiện ngay, nhân vật đã đứng trên đường ngoài trận môn (lên núi cao như Huyền Tinh cũng không trượt, không bị nền che). Bản build thử có `TheGioi` đứng đầu (bước 8) thì bắt đầu trên truyền tống trận giữa doanh trại Tiên Phong Doanh.

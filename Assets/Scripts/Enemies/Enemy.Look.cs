@@ -19,7 +19,7 @@ namespace PhamNhanVanDao.Enemies
         private DayNightCycle sky;
         private Vector3 headAnchor;
         private int order, facing;
-        private float height, stride, flashUntil, fadeFrom, sunlight = 1f, sunNow = 1f, nextSun, top = 1f;
+        private float height, stride, flashUntil, fadeFrom, sunlight = 1f, sunNow = 1f, nextSun, top = 1f, realSun;
         private bool placed;
         // Signed visual recoil of the breath and small swords. Keep AI, collider and HP untouched.
         internal float StagePressure;
@@ -39,6 +39,7 @@ namespace PhamNhanVanDao.Enemies
             warnFill.enabled = warnRing.enabled = false;
             // đứng sau bờ dốc, gốc cây: phần thân bị che hiện thành bóng mờ như nhân vật
             HinhXuyen.Attach(body);
+            WorldSun.Cast(body);
         }
 
         private SpriteRenderer NewSprite(string label, Sprite sprite, Material material)
@@ -65,12 +66,15 @@ namespace PhamNhanVanDao.Enemies
         {
             if (TongMonView.Active == null)
                 return;
-            bool shown = mood != Mood.Gone;
+            bool shown = mood != Mood.Gone && !Burrowed;
             body.enabled = shown && !Hidden;
             shadow.enabled = shown;
             Warn();
             DrawVenom();
             DrawRoots();
+            DrawDust();
+            DrawSpores();
+            DrawWave();
             if (!shown)
                 return;
 
@@ -83,13 +87,9 @@ namespace PhamNhanVanDao.Enemies
             placed = true;
             transform.position = feet;
 
-            float hop = mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
+            float hop = kind.Flies ? Altitude() : mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
-            float press=mood==Mood.Dead ? 0f : StagePressure;
-            float amount=Mathf.Abs(press)*(kind.Steady ? .32f : 1f);
-            TongMonView.Stand(body.transform, at, new Vector3(1+.05f*amount,1-.105f*amount,1));
-            if(press!=0 && !kind.Steady)
-                body.transform.rotation*=Quaternion.Euler(0,0,-9f*press);
+            TongMonView.Stand(body.transform, at, Vector3.one);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
             // để mặt đất phía trước không cắt mất chân (hình nghiêng 30°, mặt đất dốc 60° theo hướng nhìn).
             body.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
@@ -132,6 +132,14 @@ namespace PhamNhanVanDao.Enemies
                 return still;
             if (HangFrame() is { } hang)
                 return sheet.Get(EnemySheet.Hang, facing, hang);
+            if (FlightFrame() is { } flying)
+                return flying;
+            if (MeekFrame() is { } meek)
+                return meek;
+            if (ThreatFrame() is { } coiled)
+                return coiled;
+            if (ShellFrame() is { } shelled)
+                return shelled;
             switch (mood)
             {
                 // phun: 0–2 thu mình, 3 phun, 4–5 thu về
@@ -171,7 +179,8 @@ namespace PhamNhanVanDao.Enemies
                 float beat = Time.time * 5f + (id.GetHashCode() & 0xff) * 0.37f;
                 return sheet.Get(EnemySheet.Idle, facing, (int)Mathf.Repeat(beat, n));
             }
-            bool run = speed > (kind.walkSpeed + kind.runSpeed) * 0.33f && sheet.Count(EnemySheet.Run) > 0;
+            // loài hiền nhảy cóc từng nhịp nên không đoán theo tốc độ được: chỉ lúc bỏ chạy mới phi
+            bool run = (kind.Timid ? mood == Mood.Flee : speed > (kind.walkSpeed + kind.runSpeed) * 0.33f) && sheet.Count(EnemySheet.Run) > 0;
             stride = Mathf.Repeat(stride + speed * Time.deltaTime / (run ? kind.runStride : kind.walkStride), 1f);
             string clip = run ? EnemySheet.Run : EnemySheet.Walk;
             return sheet.Get(clip, facing, (int)(stride * Mathf.Max(1, sheet.Count(clip))));
@@ -186,7 +195,8 @@ namespace PhamNhanVanDao.Enemies
             }
             sunNow = Mathf.MoveTowards(sunNow, sunlight, 2.5f * Time.deltaTime);
             float night = sky != null ? sky.Darkness : 0f;
-            Color tint = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, night));
+            realSun = WorldSun.WeightAt(TongMonView.ToView(feet, height));
+            Color tint = ShadeInk();
             if (Time.time < flashUntil)
                 tint = Color.Lerp(tint, HurtTint, 0.85f);
             else if (StagePressure!=0 && mood!=Mood.Dead)
@@ -194,13 +204,19 @@ namespace PhamNhanVanDao.Enemies
             float alpha = Mathf.Clamp01((Time.time - fadeFrom) / 0.7f);
             if (mood == Mood.Dead)
                 alpha *= 1f - Mathf.Clamp01((Age - FallSeconds - LieSeconds) / FadeSeconds);
+            else if (mood == Mood.Hide)
+                alpha *= 1f - Mathf.Clamp01(Age / BurrowSeconds);
             // lên gần chỗ nấp thì khuất dần vào tán lá
             tint.a = alpha * (1f - Mathf.InverseLerp(0.8f, 1f, High)) * Veil();
             body.color = tint;
             Color dark = ShadowColor;
-            dark.a *= alpha * Mathf.Lerp(0.45f, 1f, sunNow) * Mathf.Lerp(1f, 0.5f, night) * (1f - 0.45f * High);
+            dark.a *= alpha * Mathf.Lerp(0.45f, 1f, sunNow) * Mathf.Lerp(1f, 0.5f, night) * (1f - 0.45f * High) * (1f - realSun);
             shadow.color = dark;
         }
+
+        /// <summary>Màu của hình trong bóng râm lúc này; chỗ có nắng và bóng thật (<see cref="WorldSun"/>) thì để trắng.</summary>
+        private Color ShadeInk() => Color.Lerp(ShadeTint, Color.white,
+            Mathf.Lerp(Mathf.Lerp(sunNow, 1f, sky != null ? sky.Darkness : 0f), 1f, realSun));
 
         /// <summary>
         /// Vòng đỏ dưới đất ở chỗ sắp cắn: viền đứng yên, nền đỏ loang từ giữa ra, đầy viền là cắn. Phun nọc thì đầy viền là
@@ -208,6 +224,8 @@ namespace PhamNhanVanDao.Enemies
         /// </summary>
         private void Warn()
         {
+            if (WarnShell())
+                return;
             bool bite = mood is Mood.Windup or Mood.Leap, on = bite || venomFlying || mood == Mood.Spit;
             warnRing.enabled = warnFill.enabled = on;
             if (!on)
@@ -223,6 +241,8 @@ namespace PhamNhanVanDao.Enemies
             Vector3 at = TongMonView.ToView(centre, TongMonView.HeightAt(centre) + 0.04f) + new Vector3(0f, 0f, -0.6f);
             Quaternion flat = TongMonView.GroundRotation * Quaternion.Euler(90f, 0f, 0f);
             float across = radius * 2f / 0.95f;         // mép ngoài của hình vòng nằm ở 0,95 nửa cạnh
+            // cỏ rạp xuống trong vòng, không che mất chỗ sắp bị đánh
+            WorldSun.Flatten(TongMonView.GroundPoint(centre), radius);
             ring.transform.SetPositionAndRotation(at, flat);
             fill.transform.SetPositionAndRotation(at, flat);
             ring.transform.localScale = new Vector3(across, across, 1f);

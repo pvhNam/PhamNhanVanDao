@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.Player;
 using PhamNhanVanDao.SkillTrial;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,7 +22,7 @@ namespace PhamNhanVanDao.World
         public readonly MountainForm Mountain = new();
         public bool Manifesting => Mountain.Active;
         public bool PalmStrike => Skill?.id == MountainArt.Id;
-        public bool EmptyHands => PalmStrike || Skill?.IsFlame==true || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
+        public bool EmptyHands => PalmStrike || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -98,10 +99,7 @@ namespace PhamNhanVanDao.World
         }
         public float Pose(int axis) => Casting ? SectArts.Motion[Skill.id].Sample(axis,Frame) : 0;
         public float Cooldown(TrialSkill s) => !FreePractice && readyAt.TryGetValue(s.id,out float at) ? Max(0,at-Time.time) : 0;
-        public float Cost(TrialSkill s) => s.IsLotus ? SaveGame.Player.QiLimit : s.qi*(1-bag.FocusBonus*.01f);
-        internal static bool LotusCharged => SaveGame.Player.qi>=SaveGame.Player.QiLimit;
-        internal static int QiPercent => Clamp(FloorToInt(SaveGame.Player.qi*100/SaveGame.Player.QiLimit),0,100);
-        internal const string LotusRecovery="Tu luyện [C] hoặc dùng đan để hồi đầy linh lực";
+        public float Cost(TrialSkill s) => s.qi*(1-bag.FocusBonus*.01f);
 
         private void LoadSkills()
         {
@@ -351,6 +349,7 @@ namespace PhamNhanVanDao.World
         }
 
         private readonly List<Post> opponents = new();
+        private readonly List<Post> rushTargets = new();
         private int fieldCast, fieldBeat;
 
         internal IReadOnlyList<Post> Rivals => opponents;
@@ -514,7 +513,9 @@ namespace PhamNhanVanDao.World
                 if(chosen.id==CrimsonArts.Ward)
                 {
                     Goal=Start;
-                    Rush.Reset(System.Array.IndexOf(Posts,target),Start);
+                    rushTargets.Clear();
+                    rushTargets.AddRange(SkillTargets());
+                    Rush.Reset(rushTargets.IndexOf(target),Start);
                     BypassYardBases(chosen.radius);
                 }
                 Arrival=chosen.contacts[0];
@@ -542,7 +543,7 @@ namespace PhamNhanVanDao.World
             Say(palm ? Mountain.AttackName : chosen.name,Min(Length+1,2.5f));
         }
 
-        private Vector2? RushTarget(int i) => InSight(Posts[i],Start,Skill.radius) ? Posts[i].Feet : null;
+        private Vector2? RushTarget(int i) => InSight(rushTargets[i],Start,Skill.radius) ? rushTargets[i].Feet : null;
 
         // Only the small training-post feet can be crossed. Keep walls and
         // all other scenery solid, including between physics steps.
@@ -584,7 +585,7 @@ namespace PhamNhanVanDao.World
             {
                 if(Beat>0) MoveHero(feet,Rush.To);
                 feet=view.transform.position;
-                Rush.Plan(Skill,Beat,Start,feet,Posts.Length,RushTarget,RushClear);
+                Rush.Plan(Skill,Beat,Start,feet,rushTargets.Count,RushTarget,RushClear);
             }
             // Stop at the contact instant before advancing the remainder of this frame.
             float at=Beat<Skill.contacts.Length ? Min(Age,Skill.contacts[Beat]) : Age;
@@ -611,10 +612,10 @@ namespace PhamNhanVanDao.World
                 bool final=Beat==Skill.contacts.Length;
                 if(final && Skill.id is CrimsonArts.Triad or CrimsonArts.Prison)
                     Quake=CrimsonArts.Shake(Skill,true);
-                for(int j=0;j<Posts.Length;j++)
+                foreach(var post in SkillTargets())
                 {
-                    var post=Posts[j];
-                    if(rush && !final && !Rush.Reached(j,feet,post.Feet)) continue;
+                    if(rush && !final && (Rush.Slot<0 || !Rush.Reached(rushTargets.IndexOf(post),feet,post.Feet,
+                        post.Opponent==null ? .05f : .35f))) continue;
                     if(!CrimsonArts.InZone(Skill,Goal,post.Feet,post==Targets[0]) ||
                        !InSight(post,rush?Start:feet,Skill.range+Skill.radius)) continue;
                     if(rush && !final && !Clear(feet,post.Feet-feet,.045f,forAttack:true)) continue;
@@ -624,8 +625,8 @@ namespace PhamNhanVanDao.World
                     var delta=post.Feet-(cage || final && CrimsonArts.RadialFinish(Skill)?Goal:feet);
                     var dir=(rush && !final) || delta.sqrMagnitude<.001f ? Aim : delta.normalized;
                     int total=Damage(Skill.power*(pierce?CrimsonArts.PierceBonus:1f),post);
-                    post.Hit(i,CrimsonArts.Portion(Skill,i,total),dir,
-                        fracture ? "Phá giáp" : pierce ? "Xuyên giáp" : Skill.name,Skill.id);
+                    SkillHit(post,i,CrimsonArts.Portion(Skill.id,Skill.contacts.Length,i,total),dir,
+                        fracture ? "Phá giáp" : pierce ? "Xuyên giáp" : Skill.name,Skill.id,i);
                     if(post.Hp==0) post.StandAfter=Max(2f,SkillTempo.ToSeconds(Length-Age)+.32f);
                     if(fracture) post.BrokenUntil=Time.time+Skill.duration;
                     Landed++;
@@ -900,14 +901,17 @@ namespace PhamNhanVanDao.World
             {
                 int i=Beat++;
                 Quake=HeavenScroll.Shock(i);
-                foreach(var post in Posts)
+                foreach(var post in SkillTargets())
                 {
                     if(!post.Placed || post.Hp<=0 || (!post.Seal.Held && !InsideSeal(post))) continue;
                     var delta=post.Feet-Goal;
-                    if(i==1) post.Seal.Catch(Skill.contacts[i],post.AirHeight);
-                    if(i==2) post.Slam();
-                    post.Hit(i,Damage(HeavenScroll.Power(Skill,i),post),delta.sqrMagnitude>.001f ? delta.normalized : Aim,
-                        Skill.name,Skill.id);
+                    if(post.Opponent==null)
+                    {
+                        if(i==1) post.Seal.Catch(Skill.contacts[i],post.AirHeight);
+                        if(i==2) post.Slam();
+                    }
+                    SkillHit(post,i,Damage(HeavenScroll.Power(Skill,i),post),delta.sqrMagnitude>.001f ? delta.normalized : Aim,
+                        Skill.name,Skill.id,i);
                     if(post.Hp==0) post.StandAfter=Max(2,SkillTempo.ToSeconds(Length-Age)+.32f);
                     Landed++;
                 }

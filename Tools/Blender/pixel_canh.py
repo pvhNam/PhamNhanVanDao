@@ -5,7 +5,7 @@
     …/python.exe Tools/Blender/pixel_canh.py che <thư mục ra> Assets/Art/TheGioi        (bản đồ che, sau khi đủ mọi ô)
 
 Ra <vùng>/Tiles/<lớp>_<hàng>_<cột>.png như Assets/Art/TheGioi: A_ cảnh, B_ cảnh khi vật che ẩn đi, D_ độ sâu, O_ số hiệu vật
-che (16 bit), L_ đèn đêm, M_ mặt nạ chuyển động.
+che (16 bit), L_ đèn đêm, M_ mặt nạ chuyển động. Ô nào có vật thấp hay đá nằm sau vật che thì có thêm E_: độ sâu của chúng (16 bit).
 
 Lưới vẽ 24 điểm mỗi mét, thẳng hàng với tông môn (nền cỏ, vách núi lấy từ SectTerrain.png, VachNuiPixel.png). Mỗi ô 768 điểm.
 Cách vẽ:
@@ -124,6 +124,7 @@ class Dat:
         lw = lab(w.reshape(-1, 3)).reshape(w.shape)
         xanh = lw[..., 1] < -0.028           # rêu bám trên vách
         self.vach_l, self.vach_reu = lw[..., 0], xanh
+        self.vach_xanh = (lw[..., 1] < -.045) & (lw[..., 2] > .02)     # cỏ, dây leo xanh tươi bám trên vách
 
     def nen(self, *tang):
         return sum(k * nhieu(self.x, self.y, n, h, V) for n, k, h in tang)
@@ -366,6 +367,78 @@ def loi_mon(P, x, y):
         d[..., 1] = np.minimum(d[..., 1], 1 - c)            # không còn đá lộ
 
 
+def nap_bac(the_gioi):
+    """Lưới bờ bậc của các vùng có <vùng>_Bank.bytes (the_gioi.step_banks): {gốc, cỡ ô, phủ, trên, dưới, gần}. phủ: 1 ở
+    sườn bậc (đã làm mịn mép ô lưới), trên/dưới: độ cao mặt bậc phía trên, phía dưới sườn, gần: cách chỗ đi được
+    không quá BAC_GAN mét."""
+    ra = []
+    for f in sorted(glob.glob(os.path.join(the_gioi, "*", "*_Bank.bytes"))):
+        v = os.path.basename(f)[:-len("_Bank.bytes")]
+        p = os.path.join(the_gioi, v, v)
+        with open(p + ".json", encoding="utf-8") as fh:
+            g = json.load(fh)["grid"]
+        co = (g["ny"], g["nx"])
+        b, h = np.fromfile(f, np.uint8).reshape(co), np.fromfile(p + "_Height.bytes", "<i2").reshape(co) * .01
+        gy, gx = np.gradient(h, g["cell"])
+        s = ((b & 1 > 0) & (np.hypot(gx, gy) > BAC_DOC)).astype(float)
+        s = np.where(sum(lan(s, j, i, 0) for j in (-1, 0, 1) for i in (-1, 0, 1)) >= 3, s, 0)      # ô lẻ thì bỏ
+        mo = sum(k * lan(s, j, i, 0) for j, i, k in ((0, 0, .36), (1, 0, .12), (-1, 0, .12), (0, 1, .12), (0, -1, .12),
+                                                     (1, 1, .04), (1, -1, .04), (-1, 1, .04), (-1, -1, .04)))
+        tren, duoi = np.where(s > 0, h, -1e3), np.where(s > 0, h, 1e3)
+        for _ in range(5):                                 # lan 1,25 m: qua hết bề ngang sườn, chưa sang bậc khác
+            tren = np.max([lan(np.maximum(tren, np.where(mo > 0, h, -1e3)), j, i, -1e3) for j in (-1, 0, 1) for i in (-1, 0, 1)], 0)
+            duoi = np.min([lan(np.minimum(duoi, np.where(mo > 0, h, 1e3)), j, i, 1e3) for j in (-1, 0, 1) for i in (-1, 0, 1)], 0)
+        # có ô đi được trong ô vuông BAC_GAN mét quanh nó không: đếm bằng bảng tổng dồn
+        n = round(BAC_GAN / g["cell"])
+        c = np.pad((b == 0).astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        j0, j1 = (np.clip(np.arange(co[0]) + k, 0, co[0])[:, None] for k in (-n, n + 1))
+        i0, i1 = (np.clip(np.arange(co[1]) + k, 0, co[1])[None] for k in (-n, n + 1))
+        gan = c[j1, i1] - c[j0, i1] - c[j1, i0] + c[j0, i0] > 0
+        ra.append(dict(x0=g["x0"], y0=g["y0"], cell=g["cell"], phu=mo, tren=tren, duoi=duoi, gan=gan))
+    return ra
+
+
+BAC_DOC = .75        # sườn dốc hơn chừng này (m/m) mới vẽ vách đá; ngưỡng chặn đi bộ là the_gioi_dat.SLOPE_WALK
+CO_LOAI, DA_LOAI = ("co", "co_rung", "la"), ("da", "da_do", "bazan")
+VACH_CUA = dict(do="da_do", cat="da_do", da_do="da_do", tro="bazan", bazan="bazan")      # đất nào thì vách đá ấy, còn lại đá xám
+BAC_GAN = 6.0        # chỉ đổi tuyết thành vách ở sườn cách chỗ đi được không quá chừng này (m), núi tuyết xa giữ nguyên
+BAC_CAO = 4.2        # sườn cao hơn chừng này (m) là vách núi: chỉ có đá, không vẽ mép cỏ và chân vách
+
+
+def bo_bac(bac, x, y):
+    """(phủ 0..1, chiều cao sườn, có gần chỗ đi được không) của bờ bậc ở các điểm mặt bằng."""
+    phu, cao, gan = np.zeros(x.shape), np.zeros(x.shape), np.zeros(x.shape, bool)
+    for b in bac:
+        fx, fy = (x - b["x0"]) / b["cell"] - .5, (y - b["y0"]) / b["cell"] - .5
+        h, w = b["phu"].shape
+        m = (fx >= 0) & (fy >= 0) & (fx < w - 1) & (fy < h - 1)
+        if not m.any():
+            continue
+        i, j = np.floor(fx[m]).astype(int), np.floor(fy[m]).astype(int)
+        tx, ty = fx[m] - i, fy[m] - j
+        lay = lambda a: (a[j, i] * (1 - tx) + a[j, i + 1] * tx) * (1 - ty) + (a[j + 1, i] * (1 - tx) + a[j + 1, i + 1] * tx) * ty
+        phu[m] = np.maximum(phu[m], lay(b["phu"]))
+        q = b["tren"][j, i] - b["duoi"][j, i]
+        cao[m] = np.maximum(cao[m], np.where(np.abs(q) < 50, q, 0))
+        gan[m] |= b["gan"][j, i]
+    return phu, cao, gan
+
+
+def chuoi_doc(m):
+    """Với mỗi điểm của mặt nạ m: cách đầu trên, cách đầu dưới của đoạn dọc liền nhau chứa nó (điểm)."""
+    h, w = m.shape
+    tren, duoi = np.zeros((h, w), int), np.zeros((h, w), int)
+    dem = np.zeros(w, int)
+    for j in range(h):
+        dem = np.where(m[j], dem + 1, 0)
+        tren[j] = dem - 1
+    dem = np.zeros(w, int)
+    for j in range(h - 1, -1, -1):
+        dem = np.where(m[j], dem + 1, 0)
+        duoi[j] = dem - 1
+    return tren, duoi
+
+
 def trung_vi(a):
     return np.median(np.stack([lan(a, j, i) for j in (-1, 0, 1) for i in (-1, 0, 1)]), 0)
 
@@ -411,6 +484,14 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
     loai = np.zeros((h, w), int)
     for k, (_, m) in enumerate(kt):
         loai[m] = k
+    # sườn bậc thang (bờ bậc phải nhảy qua): vách đá, mép cỏ rủ vẽ sau khi tô bóng
+    u_, d_ = u0 + (i - le + .5) / G, np.where(sau > 5e3, 0, sau)
+    y_ = S30 * v + C30 * d_
+    phu, cao_bac, gan_bac = bo_bac(KHO.get("bac", ()), u_ + n1 * .6, y_ + n1 * .3)      # mép lượn theo nhiễu, không thẳng đuột
+    bac = la_dat & (phu + (bam(gx // 2, gy // 2, 141) - .5) * .10 > .5) & (cao_bac > .7)
+    ten_dat = [n for n, _ in kt]
+    bac &= (loai != ten_dat.index("tuyet")) | gan_bac      # tuyết trên núi xa thì để nguyên
+    loai = np.where(bac, np.array([ten_dat.index(VACH_CUA.get(n, "da")) for n in ten_dat])[loai], loai)
     for k, (n, _) in enumerate(kt):
         m = la_dat & (loai == k)
         if not m.any():
@@ -434,6 +515,9 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
     ra[go] *= np.array([.62, .64, .72])
     go2 = la_dat & lan(go, 1, 0) & (bam(gx, gy, 74) > .45)
     ra[go2] *= np.array([.82, .84, .88])
+    if bac.any():
+        ve_bo_bac(ra, D, bac & (cao_bac < BAC_CAO), la_dat & ~(bac & (cao_bac >= BAC_CAO)), sau, gx, gy, np.where(da, tn, np.clip(tn, .5, 1)),
+                  np.array(ten_dat)[loai])
     # ---- vật
     vat = kieu == "vat"
     if vat.any():
@@ -572,6 +656,9 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
         dam = np.where(m, np.where(cung, np.clip((sau - lan(sau, a, b) - .55) / 6, 0, .7), 1), dam)
     dam = dam[..., None]
     ra = np.where(suon[..., None], ms * (.80 - .46 * dam) + np.array([.045, .062, .10]) * dam, ra)
+    if KHO.get("bac"):                                 # bờ bậc quay lưng về camera: sườn khuất, chỉ thấy mép
+        phu, cao_bac, _ = bo_bac(KHO["bac"], u_, y_ + .6)
+        ve_mep_khuat(ra, D, la_dat & ~vien & ~bac & ((phu > .3) & (cao_bac > .7)), la_dat & ~vien, sau, np.array(ten_dat)[loai], gx, np.clip(tn, .5, 1))
     sau_ra = np.where(vien, gan, sau_ra)
     # chân vật chạm đất: một vệt tối
     cham = la_dat & ~vien & lan(vat, 1, 0)
@@ -582,7 +669,106 @@ def ve(L, so, u0, v0, D, chat, tb, le=0, nha=(), ten_vat=()):
     ma[vien | suon] = 0
     chay = np.where(nuoc & (ma > 0), huong_chay(u0 + (i - le + .5) / G, v0 + O - (j - le + .5) / G, sau), 0)
     dong = np.stack([ma * 28 / 255, toi, chay], -1)
-    return np.clip(ra, 0, 1), sau_ra, so_ra, dict(kieu=kieu, phat=phat, dong=dong, huong=np.where(((kieu == "dat") | nuoc)[..., None], [0, 0, 1.0], huong))
+    return np.clip(ra, 0, 1), sau_ra, so_ra, dict(vat=P["vat"], kieu=kieu, phat=phat, dong=dong, huong=np.where(((kieu == "dat") | nuoc)[..., None], [0, 0, 1.0], huong))
+
+
+def ve_bo_bac(ra, D, bac, la_dat, sau, gx, gy, t, loai):
+    """Mép bờ bậc. Bậc trên là cỏ: cỏ rủ, dây leo (lấy từ tấm vách của tông môn); tuyết: lớp tuyết dày trùm mép; đất, cát,
+    tro: mép đất lở nhô ra. Chân vách có vệt tối, giáp cỏ thì thêm bụi cỏ. loai: tên loại đất từng điểm."""
+    a = D.vach                                             # tấm vách đủ 128 hàng: mép cỏ ở trên, chân vách ở dưới
+    tren, duoi = chuoi_doc(bac)
+    j0 = np.maximum(tren, 0)
+    noi = lan(bac, 1, 0, False)
+    dat_tren = la_dat & ~bac
+    # đầu trên của đoạn dọc có giáp đất (không phải bị vật hay sườn khác che ngang) thì mới có mép cỏ
+    dau = bac & ~noi & lan(dat_tren, 1, 0, False) & (np.abs(lan(sau, 1, 0) - sau) < .5)
+    h, w = bac.shape
+    la_co, la_da = np.isin(loai, CO_LOAI), np.isin(loai, DA_LOAI)
+    tren_co, tren_da = lan(la_co, 1, 0, False), lan(la_da, 1, 0, False)
+
+    def xuoi(d0):                                          # loang từ đầu vách xuống hết đoạn dọc
+        ra_, dem = np.zeros((h, w), bool), np.zeros(w, bool)
+        for j in range(h):
+            dem = np.where(bac[j], np.where(dau[j], d0[j], dem & noi[j]), False)
+            ra_[j] = dem
+        return ra_
+
+    co_mep, dat_mep = xuoi(dau & tren_co), xuoi(dau & ~tren_co & ~tren_da)
+    if dat_mep.any():
+        tuyet_mep = xuoi(dau & (lan(loai, 1, 0, "") == "tuyet"))
+        dai_ = np.where(tuyet_mep, 4 + 7 * bam(gx // 4, gx * 0, 143) + 2 * bam(gx // 2, gx * 0, 144), 2 + 3 * bam(gx // 3, gx * 0, 145) + 1.5 * bam(gx, gx * 0, 146))
+        j_, i_ = np.mgrid[:h, :w]
+        soi_ = np.clip(j_ - 2 * j0 - 1, 0, h - 1)          # chất của mép: soi gương mặt đất ngay phía trên
+        goc = ra.copy()
+        c = np.where((dat_tren[soi_, i_] & ~la_da[soi_, i_])[..., None], goc[soi_, i_], goc[np.clip(j_ - j0 - 1, 0, h - 1), i_])
+        k = dat_mep & (j0 < dai_)
+        sang = np.where(j0 < 1, 1.10, np.where(j0 + 1.5 > dai_, .74, .94))
+        ra[k] = np.clip(c * sang[..., None], 0, 1)[k]
+        k = dat_mep & (j0 >= dai_) & (j0 < dai_ + 2)
+        ra[k] *= np.array([.50, .52, .60])
+    x = gx % a.shape[1]
+    m = co_mep & (j0 < 46)
+    c = a[np.minimum(j0, 45), x]
+    k = m & ((j0 < 9) | (D.vach_xanh[np.minimum(j0, 45), x] & (j0 < 40)))
+    ra[k] = (c * (.30 + .70 * np.clip(t, 0, 1))[..., None])[k]
+    # chân vách: cụm cỏ của tấm vách, ngay dưới là vệt tối trên bãi cỏ
+    can = bac & ~lan(bac, -1, 0, False) & lan(dat_tren, -1, 0, False)
+    chan_co = lan(la_co, -1, 0, False)
+    co_chan = np.zeros((h, w), bool)
+    dem = np.zeros(w, bool)
+    for j in range(h - 1, -1, -1):
+        dem = np.where(bac[j], np.where(can[j], chan_co[j], dem), False)
+        co_chan[j] = dem
+    d = np.clip(duoi, 0, 13)
+    k = co_chan & (duoi < 13) & D.vach_xanh[127 - d, x] & ~(co_mep & (j0 < 12))
+    ra[k] = (a[127 - d, x] * (.30 + .70 * np.clip(t, 0, 1))[..., None])[k]
+    bong_ = np.zeros((h, w))
+    for n, s in ((1, .52), (2, .60), (3, .70), (4, .80), (5, .88), (6, .94)):
+        q = dat_tren & (bong_ == 0) & lan(can, n, 0, False)
+        bong_[q] = s
+    q = bong_ > 0
+    ra[q] *= bong_[q][:, None] * np.array([.94, .97, 1.06])
+    # mép cỏ sáng ngay trên đầu vách, để bậc trên nổi lên
+    for n, s in ((1, 1.26), (2, 1.13)):
+        q = dat_tren & lan(dau, -n, 0, False)
+        ra[q] = np.clip(ra[q] * np.array([s, s, s * .94]), 0, 1)
+
+
+def ve_mep_khuat(ra, D, mep, la_dat, sau, loai, gx, t):
+    """Mép bờ bậc mà sườn nằm khuất phía sau: viền cỏ rủ ở mép (đất, tuyết: một nét sáng), nét tối và bóng đổ xuống bậc
+    dưới (phía trên màn hình)."""
+    gom = lambda m, js, is_: np.any([lan(m, j, i, False) for j in js for i in is_], 0)
+    xa = np.maximum(np.where(lan(sau, 1, 0) < 5e3, lan(sau, 1, 0), 0), np.where(lan(sau, 2, 0) < 5e3, lan(sau, 2, 0), 0))
+    # điểm ngay trên đã là bậc dưới, xa hơn hẳn; bậc dưới khác loại đất (cát, đất đỏ vùng bên) thì nét viền sẵn có đủ rõ
+    dau = la_dat & (xa - sau > .35) & gom(mep, (-3, 0, 3), (-3, 0, 3)) & (lan(loai, 3, 0) == loai)
+    dau &= ~np.isin(loai, DA_LOAI)                         # sườn đá che sườn đá: hình phiến đá đã đủ rõ
+    for _ in range(3):                                     # nối các cột bị hụt trên mép chéo
+        dau |= la_dat & gom(dau, range(-3, 4), (1,)) & gom(dau, range(-3, 4), (-1,)) & ~gom(dau, range(-3, 4), (0,))
+    dau &= sum(lan(dau, 0, i, False).astype(int) + lan(dau, 1, i, False) + lan(dau, -1, i, False) for i in range(-6, 7)) > 7
+    if not dau.any():
+        return
+    x = gx % D.vach.shape[1]
+    # bậc dưới: bóng tối dần về phía mép; mép gần như dựng đứng thì bóng đổ dọc nhìn thành sọc, bỏ
+    ngang = dau & gom(dau, range(-2, 3), (1, 2)) & gom(dau, range(-2, 3), (-1, -2))
+    nhe = np.isin(loai, ("tuyet", "cat"))                  # nền sáng: bóng nhẹ hơn
+    xong = np.zeros(sau.shape, bool)
+    for n in range(1, 13):
+        q = lan(ngang, -n, 0, False) & la_dat & ~xong & (sau - lan(sau, -n, 0) > .3)
+        xong |= q
+        s = np.where(nhe, .58 if n < 3 else .70 + .024 * n, .34 if n < 3 else .50 + .04 * n)
+        ra[q] *= (np.array([.94, .97, 1.05]) * s[..., None])[q]
+    # viền cỏ của tấm vách, ngọn cỏ nhô qua mép hai điểm
+    co_ = dau & np.isin(loai, CO_LOAI)
+    dat_ = dau & ~np.isin(loai, CO_LOAI + DA_LOAI)
+    for n, s in ((0, 1.24), (1, 1.12)):
+        q = lan(dat_, n, 0, False) & la_dat & ~lan(dat_, n - 1, 0, False) if n else dat_
+        ra[q] = np.clip(ra[q] * np.array([s, s, s * .96]), 0, 1)
+    xong[:] = False
+    dau = co_
+    for n in range(12):
+        q = lan(dau, n - 2, 0, False) & la_dat & ~xong & D.vach_xanh[n, x]
+        xong |= lan(dau, n - 2, 0, False)
+        ra[q] = (D.vach[n, x] * (.30 + .70 * t)[..., None])[q]
 
 
 def tam_tien(rong, hat):
@@ -987,18 +1173,72 @@ def trung_binh(lop, ds, song):
     return {k: (np.array(v[0]), v[1], v[2]) for k, v in r.items()}
 
 
+# phần chân đứng lên được của các vật thấp: mặt bậc trên đường, mặt đài truyền tống trận
+MAT_DUNG = re.compile(r"bậc đường .* bậc \d|array (top|ring|rune|heart)")
+KE_CHAN = .08        # mặt đứng ghi lùi ra sau mặt đi lại chừng này (m) để bàn chân không bị cắt
+
+
+def nap_mat_di(the_gioi):
+    """Độ cao mặt đi lại của mọi vùng (<vùng>_Height.bytes), kể cả mặt bậc, mặt đài: [(gốc x, gốc y, cỡ ô, lưới)]."""
+    ra = []
+    for f in sorted(glob.glob(os.path.join(the_gioi, "*", "*_Height.bytes"))):
+        with open(f[:-len("_Height.bytes")] + ".json", encoding="utf-8") as fh:
+            g = json.load(fh)["grid"]
+        ra.append((g["x0"], g["y0"], g["cell"], np.fromfile(f, "<i2").reshape(g["ny"], g["nx"]) * .01))
+    return ra
+
+
+def cao_mat_di(x, y):
+    h = np.full(x.shape, np.nan)
+    for x0, y0, c, luoi in KHO["mat_di"]:
+        fx, fy = (x - x0) / c - .5, (y - y0) / c - .5
+        m = np.isnan(h) & (fx >= 0) & (fy >= 0) & (fx < luoi.shape[1] - 1) & (fy < luoi.shape[0] - 1)
+        i, j = np.floor(fx[m]).astype(int), np.floor(fy[m]).astype(int)
+        tx, ty = fx[m] - i, fy[m] - j
+        h[m] = (luoi[j, i] * (1 - tx) + luoi[j, i + 1] * tx) * (1 - ty) + (luoi[j + 1, i] * (1 - tx) + luoi[j + 1, i + 1] * tx) * ty
+    return h
+
+
+def vat_thap(D_, O_, vat, u0, v0):
+    """Vật thấp (bậc đá trên đường, đài trận, luống thuốc, rào: canh.json, mục thap) không ghi số hiệu, nên lúc nào cũng
+    ghi độ sâu thật và che phần thân đứng sau nó; trước kia chúng mang số hiệu để nhân vật luôn vẽ đè lên, thành ra đứng
+    ngoài bậc đá mà như đi xuyên vào trong. Mặt bậc, mặt đài thì độ sâu lùi về mặt đi lại (chân đi theo dốc thẳng, còn mặt
+    bậc nhấp nhô cao hơn tới một bậc), không thì bàn chân người đứng trên đó bị cắt."""
+    thap = np.isin(O_, KHO["canh"].get("thap", ()))
+    ten = np.array([False] + [bool(MAT_DUNG.match(t)) for t in KHO["canh"]["mau"]])
+    di = ten[vat]
+    di |= (lan(di, 1, 0) | lan(di, -1, 0) | lan(di, 0, 1) | lan(di, 0, -1)) & thap          # nét viền sát mặt đứng
+    di &= thap | (O_ == 0)
+    D_, O_ = D_.copy(), np.where(thap, 0, O_)
+    j, i = np.nonzero(di)
+    if not len(j):
+        return D_, O_
+    x, v, d = u0 + (i + .5) / G, v0 + O - (j + .5) / G, D_[j, i]
+    y0 = S30 * v + C30 * d
+    dy = np.arange(-.6, .601, .05)
+    y = y0[:, None] + dy
+    f = S30 * y + C30 * cao_mat_di(np.broadcast_to(x[:, None], y.shape), y) - v[:, None]    # > 0: tia nhìn đã xuống dưới mặt
+    cat = (f[:, :-1] <= 0) & (f[:, 1:] > 0)
+    k = np.where(cat, np.abs(dy[:-1] + .025), 9).argmin(1)
+    n = np.arange(len(j))
+    a, b = f[n, k], f[n, k + 1]
+    y = y0 + dy[k] + .05 * np.where(cat[n, k], -a / np.where(cat[n, k], b - a, 1), 0)
+    D_[j, i] = np.where(cat[n, k], np.maximum(d, (y - S30 * v) / C30 + KE_CHAN), d + KE_CHAN)
+    return D_, O_
+
+
 KHO = {}
 
 
-def mo_kho(lop, cay, duong, tb, giu=()):
+def mo_kho(lop, cay, duong, tb, giu=(), bac=(), mat_di=()):
     DUONG.update(duong)
     with open(os.path.join(lop, "canh.json"), encoding="utf-8") as fh:
         MAT_TIEN["anh"] = anh(os.path.join(DUONG["thht"], "ThanNhaPixel.png"))
-        KHO.update(lop=lop, canh=json.load(fh), D=Dat(), C=Cay(cay), tb=tb, giu=giu)
+        KHO.update(lop=lop, canh=json.load(fh), D=Dat(), C=Cay(cay), tb=tb, giu=giu, bac=bac, mat_di=mat_di)
 
 
 def ve_o(viec):
-    """Vẽ một ô: A_, D_, O_, L_, M_ từ lớp thô A, B_ từ lớp thô B."""
+    """Vẽ một ô: A_, D_, O_, L_, M_ từ lớp thô A, B_, E_ từ lớp thô B."""
     n, b, ra = viec
     lop, canh = KHO["lop"], KHO["canh"]
     r, c = map(int, n.split("_"))
@@ -1020,10 +1260,13 @@ def ve_o(viec):
     co_hinh = mem != sau                                   # chỗ có cây đá dán lên: không phát sáng, không gợn nước
     mo = np.ones((N, N))
     ghi(np.dstack([hinh, mo]), os.path.join(ra, f"{b}_{n}.png"))
-    if b == "A":
-        e = np.clip((D_ + DO_SAU) / (2 * DO_SAU), 0, 1) * 65535
-        ghi16(np.where(D_ > 5e3, 65535, np.round(e)), os.path.join(ra, f"D_{n}.png"))
-        ghi16(O_, os.path.join(ra, f"O_{n}.png"))
+    d_ghi, o_ghi = vat_thap(D_, O_, them["vat"], u0, v0)
+    e = np.where(d_ghi > 5e3, 65535, np.round(np.clip((d_ghi + DO_SAU) / (2 * DO_SAU), 0, 1) * 65535))
+    if b == "B":                                           # vật thấp và đá, thấy được cả khi vật che phía trước mờ đi
+        ghi16(np.where(np.isin(O_, canh.get("thap", ())) | (D_ != sau), e, 65535), os.path.join(ra, f"E_{n}.png"))
+    else:
+        ghi16(e, os.path.join(ra, f"D_{n}.png"))
+        ghi16(o_ghi, os.path.join(ra, f"O_{n}.png"))
         them["dong"][co_hinh] = [0, 1, 0]
         them["dong"][..., 2] = np.where(co_hinh, la, them["dong"][..., 2])
         them["phat"][co_hinh] = 0
@@ -1032,6 +1275,23 @@ def ve_o(viec):
         ghi(np.dstack([den_dem(hinh, D_, them["phat"], canh.get("den", []), u0, v0, them["huong"]), mo]),
             os.path.join(ra, f"L_{n}.png"))
     return n, b
+
+
+def loc_sau(thu, thu_goc):
+    """Lớp E_ (độ sâu của vật thấp, đá nằm sau vật che) chỉ giữ điểm nào có vật che ở lớp O_ phủ lên; ô không có điểm nào
+    thì bỏ tệp. Thiếu lớp này thì vật che vừa mờ đi là nhân vật vẽ đè lên mọi thứ sau nó: đứng ngoài lan can bậc đá mà như đi
+    xuyên vào trong. Trả về số điểm giữ lại."""
+    def o_cua(n):
+        return next(p for p in (os.path.join(t, f"O_{n}.png") for t in (thu, thu_goc)) if os.path.exists(p))
+    giu = 0
+    for p in sorted(glob.glob(os.path.join(thu, "E_*.png"))):
+        doc = lambda q: oiio.ImageBuf(q).get_pixels(oiio.UINT16)[..., 0].astype(int)
+        e = np.where(doc(o_cua(os.path.basename(p)[2:-4])) > 0, doc(p), 65535)
+        os.remove(p)
+        if (e < 65535).any():
+            ghi16(e, p)
+            giu += int((e < 65535).sum())
+    return giu
 
 
 def che(ra, goc, vung):
@@ -1074,6 +1334,8 @@ def main():
         tb = trung_binh(lop, [n for ns in vung.values() for n in ns if co(n, "A")], ex.map)
     giu = cho_giu(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
     print(f"[pixel_canh] {len(giu)} chỗ không được để cây che", flush=True)
+    bac = nap_bac(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
+    mat_di = nap_mat_di(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")))
     viec = []
     for v, ns in vung.items():
         for n in ns:
@@ -1083,9 +1345,14 @@ def main():
             os.makedirs(thu, exist_ok=True)
             viec += [(n, b, thu) for b in lay("lop", "AB") if co(n, b) and not (
                 "--tiep" in args and os.path.exists(os.path.join(thu, f"{b}_{n}.png")))]
-    with ProcessPoolExecutor(min(luong, max(1, len(viec))), initializer=mo_kho, initargs=(lop, cay, duong, tb, giu)) as ex:
+    with ProcessPoolExecutor(min(luong, max(1, len(viec))), initializer=mo_kho, initargs=(lop, cay, duong, tb, giu, bac, mat_di)) as ex:
         for n, b in ex.map(ve_o, viec):
             print(f"[pixel_canh] {b} {n} xong", flush=True)
+    if any(b == "B" for _, b, _ in viec):
+        for thu in sorted({t for _, _, t in viec}):
+            v = os.path.basename(os.path.dirname(thu))
+            n = loc_sau(thu, os.path.join(lay("thegioi", os.path.join(GOC, "Assets/Art/TheGioi")), v, "Tiles"))
+            print(f"[pixel_canh] {v}: {len(glob.glob(os.path.join(thu, 'E_*.png')))} ô có lớp E_, {n} điểm", flush=True)
 
 
 if __name__ == "__main__":

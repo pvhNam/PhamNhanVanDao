@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace PhamNhanVanDao.Player
 {
-    // Tính độ cao và nhịp nhảy ở đây. WallCrossing xử lý bước vật lý trên mặt bằng.
+    // Tính độ cao và nhịp nhảy ở đây. WallCrossing (tường tông môn), StepJump (bờ bậc thế giới mở) xử lý bước vật lý trên mặt bằng.
     internal sealed class HeroActions
     {
         private const float JumpDuration = .74f, FlightHeight = 4.8f;
@@ -14,6 +14,8 @@ namespace PhamNhanVanDao.Player
         private const float FlightQiCost = 1f, FlightQiSeconds = 2f;
         private readonly PlayerSpriteAnimation look;
         private readonly WallCrossing crossing;
+        private readonly StepJump step;
+        private readonly Transform hero;
         private float jumpDuration, jumpPeak, peakTime, gravity;
         private int jumpCount;
         private float jump, flightTime, landTime, flightBill;
@@ -31,6 +33,8 @@ namespace PhamNhanVanDao.Player
         public Vector3 AirStepOrigin { get; private set; }
         public bool OverWall => crossing.Active;
         public float WallBase => crossing.BaseHeight;
+        /// <summary>Đang nhảy qua bờ bậc: độ cao tính theo mặt đất thật dưới chân từng khung, không trượt dần.</summary>
+        public bool OverStep => step.Active;
         public bool Attacking => Combat.Active;
         public Vector2 Facing => Attacking ? Combat.Aim : look.Heading;
         public Vector3 Grip => look.Grip;
@@ -45,6 +49,8 @@ namespace PhamNhanVanDao.Player
         {
             look = sprite;
             crossing = new WallCrossing(camera);
+            step = new StepJump(camera);
+            hero = camera.transform;
             Combat = new SectCombat(camera, sprite, Bag);
             Bag.EndBoost(); // túi đồ dùng chung qua các scene, còn hiệu lực đan dược hết khi rời cảnh
         }
@@ -54,6 +60,7 @@ namespace PhamNhanVanDao.Player
         {
             Combat.ResetPractice();
             crossing.Reset();
+            step.Cancel();
             jumpCount = 0;
             Altitude = jump = flightTime = landTime = 0;
             Flying = riding = false;
@@ -71,7 +78,7 @@ namespace PhamNhanVanDao.Player
             float dt = Time.deltaTime;
             landTime = Mathf.Max(0, landTime - dt);
             Bag.Tick(dt);
-            if (keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
+            if (!OverStep && keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
             {
                 Flying = !Flying;
                 riding = true;
@@ -101,8 +108,19 @@ namespace PhamNhanVanDao.Player
                 if (OverWall)
                     jump = Mathf.Min(jump, peakTime + Mathf.Sqrt(2 * (jumpPeak - WallCrossing.Clearance) / gravity));
                 float t = jump - peakTime;
-                Altitude = Mathf.Max(0, jumpPeak - .5f * gravity * t * t);
-                if (jump >= jumpDuration) Land();
+                float rise = jumpPeak - .5f * gravity * t * t;
+                if (OverStep)
+                {
+                    // rơi tiếp quá mặt bậc cũ cho tới khi chạm đất bậc bên kia
+                    float above = step.Base + rise - WorldGround.HeightAt(hero.position);
+                    Altitude = Mathf.Max(0, above);
+                    if (t > 0 && above <= 0 && step.Grounded) Land();
+                }
+                else
+                {
+                    Altitude = Mathf.Max(0, rise);
+                    if (jump >= jumpDuration) Land();
+                }
             }
 
             Combat.Tick(input, Altitude, dt);
@@ -112,10 +130,13 @@ namespace PhamNhanVanDao.Player
         {
             // Cú thứ hai lấy đà từ độ cao hiện tại, kể cả khi bấm sớm hoặc đang rơi.
             jumpCount++;
+            if (OverStep) step.Rebase(hero.position);
             if (DoubleJumping) AirStepOrigin = look.transform.position;
             jump = landTime = 0;
             float bonus = Bag.charm == 1 ? .55f : 0;
             jumpPeak = (DoubleJumping ? 4.15f : 1.5f) + bonus;
+            // đang rơi xuống bậc dưới thì có thể cao hơn cả đỉnh cú nhảy: vẫn phải nhích lên một chút, không thì căn số âm
+            jumpPeak = Mathf.Max(jumpPeak, Altitude + .6f);
             gravity = DoubleJumping ? 25f : 8 * jumpPeak / (JumpDuration * JumpDuration);
             peakTime = Mathf.Sqrt(2 * (jumpPeak - Altitude) / gravity);
             jumpDuration = peakTime + Mathf.Sqrt(2 * jumpPeak / gravity);
@@ -127,11 +148,17 @@ namespace PhamNhanVanDao.Player
             jumpCount = 0;
             riding = false;
             landTime = .27f;
+            step.Finish();
         }
+
+        /// <summary>Còn bao nhiêu giây nữa thì chân rơi xuống tới độ cao này (tính từ chỗ lấy đà).</summary>
+        private float FallTime(float level) =>
+            Mathf.Max(0f, peakTime + Mathf.Sqrt(2f * Mathf.Max(0f, jumpPeak - level) / gravity) - jump);
 
         public Vector2 Velocity(Vector2 movement, float speed, float sprint)
         {
             Vector2 velocity = DesiredVelocity(movement, speed, sprint);
+            velocity = step.Move(velocity, Jumping, Altitude, FallTime);
             return crossing.Move(velocity, DoubleJumping, Flying, Altitude);
         }
 

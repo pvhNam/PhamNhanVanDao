@@ -218,6 +218,13 @@ namespace PhamNhanVanDao.World
             return b != null ? b.HeightAt(plan) : 0f;
         }
 
+        /// <summary>Loại ô dưới khung chân (cờ Bank, Blocked của <see cref="TongMonBackdrop"/>); chưa nạp nền thì coi là chặn.</summary>
+        internal static int BanksAt(Vector2 plan, Vector2 half)
+        {
+            TongMonBackdrop b = At(plan);
+            return b != null ? b.BanksAt(plan, half) : TongMonBackdrop.Blocked;
+        }
+
         /// <summary>Độ rọi nắng 0..1 ở một điểm mặt bằng.</summary>
         public static float SunAt(Vector2 plan)
         {

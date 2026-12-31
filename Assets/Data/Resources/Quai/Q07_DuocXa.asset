@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0893e956ddfb4d61969a03bff6d8ed22, type: 3}
+  m_Name: Q07_DuocXa
+  m_EditorClassIdentifier: Assembly-CSharp::PhamNhanVanDao.Enemies.EnemyDefinition
+  id: duoc_xa
+  title: "D\u01B0\u1EE3c X\xE0"
+  rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 6"
+  hp: 230
+  damage: 12
+  walkSpeed: 1.2
+  runSpeed: 4.6
+  sight: 6.5
+  leash: 14
+  roam: 0
+  lunge: 3.4
+  biteRadius: 0.75
+  windup: 0.6
+  cooldown: 2.6
+  recover: 0.6
+  turnSpeed: 540
+  threat: 3.8
+  threatSeconds: 5
+  poisonPerSecond: 3
+  poisonSeconds: 5
+  drops:
+  - itemId: mat_ran
+    chance: 0.4
+    min: 1
+    max: 1
+  - itemId: da_ran
+    chance: 0.6
+    min: 1
+    max: 2
+  - itemId: linh_chi
+    chance: 0.15
+    min: 1
+    max: 1
+  respawnSeconds: 240
+  atlas: {fileID: 2800000, guid: cbbd460506b940c7b340d470c1c972ac, type: 3}
+  frames: {fileID: 4900000, guid: e1e97e86300d4deb91f4e61df1fd3ae3, type: 3}
+  walkStride: 0.88
+  runStride: 1.06
+  shadow: {x: 1.5, y: 1.1}
+  muzzle: 1.2
+  radius: 0.45
+  camps:
+  - id: duoc_xa_bach_duoc
+    scene: Vung_bach_duoc
+    spots:
+    - {x: 121.125, y: -156.125}
+    - {x: 126.375, y: -155.375}
+    - {x: 129.125, y: -161.375}
+    - {x: 120.375, y: -161.375}

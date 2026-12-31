@@ -14,7 +14,9 @@ namespace PhamNhanVanDao.Enemies
     /// lại ở ổ. Đi lại trên mặt bằng, tự dò va chạm nên không đẩy và không chặn nhân vật.
     /// <para>Chiêu thức muốn đánh quái: tìm bằng <see cref="Within"/> (hoặc <see cref="All"/>) rồi gọi
     /// <see cref="TakeHit"/>. Phần hình nằm ở <c>Enemy.Look.cs</c>, nấp trên cao và thả tơ ở <c>Enemy.Perch.cs</c>, phun nọc ở
-    /// <c>Enemy.Venom.cs</c>, giả làm cây và gọi rễ ở <c>Enemy.Roots.cs</c>.</para>
+    /// <c>Enemy.Venom.cs</c>, giả làm cây và gọi rễ ở <c>Enemy.Roots.cs</c>, loài hiền bỏ chạy ở <c>Enemy.Flee.cs</c>, loài bay ở
+    /// <c>Enemy.Flight.cs</c>, nổ bào tử ở <c>Enemy.Spores.cs</c>, doạ trước khi đánh ở <c>Enemy.Threat.cs</c>, loài có mai (giậm sóng, xoay
+    /// mai, quật đuôi) ở <c>Enemy.Shell.cs</c>.</para>
     /// </summary>
     [DisallowMultipleComponent]
     internal sealed partial class Enemy : MonoBehaviour
@@ -22,7 +24,7 @@ namespace PhamNhanVanDao.Enemies
         private enum Mood
         {
             Rest, Stroll, Lurk, Drop, Climb, Feign, Unveil, Settle, Startle, Hunt, Windup, Leap, Recover, Spit, Spat, Delve, Rooted,
-            Hurt, GoHome, Dead, Gone
+            Threaten, Stomp, Stomped, Tuck, Spin, Untuck, Lash, Lashed, Hurt, GoHome, Flee, Hide, Dead, Gone
         }
 
         private const float LeapSeconds = 0.2f, SlowPace = 0.7f, WeakBite = 0.85f;
@@ -30,7 +32,7 @@ namespace PhamNhanVanDao.Enemies
         internal const float HurtSeconds = 0.3f;
         private const float FallSeconds = 0.8f, LieSeconds = 3f, FadeSeconds = 0.9f;
         // bán kính dò va chạm: nhỏ hơn thân để lọt mọi lối người chơi đi được
-        private const float BodyRadius = 0.24f, Skin = 0.02f;
+        private const float BodyRadius = 0.24f, SightRadius = 0.12f, Skin = 0.02f;
         // người chơi nhảy cao hơn chừng này thì cú cắn trượt dưới chân
         private const float JumpClear = 0.5f;
 
@@ -55,8 +57,8 @@ namespace PhamNhanVanDao.Enemies
         /// <summary>Nửa bề ngang thân, để tính trúng đòn.</summary>
         internal float Radius => kind.radius;
         internal bool Alive => mood < Mood.Dead;
-        /// <summary>Còn sống và ở dưới tầm với: nhắm được, đánh được. Đang nấp trên tán cây thì không.</summary>
-        internal bool Exposed => Alive && aloft < Reach;
+        /// <summary>Còn sống và ở dưới tầm với: nhắm được, đánh được. Đang nấp trên tán cây, đã chui xuống hang thì không.</summary>
+        internal bool Exposed => Alive && aloft < Reach && mood != Mood.Hide;
         internal float Health => Mathf.Clamp01(hp / kind.hp);
         internal int Hp => Alive ? Mathf.Max(1, Mathf.CeilToInt(hp)) : 0;
         internal int MaxHp => Mathf.CeilToInt(kind.hp);
@@ -72,7 +74,8 @@ namespace PhamNhanVanDao.Enemies
         internal string Status => Time.time < SlowUntil ? "Trói chân" : Time.time < WeakUntil ? "Suy yếu" :
             Time.time < MarkUntil ? "Đã ghi dấu" : null;
         /// <summary>Đang giao chiến hoặc còn vết thương: hiện thanh máu.</summary>
-        internal bool Engaged => Exposed && (mood is not (Mood.Rest or Mood.Stroll or Mood.Feign or Mood.Settle) || hp < kind.hp);
+        internal bool Engaged => Exposed && (hp < kind.hp || mood is not (Mood.Rest or Mood.Stroll or Mood.Feign or Mood.Settle) &&
+            !(kind.Timid && mood is Mood.GoHome or Mood.Startle));
 
         private float Age => Time.time - since;
 
@@ -189,6 +192,8 @@ namespace PhamNhanVanDao.Enemies
             Vector2 before = feet;
             FlyVenom();
             GrowRoots();
+            DriftSpores();
+            RollWave();
             // bị đánh văng khỏi sợi tơ thì rơi xuống đất
             if (mood is not (Mood.Lurk or Mood.Drop or Mood.Climb))
                 aloft = Mathf.MoveTowards(aloft, 0f, FallSpeed * dt);
@@ -207,8 +212,10 @@ namespace PhamNhanVanDao.Enemies
                     Watch();
                     break;
                 case Mood.Unveil:
-                    if (Time.time >= until)
-                        Enter(pack.Alerted ? Mood.Hunt : Mood.GoHome);
+                    if (Time.time < until)
+                        break;
+                    Limber();
+                    Enter(pack.Alerted ? Mood.Hunt : Mood.GoHome);
                     break;
                 case Mood.Settle:
                     SettleDown(dt);
@@ -228,7 +235,13 @@ namespace PhamNhanVanDao.Enemies
                 case Mood.Startle:
                     Face(pack.Target - feet, dt);
                     if (Time.time >= until)
-                        Enter(Mood.Hunt);
+                        Enter(kind.Timid ? Mood.Flee : Mood.Hunt);
+                    break;
+                case Mood.Flee:
+                    RunAway(dt);
+                    break;
+                case Mood.Hide:
+                    StayHidden();
                     break;
                 case Mood.Hunt:
                     Hunt(dt);
@@ -238,7 +251,8 @@ namespace PhamNhanVanDao.Enemies
                     break;
                 case Mood.Leap:
                     float t = Mathf.Clamp01(Age / LeapSeconds);
-                    feet = Slide(feet, Vector2.Lerp(leapFrom, leapTo, t) - feet);
+                    // vướng góc đá giữa chừng thì hụt lại, không dồn bước để đuổi cho kịp
+                    feet = Slide(feet, Vector2.ClampMagnitude(Vector2.Lerp(leapFrom, leapTo, t) - feet, (leapTo - leapFrom).magnitude / LeapSeconds * dt * 1.5f));
                     if (t >= 1f)
                         Snap();
                     break;
@@ -265,12 +279,41 @@ namespace PhamNhanVanDao.Enemies
                 case Mood.Rooted:
                     SendRoots();
                     break;
+                case Mood.Threaten:
+                    Threaten(dt);
+                    break;
+                case Mood.Stomp:
+                    AimWave(dt);
+                    break;
+                case Mood.Stomped:
+                    if (Time.time >= until)
+                        EndMove();
+                    break;
+                case Mood.Tuck:
+                    AimSpin(dt);
+                    break;
+                case Mood.Spin:
+                    SpinAlong(dt);
+                    break;
+                case Mood.Untuck:
+                    if (Time.time >= until)
+                        EndMove();
+                    break;
+                case Mood.Lash:
+                    AimTail(dt);
+                    break;
+                case Mood.Lashed:
+                    if (Time.time >= until)
+                        EndMove();
+                    break;
                 case Mood.Hurt:
                     if (Time.time >= until)
-                        Enter(pack.Alerted ? Mood.Hunt : Mood.GoHome);
+                        Enter(kind.Timid ? Mood.Flee : pack.Alerted ? Mood.Hunt : Mood.GoHome);
                     break;
                 case Mood.GoHome:
                     GoHome(dt);
+                    if (kind.Timid && mood == Mood.GoHome)
+                        Watch();
                     break;
                 case Mood.Dead:
                     if (Age > FallSeconds + LieSeconds + FadeSeconds)
@@ -286,7 +329,7 @@ namespace PhamNhanVanDao.Enemies
                 push -= step;
                 feet = Slide(feet, step);
             }
-            if (mood is Mood.Hunt or Mood.Startle or Mood.Rest or Mood.Stroll or Mood.GoHome)
+            if (mood is Mood.Hunt or Mood.Startle or Mood.Rest or Mood.Stroll or Mood.GoHome or Mood.Flee)
                 KeepApart(dt);
             // tốc độ thật (đã trừ chỗ bị chặn) để chân chạy đúng nhịp
             float moved = dt > 0f ? (feet - before).magnitude / dt : 0f;
@@ -303,9 +346,13 @@ namespace PhamNhanVanDao.Enemies
                 return;
             Vector2 to = pack.Target - feet;
             float distance = to.magnitude;
-            float reach = mood == Mood.Lurk ? kind.ambush : mood == Mood.Feign ? kind.disguise : Vector2.Dot(heading, to) > -0.3f * distance ? kind.sight : kind.sight * 0.6f;
-            if (distance < reach && (distance < 2.5f || Clear(to)))
-                pack.Rouse(this);
+            float eyes = kind.Timid ? kind.flee : kind.sight;
+            float reach = mood == Mood.Lurk ? kind.ambush : mood == Mood.Feign ? kind.disguise : Vector2.Dot(heading, to) > -0.3f * distance ? eyes : eyes * 0.6f;
+            if (distance >= reach || distance >= 2.5f && !Clear(to))
+                return;
+            if (kind.Threatens && distance > kind.threat)
+                Enter(Mood.Threaten, kind.threatSeconds);
+            else pack.Rouse(this);
         }
 
         private void PickStroll()
@@ -314,7 +361,7 @@ namespace PhamNhanVanDao.Enemies
             {
                 Vector2 to = home + Random.insideUnitCircle * kind.roam;
                 Vector2 way = to - feet;
-                if (way.sqrMagnitude < 1f || Mathf.Abs(TongMonView.HeightAt(to) - TongMonView.HeightAt(feet)) > 1.2f || !Clear(way))
+                if (way.sqrMagnitude < 1f || Mathf.Abs(TongMonView.HeightAt(to) - TongMonView.HeightAt(feet)) > 1.2f || !Clear(way, BodyRadius))
                     continue;
                 goal = to;
                 stuck = 0f;
@@ -327,6 +374,8 @@ namespace PhamNhanVanDao.Enemies
         private void Hunt(float dt)
         {
             Vector2 to = pack.Target - feet;
+            if (TryLash(to) || TrySpin(to) || TryWave(to))
+                return;
             if (Time.time >= biteReady && to.magnitude < kind.lunge && Clear(to) && pack.TakeTurn(this))
             {
                 goal = pack.Target;
@@ -335,8 +384,19 @@ namespace PhamNhanVanDao.Enemies
             }
             if (TrySpit(to) || TryRoots(to))
                 return;
+            if (kind.Flies)
+            {
+                Swarm(to, dt);
+                return;
+            }
             Vector2 slot = pack.SlotFor(this);
             float far = (slot - feet).magnitude;
+            // tinh anh đánh một mình: đứng nấp sau góc đá thì không ai đánh thay, phải vòng ra
+            if (kind.Steady && far < 0.9f && !Clear(to))
+            {
+                slot = pack.Target;
+                far = to.magnitude;
+            }
             // tới chỗ thì đứng rình, mặt hướng về người chơi; lệch nhiều mới chạy tiếp
             if (far < (speed > 0.5f ? 0.35f : 0.9f))
             {
@@ -360,6 +420,9 @@ namespace PhamNhanVanDao.Enemies
         private void Windup(float dt)
         {
             Track(kind.windup, 0.3f, dt);
+            // phồng mình nổ tại chỗ: vòng đỏ quanh chân nó
+            if (kind.Bursts)
+                goal = feet;
             // đứng một chỗ mà giáng tay: vòng đỏ nằm đúng tầm hai tay
             if (kind.Steady)
                 goal = feet + heading * Mathf.Clamp((goal - feet).magnitude, kind.muzzle, kind.muzzle + Drag);
@@ -381,18 +444,21 @@ namespace PhamNhanVanDao.Enemies
             Enter(Mood.Recover);
             if (kind.Steady)
                 Thump(goal, 0.9f);
+            if (kind.Bursts)
+                LeaveCloud();
             var hero = pack.Hero;
             if (hero != null && pack.Visible && pack.HeroAltitude < JumpClear &&
-                ((Vector2)hero.transform.position - goal).magnitude <= kind.biteRadius && Clear(goal - feet))
-                Wound(hero, kind.damage);
+                ((Vector2)hero.transform.position - goal).magnitude <= kind.biteRadius &&
+                Clear((Vector2)hero.transform.position - feet))
+                Wound(hero, kind.damage, !kind.Lashes);
         }
 
         /// <summary>Trừ khí huyết người chơi; loài có độc thì vết thương nhiễm độc, trừ khi hộ thể đã đỡ hết.</summary>
-        private void Wound(PlayerController hero, float damage, bool technique=false)
+        private void Wound(PlayerController hero, float damage)
         {
             if (technique && hero.Actions.Combat.CounterLotus(kind.realm)) return;
             var health = HeroHealth.Of(hero);
-            if (health.Hurt(damage * (Time.time < WeakUntil ? WeakBite : 1f), kind.title) > 0 && kind.poisonSeconds > 0f)
+            if (health.Hurt(damage * (Time.time < WeakUntil ? WeakBite : 1f), kind.title) > 0 && venom && kind.poisonSeconds > 0f)
                 health.Poison(kind.poisonPerSecond, kind.poisonSeconds, kind.title);
         }
 
@@ -409,13 +475,15 @@ namespace PhamNhanVanDao.Enemies
                 else Enter(Mood.Rest, Random.Range(1.5f, 4f));
                 return;
             }
-            if (Age > Mathf.Max(14f, 1.6f * kind.leash / kind.runSpeed))
+            // loài hiền thì thong thả nhảy về
+            float pace = kind.Timid ? kind.walkSpeed * 1.4f : kind.runSpeed;
+            if (Age > Mathf.Max(14f, 1.6f * kind.leash / pace))
             {
                 // kẹt đâu đó quá lâu: hiện lại ở ổ
                 Appear();
                 return;
             }
-            Go(home, kind.runSpeed, dt);
+            Go(home, pace, dt);
         }
 
         private void WaitForReturn()
@@ -442,10 +510,10 @@ namespace PhamNhanVanDao.Enemies
         /// </summary>
         internal bool TakeHit(in HitInfo hit)
         {
-            if (!Alive)
+            if (!Alive || mood == Mood.Hide)
                 return false;
             // chiêu chỉ đẩy lùi thì không có sát thương
-            int amount = hit.Damage > 0f ? Mathf.Max(1, Mathf.RoundToInt(hit.Damage)) : 0;
+            int amount = hit.Damage > 0f ? Mathf.Max(1, Mathf.RoundToInt(hit.Damage * (InShell ? kind.shellGuard : 1f))) : 0;
             bool heavy = hit.Stun >= HitInfo.HeavyStun;
             hp -= amount;
             if (amount > 0)
@@ -463,7 +531,8 @@ namespace PhamNhanVanDao.Enemies
                 return true;
             }
             pack.Rouse(this);
-            bool ripe = Time.time >= poiseUntil && mood != Mood.Leap;
+            Falter();
+            bool ripe = Time.time >= poiseUntil && mood != Mood.Leap && !InShell;
             if (kind.Steady ? heavy && ripe : heavy || mood == Mood.Hurt || ripe)
             {
                 pack.EndTurn(this);
@@ -495,7 +564,10 @@ namespace PhamNhanVanDao.Enemies
             hp = 0f;
             pack.EndTurn(this);
             Uproot();
+            waveSpent = true;       // vòng sóng còn lan nốt cho đẹp nhưng không làm đau nữa
             Enter(Mood.Dead);
+            if (kind.Bursts)
+                LeaveCloud();       // ngã xuống thì mũ vỡ ra: đánh gần xong phải lùi lại
             // đặt giờ sống lại trước: mỗi lần nhận đồ đều ghi bản lưu, tắt game ngay lúc này vẫn nhớ
             SaveGame.Current.world.Wait(id, kind.respawnSeconds, WorldState.Now);
             bool saved = false;
@@ -520,8 +592,11 @@ namespace PhamNhanVanDao.Enemies
             heading = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
         }
 
-        /// <summary>Chạy về một chỗ. Bị chặn thì trượt dọc vật chắn; kẹt nửa giây thì vòng sang một bên một lúc.</summary>
-        private void Go(Vector2 to, float pace, float dt)
+        /// <summary>
+        /// Chạy về một chỗ, mặt quay theo hướng đi (trừ khi <paramref name="turn"/> là false). Bị chặn thì trượt dọc vật chắn; kẹt
+        /// nửa giây thì vòng sang một bên một lúc.
+        /// </summary>
+        private void Go(Vector2 to, float pace, float dt, bool turn = true)
         {
             Vector2 way = to - feet;
             float distance = way.magnitude;
@@ -530,6 +605,7 @@ namespace PhamNhanVanDao.Enemies
             way /= distance;
             if (Time.time < SlowUntil)
                 pace *= SlowPace;
+            pace *= Hop(pace);
             if (Time.time < detourUntil)
                 way = Quaternion.Euler(0f, 0f, detour) * way;
             float step = Mathf.Min(pace * dt, distance);
@@ -542,7 +618,8 @@ namespace PhamNhanVanDao.Enemies
                 detourUntil = Time.time + 0.8f;
             }
             Vector2 went = next - feet;
-            Face(went.sqrMagnitude > step * step * 0.1f ? went * 100f : way, dt);
+            if (turn)
+                Face(went.sqrMagnitude > step * step * 0.1f ? went * 100f : way, dt);
             feet = next;
         }
 
@@ -563,10 +640,10 @@ namespace PhamNhanVanDao.Enemies
             return from;
         }
 
-        private bool Blocked(Vector2 from, Vector2 way, float length, out RaycastHit2D nearest)
+        private bool Blocked(Vector2 from, Vector2 way, float length, out RaycastHit2D nearest, float girth = BodyRadius)
         {
             nearest = default;
-            int count = Physics2D.CircleCast(from, BodyRadius, way, solid, hits, length);
+            int count = Physics2D.CircleCast(from, girth, way, solid, hits, length);
             bool found = false;
             for (int i = 0; i < count; i++)
             {
@@ -583,11 +660,14 @@ namespace PhamNhanVanDao.Enemies
 
         private bool IsHero(Transform other) => pack.Hero != null && other.IsChildOf(pack.Hero.transform);
 
-        /// <summary>Không có vật chắn trên đoạn thẳng từ chỗ đứng.</summary>
-        private bool Clear(Vector2 to)
+        /// <summary>
+        /// Không có vật chắn trên đoạn thẳng từ chỗ đứng. Dò bằng vòng nhỏ hơn thân: người chơi áp lưng vào vách chỉ cách vách 0,15 m,
+        /// dò cả bề rộng thân thì lúc nào cũng vướng vách và không con nào đánh tới. Tinh anh thân to: đã sát bên thì góc đá không che nổi.
+        /// </summary>
+        private bool Clear(Vector2 to, float girth = SightRadius)
         {
             float length = to.magnitude;
-            return length < 0.05f || !Blocked(feet, to / length, length, out _);
+            return length < (kind.Steady ? kind.radius + 0.4f : 0.05f) || !Blocked(feet, to / length, length, out _, girth);
         }
 
         /// <summary>Không đứng chồng lên con khác hay lên người chơi.</summary>
@@ -596,7 +676,7 @@ namespace PhamNhanVanDao.Enemies
             Vector2 away = Vector2.zero;
             foreach (var other in pack.Members)
                 if (other != this && other.Exposed)
-                    away += Apart(other.feet, 1f);
+                    away += Apart(other.feet, kind.Flies ? 0.7f : 1f);
             if (pack.Hero != null)
                 away += Apart(pack.Hero.transform.position, Mathf.Max(0.8f, kind.radius + 0.35f));
             if (away != Vector2.zero)

@@ -5,12 +5,12 @@ using static UnityEngine.Mathf;
 namespace PhamNhanVanDao.SkillTrial
 {
     // Projected metres in both scenes. Only the three gameplay contacts deal damage.
-    internal static class HeavenScroll
+    internal static partial class HeavenScroll
     {
-        internal const string Id="CP25-2", Opener="CP25-1";
+        internal const string Opener="CP25-1";
         internal const string Roll="ScriptureRoll";
         internal const float RadiusScale=.51f, Impact=5.76f;
-        internal static float Power(TrialSkill s,int beat) => s.power*(beat==2 ? .7f : beat==1 ? .2f : .1f);
+        internal static float Power(TrialSkill s,int beat) => Power(s.power,beat);
         internal static float Shock(int beat) => beat==2 ? 2.06f : beat==1 ? .88f : .43f;
         static float Ramp(float a,float b,float t) => SmoothStep(0,1,InverseLerp(a,b,t));
         static float Window(float t,float a,float b,float c,float d) => Ramp(a,b,t)*(1-Ramp(c,d,t));

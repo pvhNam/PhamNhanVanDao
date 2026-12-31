@@ -125,6 +125,12 @@ def proto(key, fn):
     return PROTOS[key]
 
 
+def block_trunk(x, y, scale):
+    """Gốc cây rừng (đặt với block=False để không xê dịch vật rải) chỉ chặn đi lại, không tính là vật cản khi xếp cảnh."""
+    r = 0.15 * scale
+    WALK_BLOCK.append([(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)])
+
+
 def place(key, fn, x, y, z=None, yaw=0.0, scale=1.0, occlude=True, block=True, oid=None):
     """oid: số hiệu vật che cho sẵn, không lấy số kế tiếp trong dãy (vật thêm sau, để số của các vật khác giữ nguyên)."""
     coll, foot, lights, objs, rocks, walk, floors = proto(key, fn)
@@ -550,6 +556,7 @@ def build_scatter():
                 continue
             kind = "pine" if pine else "green"
             place(f"{kind}{v}", tree_builder(kind, v), px, py, h - 0.3, yaw, s, block=False)
+            block_trunk(px, py, s)
         y += 2.3
     # cây ngoài tường nam
     for i in range(40):
@@ -558,7 +565,9 @@ def build_scatter():
             continue
         kind = rnd.choice(["green", "green", "pine", "maple"])
         v = rnd.randrange(3)
-        place(f"{kind}{v}", tree_builder(kind, v), x, y, 0.0, rnd.uniform(0, 360), rnd.uniform(1.6, 2.4), block=False)
+        yaw, s = rnd.uniform(0, 360), rnd.uniform(1.6, 2.4)
+        place(f"{kind}{v}", tree_builder(kind, v), x, y, 0.0, yaw, s, block=False)
+        block_trunk(x, y, s)
 
 
 def build_back_gate():

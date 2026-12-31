@@ -12,6 +12,7 @@
     <EmbeddedResource Include="../Assets/SkillTrial/Resources/SkillTrial/DiHoa.json" LogicalName="flames.json" />
     <Compile Include="../Assets/Scripts/World/SectArts.cs" Link="SectArts.cs" />
     <Compile Include="../Assets/Scripts/World/TreasureStats.cs" Link="TreasureStats.cs" />
+    <Compile Include="../Assets/SkillTrial/SkillDamage.cs" Link="SkillDamage.cs" />
     <EmbeddedResource Include="../Assets/SkillTrial/Resources/SkillTrial/catalog.json" LogicalName="skills.json" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
   </ItemGroup>

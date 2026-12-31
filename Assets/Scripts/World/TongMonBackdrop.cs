@@ -31,6 +31,10 @@ namespace PhamNhanVanDao.World
             public Texture2D lamps;
             [Tooltip("Mặt nạ chuyển động: R mặt nước, G thác (1) và bọt chân thác (0,5), B lá đung đưa.")]
             public Texture2D motion;
+            [Tooltip("Màu không có bóng nắng vẽ sẵn (G_). Để trống: ô này giữ ánh sáng cũ.")] public Texture2D plain;
+            [Tooltip("Hướng mặt, vật liệu, độ dày của cảnh (N_).")] public Texture2D facing;
+            [Tooltip("Độ sâu của bậc đá, đá, đài trận nằm sau vật che (E_). Để trống: sau vật che không có thứ nào như vậy.")]
+            public Texture2D hidden;
         }
 
         private static readonly int SkyId = Shader.PropertyToID("_TongMonSky");
@@ -56,6 +60,9 @@ namespace PhamNhanVanDao.World
         [SerializeField] private TextAsset heights;
         [SerializeField] private TextAsset wallGrid;
         private byte[] wallCells;
+        [Tooltip("Lưới bờ bậc của vùng (thế giới mở): chỗ nhảy qua được, xem StepJump.")]
+        [SerializeField] private TextAsset banks;
+        private byte[] bankCells;
         [SerializeField] private TextAsset shade;
         [SerializeField] private Vector2 gridOrigin;
         [SerializeField, Min(0.01f)] private float gridCell = 0.25f;
@@ -127,6 +134,9 @@ namespace PhamNhanVanDao.World
         /// <summary>Lõi mặt bằng của vùng trong thế giới mở: đa giác ranh giới, điểm nằm trong thì nền này trả lời độ cao.</summary>
         public void ConfigureCore(Vector2[] polygon) => core = polygon ?? Array.Empty<Vector2>();
 
+        /// <summary>Lưới bờ bậc, cùng lưới với độ cao: mỗi ô một byte, 0 là đi được, còn lại là cờ <see cref="Bank"/>, <see cref="Blocked"/>.</summary>
+        public void ConfigureBanks(TextAsset data) => banks = data;
+
         /// <summary>Nền một vùng của thế giới mở (có lõi mặt bằng); tông môn thì không.</summary>
         private bool IsRegion => core != null && core.Length >= 3;
 
@@ -166,7 +176,10 @@ namespace PhamNhanVanDao.World
             materials = new Material[tiles.Length];
             meshes = new Mesh[tiles.Length];
             for (int i = 0; i < tiles.Length; i++)
+            {
                 (materials[i], meshes[i]) = BuildTile(tiles[i]);
+                SetSunLayers(materials[i], i);
+            }
         }
 
         private void OnEnable()
@@ -190,6 +203,7 @@ namespace PhamNhanVanDao.World
             {
                 UpdateSky();
                 WorldLook.UpdateFades(fadeSeconds, minCoveredPoints);
+                if (IsRegion) WorldSun.Tick(sky);
             }
             if (IsRegion) return;
             if (!windReady && plants[0]) PrepareWind();
@@ -316,6 +330,7 @@ namespace PhamNhanVanDao.World
             }
             material.SetTexture("_BehindTex", tile.behind != null ? tile.behind : tile.color);
             material.SetTexture("_DepthTex", tile.depth);
+            if (tile.hidden != null) material.SetTexture("_HiddenTex", tile.hidden);
             material.SetTexture("_IdTex", tile.ids != null ? tile.ids : Texture2D.blackTexture);
             // số hiệu chỉ đọc đúng khi ảnh giữ nguyên 16 bit, không sRGB, không mipmap (TongMonImport đặt sẵn)
             if (tile.ids != null && (tile.ids.format != TextureFormat.R16 || tile.ids.mipmapCount > 1))
@@ -360,6 +375,12 @@ namespace PhamNhanVanDao.World
                 // vùng thế giới chưa có lưới tường: nhảy đôi, ngự kiếm không vượt tường ở đó (WallCrossing)
                 if (!IsRegion)
                     Debug.LogError("Thiếu hoặc sai kích thước TongMon_Walls.bytes.", this);
+            }
+            bankCells = banks ? banks.bytes : null;
+            if (bankCells != null && bankCells.Length != count)
+            {
+                bankCells = null;
+                Debug.LogError($"Lưới bờ bậc {banks.name} không khớp lưới độ cao: ở đây không nhảy qua bờ bậc được.", this);
             }
             height = new float[count];
             light = new byte[count];
@@ -459,6 +480,22 @@ namespace PhamNhanVanDao.World
                 for (int x = (int)lo.x; x <= (int)hi.x; x++)
                     wall = Mathf.Max(wall, wallCells[y * gridSize.x + x]);
             return wall;
+        }
+
+        internal const int Bank = 1, Blocked = 2;
+
+        /// <summary>Khung chân này chạm những loại ô nào: 0 chỉ đất đi được, cờ <see cref="Bank"/>, cờ <see cref="Blocked"/>.</summary>
+        internal int BanksAt(Vector2 feet, Vector2 half)
+        {
+            if (bankCells == null) return Blocked;
+            Vector2 lo = (feet - half - gridOrigin) / gridCell;
+            Vector2 hi = (feet + half - gridOrigin) / gridCell;
+            if (lo.x < 0 || lo.y < 0 || hi.x >= gridSize.x || hi.y >= gridSize.y) return Blocked;
+            int kinds = 0;
+            for (int y = (int)lo.y; y <= (int)hi.y; y++)
+                for (int x = (int)lo.x; x <= (int)hi.x; x++)
+                    kinds |= bankCells[y * gridSize.x + x];
+            return kinds;
         }
 
         /// <summary>Độ cao mặt đất đi được (mét) tại một điểm mặt bằng.</summary>

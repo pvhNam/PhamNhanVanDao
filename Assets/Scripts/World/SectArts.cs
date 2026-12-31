@@ -12,7 +12,6 @@ namespace PhamNhanVanDao.World
 
     internal readonly struct WeaponForm
     {
-        internal const int ScrollId = 38; // Shared by Unity and server builds without the sprite renderer.
         public readonly HandStyle Style;
         public readonly string Description;
         private readonly string first, second, third;

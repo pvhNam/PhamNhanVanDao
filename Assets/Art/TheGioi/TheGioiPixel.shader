@@ -2,6 +2,8 @@
 // cũng dùng. Cách che nhân vật, làm mờ vật che, đèn đêm và ánh sáng chiêu thức giống nền tông môn (TongMonBackdrop.shader):
 // độ sâu 16 bit của cảnh ghi vào bộ đệm sâu, số hiệu vật che tra bảng _TongMonFade, vật mờ đi thì hiện lớp B.
 // Khác tông môn: ảnh lấy từng điểm, không trộn; nước, thác, bọt vẽ lại từng khung hình (TheGioiPixel.hlsl).
+// Ô có lớp ánh sáng (G_, N_ của Tools/Blender/pixel_sang.py, từ khoá SUN_LIGHT) thì nắng, bóng đổ, màu cảnh đổi theo giờ
+// (SunLight.hlsl, WorldSun.cs), nhạt dần về cách cũ ở mép giáp vùng chưa có; ô khác vẽ y như trước.
 // Toạ độ thế giới: x = u, y = v của ảnh, z = độ sâu d (càng lớn càng xa camera).
 Shader "PhamNhanVanDao/The Gioi Pixel"
 {
@@ -10,11 +12,15 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
         [MainTexture] _MainTex ("Màu (A)", 2D) = "white" {}
         _BehindTex ("Sau vật che (B)", 2D) = "white" {}
         _DepthTex ("Độ sâu 16 bit", 2D) = "white" {}
+        [NoScaleOffset] _HiddenTex ("Độ sâu sau vật che 16 bit (E)", 2D) = "white" {}
         _IdTex ("Số hiệu vật che 16 bit", 2D) = "black" {}
         _LampTex ("Đèn đêm", 2D) = "black" {}
         _MotionTex ("Mã chuyển động (M)", 2D) = "black" {}
+        [NoScaleOffset] _PlainTex ("Màu gốc không bóng nắng (G)", 2D) = "white" {}
+        [NoScaleOffset] _FacingTex ("Hướng mặt, vật liệu (N)", 2D) = "black" {}
         _Area ("Vùng ô ảnh (u, v, rộng, cao)", Vector) = (0, 0, 32, 32)
         _DepthHalf ("Nửa dải độ sâu", Float) = 256
+        [ToggleUI] _RealLamps ("Đèn thật: L_ chỉ có chỗ tự sáng", Float) = 0
     }
     SubShader
     {
@@ -29,13 +35,20 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local_fragment _ SUN_LIGHT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/SkillTrial/Resources/SkillTrial/SkillRadiance.hlsl"
             #include "TheGioiPixel.hlsl"
+            #if defined(SUN_LIGHT)
+                #include "SunLight.hlsl"
+                TEXTURE2D(_PlainTex);
+                TEXTURE2D(_FacingTex);
+            #endif
 
             TEXTURE2D(_MainTex);
             TEXTURE2D(_BehindTex);
             TEXTURE2D(_DepthTex);
+            TEXTURE2D(_HiddenTex);
             TEXTURE2D(_IdTex);
             TEXTURE2D(_LampTex);
             TEXTURE2D(_MotionTex);
@@ -48,6 +61,7 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 float4 _MainTex_TexelSize;
                 float4 _Area;
                 float _DepthHalf;
+                float _RealLamps;
             CBUFFER_END
 
             // rgb: ánh sáng chung (màu × cường độ của Global Light 2D); a: độ tối (0 ngày, 1 đêm)
@@ -79,6 +93,41 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 output.screen = world.xy;
                 return output;
             }
+
+            #if defined(SUN_LIGHT)
+            // Màu của một điểm nền dưới nắng, trời lúc này. plain: màu gốc; behind: cảnh sau vật che đang mờ đi (hide phần);
+            // glow: chỗ tự sáng và ánh chiêu thức; kind: mã chuyển động; facing: điểm ảnh của lớp N_.
+            float3 Sunlit(float3 plain, float3 behind, float hide, float3 glow, float4 facing, int kind, float2 px,
+                float d, float2 screen)
+            {
+                float packed = floor(facing.b * 255.0 + 0.5);
+                float what = floor(packed / 64.0);
+                if (kind > 0) what = kind <= 3 ? SUN_WATER : kind <= 5 ? SUN_FALLS : SUN_FIRE;
+                float3 n = SunNormal(floor((facing.rg * 255.0 + 0.5) / 4.0), what);
+
+                float2 shade = SunShade(px + 0.5);
+                float3 lamp = 0.0, haze = 0.0;
+                if (_RealLamps > 0.5) LampLight(px + 0.5, lamp, haze);
+                float3 color = plain * (SunOn(n, what, shade.x, shade.y) + lamp * (0.4 + 0.6 * shade.y)) + SunRim(plain, px, d, what, shade.x);
+                if (_MirrorOn.x > 0.5 && kind >= 1 && kind <= 3)
+                {
+                    float4 seen = _MirrorTex.Load(int3(int2(floor(px + 0.5 - _SunWindow.xy)), 0));
+                    color = lerp(color, seen.rgb, seen.a);
+                }
+                // thác và bọt trắng đều, vật tự sáng (lửa, dung nham, màn kết giới) không tối đi theo trời
+                if (what > 4.5 && what < 5.5) color = plain * (_SunSky.rgb * 1.05 + _SunColor.rgb * (0.62 * lerp(0.55, 1.0, shade.x)) + lamp);
+                if (what > 5.5)
+                {
+                    // chia lại phần phơi sáng của giờ đó, không thì ban đêm dung nham, ngọn lửa cháy thành vệt trắng
+                    color = plain * 1.05 / max(_SunGrade.z, 0.1);
+                    glow *= 0.2;
+                }
+                // lớp B vẽ bóng cố định, chỉ hiện mờ sau vật che: chiếu như mặt đất phẳng ngoài nắng
+                if (hide > 0.0) color = lerp(color, behind * (SunOn(float3(0.0, 0.0, 1.0), SUN_GROUND, 1.0, 1.0) + lamp), hide);
+                color = lerp(color, _SunMist.rgb, SunMistAt(px + 0.5));
+                return SunGrade(color + glow + haze, screen);
+            }
+            #endif
 
             half4 Frag(Varyings input, out float depth : SV_Depth) : SV_Target
             {
@@ -116,6 +165,9 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 float2 art = Crisp(texel + shift) / size;
                 float3 color = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_linear_clamp, art, 0).rgb;
                 float pulse = 1.0;
+                #if defined(SUN_LIGHT)
+                    float3 plain = SAMPLE_TEXTURE2D_LOD(_PlainTex, sampler_linear_clamp, art, 0).rgb;
+                #endif
                 if (moving && kind > 0)
                 {
                     // Trạng thái nghỉ của núm gợn sóng là 0,025 (TongMonBackdrop.rippleAmount): đúng tốc độ dòng nước vẽ sẵn
@@ -124,26 +176,69 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                     else if (kind == 5) color = PixelFoam(px, clock * _TongMonMotion.z);
                     else pulse = Pulse(px, kind, clock);
                     color *= pulse;
+                    #if defined(SUN_LIGHT)
+                        // nước vẽ sẵn bóng cầu, bóng cây ở kênh G: bỏ đi, bóng giờ tính theo nắng
+                        plain = kind <= 3 ? color / max(m.g, 0.05) : kind <= 5 ? color : plain * pulse;
+                    #endif
                 }
+                float3 behind = 0.0;
                 if (fade > 0.0)
                 {
-                    float3 behind = SAMPLE_TEXTURE2D_LOD(_BehindTex, sampler_linear_clamp, art, 0).rgb;
+                    behind = SAMPLE_TEXTURE2D_LOD(_BehindTex, sampler_linear_clamp, art, 0).rgb;
                     color = lerp(color, behind, fade * _TongMonLook.y);
                 }
 
                 float3 lamps = SAMPLE_TEXTURE2D_LOD(_LampTex, sampler_linear_clamp, art, 0).rgb * pulse;
+                #if defined(SUN_LIGHT)
+                    // bụi cỏ, đom đóm vẽ đè lên nền: 1 là cỏ, 2 là chỗ tự sáng
+                    int grown = 0;
+                    if (_SunSky.w > 0.5 && _GrassOn.x > 0.5 && fade <= 0.0)
+                    {
+                        float4 tuft = _GrassTex.Load(int3(int2(floor(px + 0.5 - _SunWindow.xy)), 0));
+                        if (tuft.a < 0.0)
+                        {
+                            grown = tuft.a < -0.5 * GLOWING ? 2 : 1;
+                            d += tuft.a + (grown == 2 ? GLOWING : 0.0);
+                            color = plain = tuft.rgb;
+                            lamps = 0.0;
+                        }
+                    }
+                #endif
                 float3 light = _TongMonSky.rgb;
+                float3 glow = lamps * (_TongMonLook.x * _TongMonSky.a);
                 if (_SectLightCount > 0 && _TongMonSky.a > 0)
                 {
                     float3 spill = SectRadiance(float3(input.screen, d));
-                    color = color * light + (color * 1.33 + 0.041) * spill;
+                    glow += (color * 1.33 + 0.041) * spill;
                 }
-                else color *= light;
-                color += lamps * (_TongMonLook.x * _TongMonSky.a);
+                color = color * light + glow;
+                #if defined(SUN_LIGHT)
+                    if (_SunSky.w > 0.5)
+                    {
+                        float4 facing = SAMPLE_TEXTURE2D_LOD(_FacingTex, sampler_point_clamp, centre + shift / size, 0);
+                        float packed = floor(facing.b * 255.0 + 0.5);
+                        float part = (packed - floor(packed / 64.0) * 64.0) / 63.0;
+                        if (part > 0.0)
+                        {
+                            int what = grown == 2 ? 7 : grown == 1 || !moving ? 0 : kind;
+                            if (grown > 0) facing = float4(124.0, 124.0, 128.0 + 63.0 * part, 255.0) / 255.0;
+                            float3 now = Sunlit(plain, behind, fade * _TongMonLook.y, glow, facing, what, px,
+                                encoded * 2.0 * _DepthHalf - _DepthHalf, input.positionCS.xy / _ScreenParams.xy);
+                            color = lerp(color, now, part);
+                        }
+                    }
+                #endif
 
+                // Vật che mờ đi thì bậc đá, đá, đài trận phía sau nó vẫn che nhân vật (lớp E_); chỗ khác nhân vật đứng trước nền
+                float ahead = encoded;
+                if (fade > 0.02)
+                {
+                    ahead = SAMPLE_TEXTURE2D_LOD(_HiddenTex, sampler_point_clamp, centre, 0).r;
+                    d += (ahead - encoded) * 2.0 * _DepthHalf;
+                }
                 float4 clip = TransformWorldToHClip(float3(input.screen, d));
                 depth = clip.z / clip.w;
-                if (fade > 0.02 || encoded > 0.9999)
+                if (ahead > 0.9999)
                 {
                     #if UNITY_REVERSED_Z
                         depth = 0.0;

@@ -4,10 +4,8 @@ using static UnityEngine.Mathf;
 namespace PhamNhanVanDao.SkillTrial
 {
     // Both views use projected metres. World draws sprites and the trial draws UI quads.
-    internal static class CrimsonArts
+    internal static partial class CrimsonArts
     {
-        internal const string Fang="HA01-1", Wheel="HA01-2", Triad="HA01-3", Ward="HA01-4", Prison="HA01-5";
-        internal const float PierceBonus=1.18f;
         // The baked rain strip still starts 0.88 s before the first contact.
         // Only the cast clock includes the extra time spent forming the seal.
         internal const float IntroEnd=2.68f;
@@ -15,34 +13,13 @@ namespace PhamNhanVanDao.SkillTrial
         internal static bool InZone(TrialSkill s,Vector2 center,Vector2 foot,bool locked) =>
             s.id==Fang ? locked : (foot-center).sqrMagnitude<=s.radius*s.radius;
 
-        // Power is per cast. Reserve extra weight for the final strike.
-        private static int ExtraWeight(TrialSkill s) => s.id switch
-        {
-            Triad => s.contacts.Length-2, // half the cast on the closing impact
-            Ward => 3,
-            _ => 1
-        };
-        // Eleven showers, two alternating walls of blades, one execution.
-        private static int PrisonWeight(int hits) => hits<=BloodStorm.RainBeats ? hits*50 :
-            hits<=BloodStorm.LastBeat ? 550+(hits-BloodStorm.RainBeats)*55 : 1320;
-
         internal static float Power(TrialSkill s,int beat,bool pierced)
         {
             if(s.id==Prison)
                 return s.power*(pierced?PierceBonus:1f)*(PrisonWeight(beat+1)-PrisonWeight(beat))/1320f;
-            int extra=ExtraWeight(s);
+            int extra=ExtraWeight(s.id,s.contacts.Length);
             int weight=beat==s.contacts.Length-1 ? 1+extra : 1;
             return s.power*(pierced?PierceBonus:1f)*weight/(s.contacts.Length+extra);
-        }
-
-        // Posts use integer HP. Round cumulative damage to conserve each cast's total.
-        internal static int Portion(TrialSkill s,int beat,int total)
-        {
-            if(s.id==Prison)
-                return RoundToInt(total*(PrisonWeight(beat+1)/1320f))-RoundToInt(total*(PrisonWeight(beat)/1320f));
-            float unit=(float)total/(s.contacts.Length+ExtraWeight(s));
-            int end=beat==s.contacts.Length-1 ? total : RoundToInt((beat+1)*unit);
-            return end-RoundToInt(beat*unit);
         }
 
         internal static float Shake(TrialSkill s,bool last) => s.id switch
@@ -69,6 +46,21 @@ namespace PhamNhanVanDao.SkillTrial
             public int Slot { get; private set; }
             private int next,leg;
             private float begin,hit,end,split;
+
+            internal int Leg => leg;
+
+            internal void ShowRemote(TrialSkill skill,int index,bool contact,Vector2 from,Vector2 target,Vector2 direction)
+            {
+                leg=Clamp(index,-1,skill.contacts.Length);
+                if(leg<0) return;
+                From=from;
+                Target=target;
+                Direction=direction;
+                Slot=contact ? 0 : -1;
+                bool recall=leg==skill.contacts.Length;
+                hit=recall ? Launch(skill,leg) : skill.contacts[leg];
+                end=hit+(recall ? .12f : FollowThrough);
+            }
 
             public void Reset(int first,Vector2 center)
             {
@@ -178,8 +170,8 @@ namespace PhamNhanVanDao.SkillTrial
                 return new Color(1,Lerp(.69f,.08f,age),Lerp(.76f,.25f,age),.70f*(1-Ease(age)));
             }
 
-            public bool Reached(int index,Vector2 feet,Vector2 point) =>
-                index==Slot && (point-feet).sqrMagnitude<=.05f*.05f;
+            public bool Reached(int index,Vector2 feet,Vector2 point,float tolerance=.05f) =>
+                index==Slot && (point-feet).sqrMagnitude<=tolerance*tolerance;
 
             public void Draw(float t,Vector2 from,Vector2 hero,Vector2 mark,Paint paint)
             {
