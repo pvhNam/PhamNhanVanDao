@@ -6,15 +6,19 @@ using UnityEngine.InputSystem;
 
 namespace PhamNhanVanDao.Player
 {
-    // Tính độ cao và nhịp nhảy ở đây. WallCrossing (tường tông môn), StepJump (bờ bậc thế giới mở) xử lý bước vật lý trên mặt bằng.
+    // Tính độ cao và nhịp nhảy ở đây. Bước vật lý trên mặt bằng: WallCrossing (nhảy đôi, ngự kiếm ở tông môn), StepJump (nhảy
+    // qua bờ bậc), WorldFlight (ngự kiếm ở thế giới mở).
     internal sealed class HeroActions
     {
         private const float JumpDuration = .74f, FlightHeight = 4.8f;
         // ngự kiếm: cất cánh tốn 1 linh lực, rồi cứ FlightQiSeconds giây trên không lại tốn 1; hạ xuống thì không tốn
         private const float FlightQiCost = 1f, FlightQiSeconds = 2f;
+        // nửa khung chỗ đứng (như chỗ đáp của WorldFlight, WallCrossing): không chạm mái nào thì mới cất cánh được
+        private static readonly Vector2 Standing = new(.25f, .19f);
         private readonly PlayerSpriteAnimation look;
         private readonly WallCrossing crossing;
         private readonly StepJump step;
+        private readonly WorldFlight soar;      // null ở tông môn
         private readonly Transform hero;
         private float jumpDuration, jumpPeak, peakTime, gravity;
         private int jumpCount;
@@ -35,6 +39,9 @@ namespace PhamNhanVanDao.Player
         public float WallBase => crossing.BaseHeight;
         /// <summary>Đang nhảy qua bờ bậc: độ cao tính theo mặt đất thật dưới chân từng khung, không trượt dần.</summary>
         public bool OverStep => step.Active;
+        /// <summary>Đang ngự kiếm ở thế giới mở: <see cref="Altitude"/> tính từ <see cref="SoarFloor"/>, không phải từ mặt đất.</summary>
+        public bool Soaring => soar != null && soar.Active;
+        public float SoarFloor => soar.Floor;
         public bool Attacking => Combat.Active;
         public Vector2 Facing => Attacking ? Combat.Aim : look.Heading;
         public Vector3 Grip => look.Grip;
@@ -50,6 +57,7 @@ namespace PhamNhanVanDao.Player
             look = sprite;
             crossing = new WallCrossing(camera);
             step = new StepJump(camera);
+            if (camera.Backdrop == null) soar = new WorldFlight(camera, FlightHeight);
             hero = camera.transform;
             Combat = new SectCombat(camera, sprite, Bag);
             Bag.EndBoost(); // túi đồ dùng chung qua các scene, còn hiệu lực đan dược hết khi rời cảnh
@@ -61,6 +69,7 @@ namespace PhamNhanVanDao.Player
             Combat.ResetPractice();
             crossing.Reset();
             step.Cancel();
+            soar?.Cancel();
             jumpCount = 0;
             Altitude = jump = flightTime = landTime = 0;
             Flying = riding = false;
@@ -78,7 +87,9 @@ namespace PhamNhanVanDao.Player
             float dt = Time.deltaTime;
             landTime = Mathf.Max(0, landTime - dt);
             Bag.Tick(dt);
-            if (!OverStep && keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
+            if (!OverStep && !riding && keys?.fKey.wasPressedThisFrame == true && WorldGround.RoofedAt(hero.position, Standing))
+                Combat.Say("Trên đầu có mái che, ra chỗ trống mới ngự kiếm được", 2.2f);
+            else if (!OverStep && keys?.fKey.wasPressedThisFrame == true && (Flying || SaveGame.Player.TrySpendQi(FlightQiCost)))
             {
                 Flying = !Flying;
                 riding = true;
@@ -97,8 +108,9 @@ namespace PhamNhanVanDao.Player
                     flightBill += FlightQiSeconds;
                     if (!SaveGame.Player.TrySpendQi(FlightQiCost)) Flying = false;     // hết linh lực: kiếm tự hạ xuống
                 }
+                soar?.Tick(hero.position, Flying, Altitude, dt);
                 float target = Flying ? FlightHeight + .08f * Mathf.Sin(3.6f * flightTime) :
-                    OverWall ? WallCrossing.Clearance : 0;
+                    soar?.Holding == true ? Altitude : OverWall ? WallCrossing.Clearance : 0;
                 Altitude = Mathf.MoveTowards(Altitude, target, dt * (Flying ? 8.5f : 7.5f));
                 if (!Flying && Altitude == 0) Land();
             }
@@ -142,6 +154,17 @@ namespace PhamNhanVanDao.Player
             jumpDuration = peakTime + Mathf.Sqrt(2 * jumpPeak / gravity);
         }
 
+        // Cú nhún nhỏ tự có khi đi bộ ra khỏi mép đài truyền tống trận: nhấc chân một chút rồi rơi xuống đất bên ngoài.
+        private void Hop(float drop)
+        {
+            jumpCount = 1;
+            jump = landTime = 0;
+            jumpPeak = .22f;
+            gravity = 22f;
+            peakTime = Mathf.Sqrt(2 * jumpPeak / gravity);
+            jumpDuration = peakTime + Mathf.Sqrt(2 * (jumpPeak + drop) / gravity);
+        }
+
         private void Land()
         {
             Altitude = jump = 0;
@@ -158,8 +181,14 @@ namespace PhamNhanVanDao.Player
         public Vector2 Velocity(Vector2 movement, float speed, float sprint)
         {
             Vector2 velocity = DesiredVelocity(movement, speed, sprint);
+            if (!Jumping && !riding && !Attacking && !Combat.Casting && step.AtLedge(velocity, out float drop))
+                Hop(drop);
             velocity = step.Move(velocity, Jumping, Altitude, FallTime);
-            return crossing.Move(velocity, DoubleJumping, Flying, Altitude);
+            velocity = soar != null ? soar.Move(velocity, Flying, Altitude) : crossing.Move(velocity, DoubleJumping, Flying, Altitude);
+            // đang lên hay xuống sát hiên nhà: thân còn ngang mái thì chưa cho đi vào dưới mái
+            if (riding && !Soaring && !crossing.Free)
+                velocity = WorldGround.KeepOut(hero.position, velocity * Time.fixedDeltaTime, Standing) / Time.fixedDeltaTime;
+            return velocity;
         }
 
         private Vector2 DesiredVelocity(Vector2 movement, float speed, float sprint)

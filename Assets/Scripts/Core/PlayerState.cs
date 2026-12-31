@@ -87,6 +87,8 @@ namespace PhamNhanVanDao.Core
         public string worldSeen = "";
         /// <summary>Mã các truyền tống trận ngoài thế giới đã kích hoạt (đứng lên trận một lần), dịch chuyển tới được.</summary>
         public List<string> worldArrays = new();
+        /// <summary>Mã các cảnh đỉnh ngoài thế giới đã tới (<c>CanhDinh</c>): lần đầu mới hiện tên.</summary>
+        public List<string> sightsSeen = new();
 
         // lúc (Time.time) bắt đầu được hồi linh lực; chỉ dùng lúc chơi, không ghi vào tệp lưu
         [NonSerialized] private float qiRestUntil;
@@ -115,6 +117,9 @@ namespace PhamNhanVanDao.Core
             worldArrays ??= new List<string>();
             var seen = new HashSet<string>();
             worldArrays.RemoveAll(id => string.IsNullOrEmpty(id) || !seen.Add(id));
+            sightsSeen ??= new List<string>();
+            seen.Clear();
+            sightsSeen.RemoveAll(id => string.IsNullOrEmpty(id) || !seen.Add(id));
         }
 
         /// <summary>

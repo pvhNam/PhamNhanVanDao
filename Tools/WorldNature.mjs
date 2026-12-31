@@ -170,6 +170,98 @@ function oldPine(variant){
   furrow(spine[3][0],70,round(12*S),P.bark);
   roots(P.bark);
 }
+// ---- hai cây khổng lồ của cảnh đỉnh (Tools/Blender/canh_dinh.py: co_thu, van_hoa). Khung 128 như cây thường, gốc (64, 118)
+function vine(x,y,h,p){                                 // dây leo buông từ tán
+  let u=x*S;const v0=y*S,n=round(h*S);
+  for(let j=0;j<n;j++){
+    if(j%5===0)u+=rand(-1,1);
+    dot(u,v0+j,p[j<n*.6?2:3]);
+    if(j%4===1){const d=j%8<4?-1:1;dot(u+d,v0+j,p[5]);dot(u+2*d,v0+j,p[4]);dot(u+d,v0+j-1,p[6]);}
+  }
+  dot(u,v0+n,p[7]);
+}
+function blossom(x,y,h,p){                              // chuỗi hoa rủ, thon dần xuống
+  const u=round(x*S),v0=round(y*S),n=round(h*S);
+  for(let j=0;j<n;j++){
+    const w=max(0,round(2.6*(1-j/n)+(j%5<2?.6:-.4))),k=round(sin(j*.14+x)*1.4);
+    for(let i=-w;i<=w;i++)dot(u+k+i,v0+j,p[clamp(5-round(i*.7)+(j%3===0?1:0)-(j<4?2:0)+rand(-1,1),2,7)]);
+  }
+  dot(u,v0+n+1,p[6]);
+}
+function lantern(x,y,h){                                // đèn lồng đỏ treo dây dài h
+  x=round(x*S);y=round(y*S);
+  line(x,y-h*S,x,y-5,0xff30202a);
+  oval(x,y,5,5.4,0xff451a29);oval(x,y,4,4.6,0xffae3b35);oval(x-.6,y,2.6,4,0xffe67b55);oval(x-.6,y,1.2,3,0xffffdf80);
+  for(const d of [-6,5])line(x-2,y+d,x+2,y+d,0xffe69737);
+  line(x,y+6,x,y+9,0xffd9a24a);dot(x-1,y+9,0xffae3b35);dot(x+1,y+9,0xffae3b35);
+}
+// chân gốc cong theo các đầu rễ: giữa thấp hơn hai mép (cách tâm d, gốc rộng rong mỗi bên)
+const chanRe=(d,rong)=>2.6*(1-(d/rong)**2);
+function giantRoots(p,g,rong){
+  const x=64*S,y=118*S;
+  for(let j=0;j<26*S;j++){const u=rand(-rong*S|0,rong*S|0);oval(x+u,y+rand(-1,2*S|0)+chanRe(u/S,rong)*S,rand(3,7),rand(1,3),g[rand(1,4)]);}
+  for(const [a,b,w] of [[-1,0,5.4],[1,0,5.2],[-.62,2.2,4.8],[.66,2.4,4.6],[-.2,3.4,4.2],[.24,3.7,3.8]]){
+    const e=64+a*rong;
+    wood([[64+a*3,103,w*.5],[64+a*5,108.5,w+.4],[64+a*rong*.34,113.5+b*.4,w*.86],[64+a*rong*.68+rand(-1,1),116.4+b*.7,w*.52],[e,118+b,.8]],p);
+    for(let j=0;j<4*S;j++){                               // rêu trên lưng rễ
+      const s=rng(),u=(64+a*rong*(.2+.66*s))*S,v=(111+6*s**.6+b*s*.7-w*.5)*S;
+      oval(u,v,rand(1,3),1,g[rand(4,6)]);
+    }
+  }
+}
+function tiers(clumps,p){for(const [x,y,w,h,l] of clumps)foliage(x+rand(-1,1),y+rand(-1,1),w,h,p,l);}
+function ancientTree(){
+  const p=P.forest_b,b=P.darkbark;
+  tiers([[20,72,15,9,-2],[108,71,15,9,-2],[40,68,17,11,-2],[88,67,17,11,-2],[64,62,19,13,-2],[30,60,15,10,-2],[98,59,15,10,-2]],P.forest);
+  // thân xoắn nhiều sợi, chạc lớn
+  wood([[64,110.5,11.6],[63,105,10.4],[65,96,9],[63,87,8.6],[64,78,6.4],[66,62,3]],b);
+  for(const q of [[[62,92,6],[50,80,5],[36,73,3.6],[20,69,1.6]],[[66,91,6],[80,79,4.8],[94,72,3.4],[110,68,1.4]],[[61,86,4.6],[50,71,3.6],[42,58,1.8]],
+    [[67,85,4.6],[78,68,3.4],[88,56,1.6]],[[44,77,2.4],[38,66,1.8],[30,58,.8]],[[86,75,2.4],[96,63,1.6],[104,57,.8]]])wood(q,b);
+  wood([[56,114,4.6],[57,106,4],[60,95,3.2],[57,86,2],[52,79,.6]],b);wood([[73,114,4.4],[71,107,3.8],[69,96,3],[72,86,1.8],[79,77,.6]],b);
+  giantRoots(b,p,27);
+  furrow(63,90,round(20*S),b);furrow(60,102,round(14*S),b);furrow(69,102,round(10*S),b);
+  for(let j=0;j<9*S;j++)oval((58+rng()*5)*S,(88+rng()*26)*S,rand(1,3),rand(1,2),p[rand(3,6)]);       // rêu mặt tây
+  // hốc cây có ánh đèn
+  const hx=65*S,hy=108.5*S;
+  oval(hx,hy,4.9*S,6.6*S,b[0]);oval(hx,hy,4.3*S,6*S,b[5]);oval(hx+1,hy+1,3.7*S,5.4*S,b[1]);
+  oval(hx+1,hy+2*S,2.9*S,3.6*S,0xff7a3a22);oval(hx+1,hy+2.6*S,2.1*S,2.7*S,0xffd9772f);oval(hx+1,hy+3.1*S,1.3*S,1.9*S,0xffffc45c);oval(hx+1,hy+3.4*S,.6*S,1.1*S,0xfffff0b0);
+  // dây thừng dán bùa quanh thân
+  for(let i=-10.6*S;i<=10.6*S;i++){
+    const u=64*S+i,v=(97.5+3.2*(1-(i/(10.6*S))**2))*S;
+    for(let k=-3;k<=3;k++)dot(u,v+k,P.bark[clamp((abs(k)>2?1:5-(k>0?1:0))-(((i+k+900)|0)%5===0?2:0),0,6)]);
+  }
+  for(const d of [-8,-4.6,-1.2,2.4,5.8,8.8]){
+    const u=round((64+d)*S),v=round((98.7+3.2*(1-(d/10.6)**2))*S);
+    for(let j=0;j<13;j++)for(let i=-2;i<=2;i++)dot(u+i+(j>6?1:0),v+j,abs(i)===2||j===12?0xffc9954a:0xfff8e2a0);
+    for(let j=3;j<10;j++)dot(u+(j>6?1:0),v+j,0xffb23a34);
+  }
+  // tán trước, từ dưới lên
+  const front=[[14,74,11,6.5,-1],[114,73,11,6.5,-1],[30,75,13,7,-1],[99,74,13,7,-1],[45,73,12,7,-1],[84,72,12,7,-1],[22,64,14,8,0],[107,63,14,8,0],[64,69,13,7,-1],
+    [38,63,15,9,0],[91,62,15,9,0],[54,59,15,9,0],[76,58,15,9,0],[30,53,14,8.5,1],[100,52,14,8.5,1],[46,49,15,9,1],[84,48,15,9,1],[65,47,16,10,1],[56,41,13,7,2],[74,41,12,7,1]];
+  for(const x of [11,17,24,33,39,47,82,89,95,103,111,116])vine(x+rand(-1,1),76+rand(-2,3),rand(7,17),p);
+  tiers(front,p);
+  for(const [x,y,h] of [[27.3,89.7,11],[97.7,87.5,10],[45.6,94.1,15],[111.9,81.8,7]])lantern(x,y,h);
+  // nấm phát sáng, cỏ quanh rễ
+  for(const [x,y] of [[41,120],[47,122.5],[84,121.5],[90,119.5],[57,123]]){
+    const u=x*S,v=y*S,h=rand(5,9);for(let k=-1;k<=1;k++)line(u+k,v,u+k,v-h,P.stem[2+(k<1?1:0)]);
+    oval(u,v-h,5,3.4,P.cap_blue[1]);oval(u,v-h-1,4,2.6,P.cap_blue[3]);oval(u-1,v-h-2,2,1.2,P.cap_blue[5]);
+  }
+  for(let j=0;j<24*S;j++){const d=rand(-26*S|0,26*S|0)/S;if((d*1.7+40|0)%5<3)blades((64+d)*S,(118.6+chanRe(d,27))*S,3,1,p,2,8);}
+}
+function blossomTree(){
+  const p=P.cherry,b=P.bark;
+  tiers([[22,70,15,9,-2],[106,69,15,9,-2],[44,64,17,11,-2],[84,63,17,11,-2],[64,58,18,12,-2]],p);
+  wood([[64,111,8.2],[61,106,7],[58,98,6.4],[62,89,6],[67,81,5],[65,68,2.6]],b);
+  for(const q of [[[59,96,4.4],[46,86,3.6],[34,77,2.6],[20,71,1.2]],[[64,88,4.4],[78,80,3.6],[92,73,2.6],[108,68,1.1]],[[63,84,3.4],[52,70,2.6],[44,57,1.2]],[[68,80,3.2],[80,66,2.4],[88,54,1]]])wood(q,b);
+  wood([[70,115,3],[67,107,2.6],[62,98,1.8],[57,90,.6]],b);
+  giantRoots(b,P.green,19);
+  furrow(60,95,round(20*S),b);
+  const front=[[15,72,11,6.5,-1],[113,71,11,6.5,-1],[31,71,13,7.5,-1],[97,70,13,7.5,-1],[47,67,12,7,-1],[81,66,12,7,-1],[23,62,14,8.5,0],[105,61,14,8.5,0],[64,64,12,7,-1],
+    [40,58,15,9,0],[89,57,15,9,0],[56,54,14,9,0],[74,53,14,9,0],[31,50,13,8,1],[98,49,13,8,1],[47,46,14,9,1],[82,45,14,9,1],[64,43,15,9,1],[55,37,12,7,2],[73,37,11,7,1]];
+  for(const [x,h] of [[8,13],[13,19],[19,14],[25,22],[31,15],[37,20],[43,12],[85,13],[91,21],[96,15],[102,23],[108,16],[114,19],[119,12]])blossom(x+rand(-1,1),72+rand(-2,2),h+rand(-2,2),p);
+  tiers(front,p);
+  for(let i=0;i<70*S;i++){const xx=(64+(rng()+rng()-1)*46)*S,yy=(119+rng()*6)*S;dot(xx,yy,p[rand(4,6)]);dot(xx+1,yy,p[rand(6,8)]);}
+}
 // các món nhỏ: vẽ thẳng bằng điểm, gốc ở giữa cạnh dưới (N/2, N-6)
 function bush(p,r){
   const x=N/2,y=N-6;
@@ -259,6 +351,8 @@ for(const [k,[,cs]] of Object.entries(trees))for(const s of cs){
   S=s;const c=round(128*s);
   dai(`${k}_${c}`,c,k==='yeu'?1:5,v=>k==='pine'?oldPine(v):canopy(P[k],v,k.startsWith('forest')||k==='yeu'?P.darkbark:P.bark),[64*s,118*s]);
 }
+S=4.7;dai('dai_co_thu',602,1,ancientTree,[64*S,118*S]);
+S=3.6;dai('dai_hoa',461,1,blossomTree,[64*S,118*S]);
 for(const [k,p] of [['bui_green',P.green],['bui_forest',P.forest],['bui_maple',P.maple],['bui_dry',P.dry]])for(const r of [12,16,20])dai(`${k}_${r}`,r*4+12,6,()=>bush(p,r));
 for(const [k,p,m] of [['da',P.slate,P.green],['da_red',P.red,null],['da_basalt',P.basalt,null],['da_tuyet',P.slate,P.snow],['da_reu',P.slate,P.forest_b]])for(const r of [9,13,18,24])dai(`${k}_${r}`,r*4+12,6,()=>rocks(p,r,m));
 for(const r of [10,14])dai(`duong_xi_${r}`,r*4+10,6,()=>fern(r));

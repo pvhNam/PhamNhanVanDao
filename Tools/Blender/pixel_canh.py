@@ -307,6 +307,26 @@ RIENG = [
     ("Canvas", mau("4b3a46 6e5650 937a62 b69c78 d3bd92 e7d7ae f5ebca fffbe8")),
     ("CanvasDark", mau("33283a 4d3b40 6b5347 8a6e53 a88b65 c2a77c d9c49a eedfbd")),
 ]
+# cảnh đỉnh (canh_dinh.py)
+RIENG += [
+    ("DinhThep", mau("0f1c2c 1b3144 2a4a5e 3c667a 568796 7eaab4 b0cfd2 e4f3f0")),
+    ("DinhLuoi", mau("1c2b3c 36505f 56757f 7c9aa0 a2bcbe c8dbd8 e8f3ee ffffff")),
+    ("DinhDong", mau("241a2a 4a2b30 74442f a0652f c98c3e e9b555 fbd980 fff3bd")),
+    ("DinhXich", mau("12101c 221d2c 352e3c 4c434e 675b62 867a7a a99d96 cdc3b4")),
+    ("DinhPhu", mau("0d3a52 14607c 1f8fb0 35bfe0 6fe3f2 a8f6fb d8ffff ffffff")),
+    ("DinhMaTroi", mau("0d3a52 14607c 1f8fb0 35bfe0 6fe3f2 a8f6fb d8ffff ffffff")),
+    ("DinhVaiDo", mau("2a0f20 521628 7f1f2c ad2d30 d3442f ee6a3f fb9a62 ffd0a0")),
+    ("DinhCotMa", mau("1d1722 382c34 574446 78605a 98806f b8a188 d6c3a3 f0e4c6")),
+    ("DinhSungMa", mau("0c0a14 1a1420 2b202c 40303a 58444a 75605e 968078 bca898")),
+    ("DinhCotLong", mau("33283a 57463f 7d664f a18a66 c0aa80 d9c79c eee1bc fffbe6")),
+    ("DinhGacLong", mau("241a28 43302f 664936 88653f a7834f c2a269 dbc18b f2e2b8")),
+    ("DinhSen0", mau("7a4a6c a86a86 cf8fa2 e8b2b8 f6cfcd fde4da fff4ea ffffff")),
+    ("DinhSen1", mau("5a2350 8a3465 b84a76 da6a8a f08ea0 fbb3b6 ffd6cc fff1e4")),
+    ("DinhSen2", mau("3c1440 681f52 962d61 c13f6c de5a7a f27f8e ffaaa6 ffd8c6")),
+    ("DinhLaSen", mau("0c2430 123c38 17543f 206f46 35904c 5cb055 92cc65 cfe88a")),
+    ("DinhGanSen", mau("123c38 1f6846 2f8a4c 4fa654 7cc062 a8d671 cfe88a eef6b8")),
+    ("DinhNhuy", mau("6b3b1f a0622a d0892f f0b13f ffd05c ffe588 fff5bc ffffff")),
+]
 TINH_THE = ("SpiritCrystal", "IceCrystal", "VioletCrystal")
 
 
@@ -937,6 +957,10 @@ def bo_nuoc(kieu, sau, le, u0, v0):
 def tim_hinh(k, s, dat=0):
     """(dải hình, cỡ khung mong muốn) của một mẫu cây đá. dat: 1 trên tuyết, 2 đất đỏ, cát, 3 tro."""
     d = k.split()
+    if k == "Cổ thụ vạn niên":                                              # hai cây khổng lồ của canh_dinh.py: một dáng, một cỡ
+        return "dai_co_thu", 602
+    if k == "Vạn hoa thụ":
+        return "dai_hoa", 461
     if k.startswith("Cổ thụ"):
         return {"0": "forest", "1": "forest_b", "2": "forest_c"}.get(d[-1], "forest_c"), 62 * s
     if k.startswith("Thụ Yêu"):
@@ -990,9 +1014,15 @@ class Cay:
         v = hat % s["dang"]
         a = self.nho[k][:, v * s["cell"]:(v + 1) * s["cell"]]
         gx, gy = s["goc"]
-        if (hat // 7) % 2:
+        if (hat // 7) % 2 and not k.startswith("dai_"):                       # cây khổng lồ có đèn ở chỗ cố định: không lật
             a, gx = a[:, ::-1], s["cell"] - gx
         return a, round(gx), round(gy)
+
+
+def gan_o(q, u0, v0):
+    """Hình của vật q (canh.json, mục vat) có thể thò vào ô góc (u0, v0) không."""
+    ngang, cao = (14, 21) if q[0] in ("Cổ thụ vạn niên", "Vạn hoa thụ") else (9, 14)
+    return u0 - ngang < q[1] < u0 + O + ngang and v0 - cao < S30 * q[2] + C30 * q[3] < v0 + O + 3
 
 
 def cho_giu(the_gioi):
@@ -1024,9 +1054,43 @@ def cho_giu(the_gioi):
     return ra
 
 
-def do_sau_hinh(dv, y, z):
-    """Độ sâu của điểm cách gốc dv mét màn hình: phần trên gốc đứng thẳng, phần dưới nằm trên mặt đất."""
-    return np.where(dv >= 0, C30 * y - S30 * (z + dv / C30) - .12, C30 * (y + 2 * dv) - S30 * z - .5)
+def do_sau_hinh(dv, y, z, to=False):
+    """Độ sâu của điểm cách gốc dv mét màn hình: phần trên gốc đứng thẳng, phần dưới nằm trên mặt đất. to: cây khổng lồ,
+    gốc rộng cả chục mét nên hai phần nối nhau dần trong 0,35 m, không thì thành một vạch sáng ngang gốc."""
+    truoc = -.12 - .38 * np.clip(-dv / .35, 0, 1) if to else -.5
+    return np.where(dv >= 0, C30 * y - S30 * (z + dv / C30) - .12, C30 * (y + 2 * dv) - S30 * z + truoc)
+
+
+# tán của hai cây khổng lồ, mét trên màn hình: chỗ phình nhất cao hơn gốc, nửa bề ngang, từ đó lên ngọn, xuống mép dưới;
+# số cuối là nửa bề dày theo tia nhìn
+TAN_TO = dict(dai_co_thu=(8.8, 12.2, 8.2, 2.4, 6.5), dai_hoa=(7.1, 9.2, 6.4, 2.2, 5.2))
+# màu vỏ cây trong Tools/WorldNature.mjs (bark, darkbark)
+VO_CAY = "171922 30202a 472d30 684136 895637 b77d4a dbab64 14151f 231d2b 35292f 4d3a37 6a4f43 8d6c55 b39272".split()
+
+
+def tan_tron(ten, a, ax, ay):
+    """Tán cây khổng lồ là một khối vòm, không phải tấm phẳng dựng ở gốc: coi là tấm phẳng thì bóng nắng của nó thành hình
+    bình hành. Trả về (độ sâu cộng thêm vào mặt phẳng của do_sau_hinh, dày bao nhiêu mét về phía sau, điểm nào là vỏ cây)."""
+    if ten not in TAN_TO:
+        return None
+    giua, rx, len_, xuong, sau_ = TAN_TO[ten]
+    j, i = np.mgrid[:a.shape[0], :a.shape[1]]
+    x, b = (i + .5 - ax) / G, (ay - j - .5) / G - giua
+    c = np.round(a[..., :3] * 255).astype(int)
+    vo = np.isin(c[..., 0] << 16 | c[..., 1] << 8 | c[..., 2], [int(q, 16) for q in VO_CAY])
+    tan = (b > -1.05 * xuong) & ~vo
+
+    def lan(p, n, dau):
+        for _ in range(n):
+            p = p | np.roll(p, dau, 1)
+        return p
+    # thân, chạc: mảng vỏ rộng từ 6 điểm, đặc cả chỗ có rêu và hốc cây. Còn lại là dây leo, dây treo đèn, nấm: mỏng
+    than = lan(lan(~lan(lan(~vo, 3, 1), 3, -1), 3, 1), 3, -1)
+    than = (than | lan(than & (np.abs(x) < 4), 26, 1) & lan(than & (np.abs(x) < 4), 26, -1)) & ~tan
+    # nửa dây cung của tia nhìn trong khối vòm; mép tán xù ra ngoài khối thì mỏng dần
+    can = np.maximum(sau_ * np.sqrt(np.maximum(1 - (x / rx) ** 2 - (b / np.where(b > 0, len_, xuong)) ** 2, 0)), .6)
+    rong = than.sum(1, keepdims=True) / G
+    return np.where(tan, S30 / C30 * b - can + .12, 0), np.where(tan, 2 * can, np.where(than, np.minimum(rong, 4), .35)), vo
 
 
 def hinh_vua(cay, r, hat, x, y, z):
@@ -1077,9 +1141,10 @@ def dan(ra, sau, so, ds, cay, u0, v0, mem, la):
         x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + w, N), min(py + h, N)
         if x0 >= x1 or y0 >= y1:
             continue
+        tron = tan_tron(r[0], a, ax, ay)
         a = a[y0 - py:y1 - py, x0 - px:x1 - px]
         dv = (ay - np.arange(y0 - py, y1 - py) - .5) / G                       # trên gốc bao nhiêu mét màn hình
-        d = do_sau_hinh(dv, y, z)
+        d = do_sau_hinh(dv, y, z, r[0].startswith("dai_"))
         if r[0] in ("reu", "co", "hoa", "duong_xi", "cuoi", "lau") or soft:
             d = d - .25
         d = np.broadcast_to(d[:, None], a.shape[:2])
@@ -1087,12 +1152,14 @@ def dan(ra, sau, so, ds, cay, u0, v0, mem, la):
         m = (a[..., 3] > .5) & (d < mem[q])
         ra[q][m] = a[..., :3][m]
         mem[q][m] = d[m]
-        dong = r[0] in ("green", "maple", "cherry", "pine", "yeu", "forest", "forest_b", "forest_c")
+        dong = r[0] in ("green", "maple", "cherry", "pine", "yeu", "forest", "forest_b", "forest_c", "dai_co_thu", "dai_hoa")
         c = a[..., :3]                                                          # tán lá đung đưa, thân gỗ thì không
         go = (c[..., 0] > c[..., 1]) & (c[..., 1] > c[..., 2]) & (r[0] not in ("maple",))
+        if tron is not None:
+            go = tron[2][y0 - py:y1 - py, x0 - px:x1 - px]
         la[q][m] = np.where(go[m], 0, np.clip(dv / 3, 0, 1)[:, None].repeat(a.shape[1], 1)[m]) if dong else 0
         if not soft:
-            D_[q][m] = d[m]
+            D_[q][m] = d[m] if tron is None else (d + tron[0][y0 - py:y1 - py, x0 - px:x1 - px])[m]
             O_[q][m] = oid
     return D_, O_
 
@@ -1133,6 +1200,10 @@ def den_dem(hinh, sau, phat, den, u0, v0, huong):
 DUONG = dict(nen=os.path.join(GOC, "Assets/SkillTrial/Resources/SkillTrial/PixelFX"), thht=os.path.join(GOC, "Assets/Art/ThanhHuyenTong"))
 
 
+def _so_chat(p):
+    return set(np.unique(np.load(p)["chat"]).tolist())
+
+
 def _do_mau(p):
     z = np.load(p)
     c, m = z["chat"].ravel(), z["mau"].reshape(-1, 3)
@@ -1146,7 +1217,7 @@ def _do_mau(p):
 def trung_binh(lop, ds, song):
     """Màu trung bình (OKLab), độ lệch sáng và độ lệch sắc của từng chất liệu, đo chung mọi ô rồi cất vào chat.json: đổi
     số này là đổi màu của cả thế giới, nên chỉ đo lại khi xoá tệp. Đo ở lớp A; chất chỉ thấy khi vật che ẩn đi thì đo ở lớp
-    B, thêm vào sau mà không đổi số của các chất đã đo."""
+    B, chất mới thêm vào cảnh thì đo ở những ô đang có: đều thêm vào sau mà không đổi số của các chất đã đo."""
     p = os.path.join(lop, "chat.json")
     r = {"da_do": ""}
     if os.path.exists(p):
@@ -1155,7 +1226,7 @@ def trung_binh(lop, ds, song):
         r.setdefault("da_do", "A")
     for b in "AB":
         tep = [q for q in (os.path.join(lop, f"{n}_{b}.npz") for n in ds) if os.path.exists(q)]
-        if b in r["da_do"] or len(tep) < len(ds):
+        if len(tep) < len(ds) or b in r["da_do"] and not {str(k) for q in song(_so_chat, tep) for k in q} - set(r):
             continue
         t = {}
         for q in song(_do_mau, tep):
@@ -1165,7 +1236,7 @@ def trung_binh(lop, ds, song):
         for k, v in t.items():
             q = lab(np.clip(srgb(np.concatenate(v).astype(float)), 0, 1))
             r[k] = (q.mean(0).tolist(), float(q[:, 0].std()), float(q[:, 1:].std(0).max()))
-        r["da_do"] += b
+        r["da_do"] += b if b not in r["da_do"] else ""
         with open(p, "w", encoding="utf-8") as fh:
             json.dump(r, fh)
     r.pop("da_do")
@@ -1252,8 +1323,7 @@ def ve_o(viec):
     q = slice(le, le + N)
     hinh, sau, sh = hinh[q, q].copy(), sau[q, q].copy(), sh[q, q].copy()
     them = {k: a[q, q].copy() for k, a in them.items()}
-    ds = [q for q in canh["vat"] if (b == "A" or not q[6] or q[7]) and u0 - 9 < q[1] < u0 + O + 9
-          and v0 - 14 < S30 * q[2] + C30 * q[3] < v0 + O + 3] + bo
+    ds = [q for q in canh["vat"] if (b == "A" or not q[6] or q[7]) and gan_o(q, u0, v0)] + bo
     la = np.zeros((N, N))
     mem = sau.copy()
     D_, O_ = dan(hinh, sau, sh, ds, KHO["C"], u0, v0, mem, la)

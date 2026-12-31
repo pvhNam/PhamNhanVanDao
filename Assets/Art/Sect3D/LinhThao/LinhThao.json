@@ -1,19 +1,19 @@
 {
- "ppu": 128,
+ "ppu": 24,
  "cameraElevationDeg": 29.999999999999996,
  "sprites": {
   "Color": {
    "pivot": [
-    0.5180418968540311,
-    0.2285651684095318
+    0.55,
+    0.2
    ],
    "size": [
-    117,
-    138
+    20,
+    25
    ]
   }
  },
- "spriteWidth": 0.9141,
+ "spriteWidth": 0.8333,
  "footprint": [
   [
    [

@@ -94,8 +94,8 @@ namespace PhamNhanVanDao.EditorTools
             if (heights == null || mapPicture == null || shader == null || lit == null || unlit == null)
                 throw new InvalidOperationException("Thiếu lưới độ cao, bản đồ, shader nền hoặc vật liệu sprite của URP.");
             int cells = data.grid.nx * data.grid.ny;
-            if (!wallGrid || wallGrid.bytes.Length != cells)
-                throw new InvalidOperationException("Hãy xuất lại TongMon_Walls.bytes bằng tong_mon_walls.py.");
+            if (!wallGrid || wallGrid.bytes.Length != cells * 2)
+                throw new InvalidOperationException("Hãy xuất lại TongMon_Walls.bytes bằng tong_mon.py data.");
             if (heights.bytes.Length != cells * 2 || (shade != null && shade.bytes.Length != cells))
                 throw new InvalidOperationException("Lưới độ cao / độ rọi không khớp kích thước trong TongMon.json.");
 

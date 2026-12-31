@@ -63,6 +63,12 @@ namespace PhamNhanVanDao.World
         [Tooltip("Lưới bờ bậc của vùng (thế giới mở): chỗ nhảy qua được, xem StepJump.")]
         [SerializeField] private TextAsset banks;
         private byte[] bankCells;
+        [Tooltip("Lưới ngự kiếm của vùng (thế giới mở): vật cản cao chừng nào, xem WorldFlight.")]
+        [SerializeField] private TextAsset flight;
+        private byte[] flightCells;
+        // chỗ có mái trên đầu: lớp thứ hai (bắt đầu từ roofLayer) của lưới tường ở tông môn, của lưới ngự kiếm ở thế giới mở
+        private byte[] roofCells;
+        private int roofLayer;
         [SerializeField] private TextAsset shade;
         [SerializeField] private Vector2 gridOrigin;
         [SerializeField, Min(0.01f)] private float gridCell = 0.25f;
@@ -136,6 +142,9 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Lưới bờ bậc, cùng lưới với độ cao: mỗi ô một byte, 0 là đi được, còn lại là cờ <see cref="Bank"/>, <see cref="Blocked"/>.</summary>
         public void ConfigureBanks(TextAsset data) => banks = data;
+
+        /// <summary>Lưới ngự kiếm (Tools/Blender/the_gioi_bay.py), cùng lưới với độ cao, hai lớp byte nối nhau.</summary>
+        public void ConfigureFlight(TextAsset data) => flight = data;
 
         /// <summary>Nền một vùng của thế giới mở (có lõi mặt bằng); tông môn thì không.</summary>
         private bool IsRegion => core != null && core.Length >= 3;
@@ -369,7 +378,13 @@ namespace PhamNhanVanDao.World
         {
             int count = gridSize.x * gridSize.y;
             wallCells = wallGrid ? wallGrid.bytes : null;
-            if (wallCells == null || wallCells.Length != count)
+            roofCells = null;
+            if (wallCells != null && wallCells.Length == count * 2)
+            {
+                roofCells = wallCells;
+                roofLayer = count;
+            }
+            else if (wallCells == null || wallCells.Length != count)
             {
                 wallCells = null;
                 // vùng thế giới chưa có lưới tường: nhảy đôi, ngự kiếm không vượt tường ở đó (WallCrossing)
@@ -381,6 +396,17 @@ namespace PhamNhanVanDao.World
             {
                 bankCells = null;
                 Debug.LogError($"Lưới bờ bậc {banks.name} không khớp lưới độ cao: ở đây không nhảy qua bờ bậc được.", this);
+            }
+            flightCells = flight ? flight.bytes : null;
+            if (flightCells != null && flightCells.Length != count * 2)
+            {
+                flightCells = null;
+                Debug.LogError($"Lưới ngự kiếm {flight.name} không khớp lưới độ cao: ở đây ngự kiếm không bay qua vật cản được.", this);
+            }
+            if (flightCells != null)
+            {
+                roofCells = flightCells;
+                roofLayer = count;
             }
             height = new float[count];
             light = new byte[count];
@@ -482,9 +508,25 @@ namespace PhamNhanVanDao.World
             return wall;
         }
 
-        internal const int Bank = 1, Blocked = 2;
+        private const byte Roofed = 255;        // lớp hai của lưới tường và lưới ngự kiếm (do_khoi.py)
 
-        /// <summary>Khung chân này chạm những loại ô nào: 0 chỉ đất đi được, cờ <see cref="Bank"/>, cờ <see cref="Blocked"/>.</summary>
+        /// <summary>Khung chân này có ô nào nằm dưới mái không.</summary>
+        internal bool RoofedAt(Vector2 feet, Vector2 half)
+        {
+            Vector2 lo = (feet - half - gridOrigin) / gridCell;
+            Vector2 hi = (feet + half - gridOrigin) / gridCell;
+            if (roofCells == null || lo.x < 0 || lo.y < 0 || hi.x >= gridSize.x || hi.y >= gridSize.y) return false;
+            for (int y = (int)lo.y; y <= (int)hi.y; y++)
+                for (int x = (int)lo.x; x <= (int)hi.x; x++)
+                    if (roofCells[roofLayer + y * gridSize.x + x] == Roofed)
+                        return true;
+            return false;
+        }
+
+        // Bank: sườn bậc; Blocked: chặn hẳn; Ledge: mép đài truyền tống trận nhô cao hơn đất bên ngoài
+        internal const int Bank = 1, Blocked = 2, Ledge = 4;
+
+        /// <summary>Khung chân này chạm những loại ô nào: 0 chỉ đất đi được, cờ <see cref="Bank"/>, <see cref="Blocked"/>, <see cref="Ledge"/>.</summary>
         internal int BanksAt(Vector2 feet, Vector2 half)
         {
             if (bankCells == null) return Blocked;
@@ -496,6 +538,44 @@ namespace PhamNhanVanDao.World
                 for (int x = (int)lo.x; x <= (int)hi.x; x++)
                     kinds |= bankCells[y * gridSize.x + x];
             return kinds;
+        }
+
+        private const float FlightTop = 0.1f, FlightLift = 0.05f;       // đơn vị của hai lớp byte (the_gioi_bay.py)
+        private const byte NoFlight = 255;
+
+        internal bool HasFlight => flightCells != null;
+
+        /// <summary>
+        /// Những ô lưới ngự kiếm dưới khung chân này; false khi khung không nằm trọn trong lưới của vùng. Lưới của mọi vùng
+        /// cắt ra từ một lưới chung nên vùng nào có khung này trong lưới thì trả lời cũng như nhau.
+        /// </summary>
+        internal bool FlightAt(Vector2 feet, Vector2 half, out FlightCells cells)
+        {
+            cells = new FlightCells { Surface = float.MinValue, Top = float.NegativeInfinity, Land = true };
+            Vector2 lo = (feet - half - gridOrigin) / gridCell;
+            Vector2 hi = (feet + half - gridOrigin) / gridCell;
+            if (flightCells == null || lo.x < 0 || lo.y < 0 || hi.x >= gridSize.x || hi.y >= gridSize.y) return false;
+            int count = gridSize.x * gridSize.y;
+            for (int y = (int)lo.y; y <= (int)hi.y; y++)
+                for (int x = (int)lo.x; x <= (int)hi.x; x++)
+                {
+                    int i = y * gridSize.x + x;
+                    byte lift = flightCells[count + i];
+                    float surface = height[i] + (lift == Roofed ? 0 : lift) * FlightLift;
+                    cells.Surface = Mathf.Max(cells.Surface, surface);
+                    byte top = flightCells[i];
+                    if (top == 0) continue;
+                    cells.Land = false;
+                    cells.Top = top == NoFlight ? float.PositiveInfinity : Mathf.Max(cells.Top, surface + top * FlightTop);
+                }
+            return true;
+        }
+
+        /// <summary>Độ cao mặt đất, hay mặt nước nếu chỗ đó ngập (mét).</summary>
+        internal float SurfaceAt(Vector2 plan)
+        {
+            float ground = HeightAt(plan);
+            return FlightAt(plan, Vector2.zero, out FlightCells cells) && !cells.Land ? Mathf.Max(ground, cells.Surface) : ground;
         }
 
         /// <summary>Độ cao mặt đất đi được (mét) tại một điểm mặt bằng.</summary>

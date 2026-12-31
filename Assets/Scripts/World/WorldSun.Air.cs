@@ -59,12 +59,12 @@ namespace PhamNhanVanDao.World
                 commands.DrawProcedural(Matrix4x4.identity, material, FlyGlowPass, MeshTopology.Triangles, 6, flyCells);
         }
 
-        // số đầu: bóng mây che nắng chừng nào; số sau: sương dày chừng nào
+        // bóng mây che nắng chừng nào; sương dày chừng nào; tia nắng xuyên tán lá rõ chừng nào
         private static readonly Key[] AirKeys =
         {
-            new Key(0f, 0f, 0.26f, 0f), new Key(4.6f, 0f, 0.34f, 0f), new Key(5.2f, 0f, 0.40f, 0f), new Key(6.2f, 0.40f, 0.45f, 0f),
-            new Key(7.5f, 0.58f, 0.34f, 0f), new Key(9.5f, 0.65f, 0.10f, 0f), new Key(11f, 0.68f, 0f, 0f), new Key(12f, 0.70f, 0f, 0f),
-            new Key(16f, 0.62f, 0f, 0f), new Key(17.6f, 0.46f, 0.14f, 0f), new Key(18.4f, 0.30f, 0.19f, 0f), new Key(19.3f, 0f, 0.25f, 0f),
+            new Key(0f, 0f, 0.26f, 0f), new Key(4.6f, 0f, 0.34f, 0f), new Key(5.2f, 0f, 0.40f, 0f), new Key(6.2f, 0.40f, 0.45f, 0.35f),
+            new Key(7.5f, 0.58f, 0.34f, 1f), new Key(9.5f, 0.65f, 0.10f, 0.8f), new Key(11f, 0.68f, 0f, 0.55f), new Key(12f, 0.70f, 0f, 0.45f),
+            new Key(16f, 0.62f, 0f, 0.85f), new Key(17.6f, 0.46f, 0.14f, 1f), new Key(18.4f, 0.30f, 0.19f, 0.25f), new Key(19.3f, 0f, 0.25f, 0f),
             new Key(24f, 0f, 0.26f, 0f),
         };
     }

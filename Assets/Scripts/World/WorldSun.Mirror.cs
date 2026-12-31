@@ -27,17 +27,9 @@ namespace PhamNhanVanDao.World
         private static readonly int RobeId = Shader.PropertyToID("_Robe");
 
         private static RenderTexture hue, mirror;
-        private static float aloft = float.NaN;
-
-        /// <summary>
-        /// Nhân vật ngự kiếm bay cao được vẽ đè lên mọi thứ nên mất độ sâu thật: đưa độ sâu ấy vào đây để vẫn soi bóng đúng chỗ
-        /// dưới nước. Không bay cao thì đưa <see cref="float.NaN"/>.
-        /// </summary>
-        internal static void FlyAt(float depth) => aloft = depth;
 
         private static void ResetMirror()
         {
-            aloft = float.NaN;
             Release(ref hue);
             Release(ref mirror);
             Shader.SetGlobalVector(MirrorOnId, Vector4.zero);
@@ -70,21 +62,13 @@ namespace PhamNhanVanDao.World
         private static void DrawMirror(Rect window, Vector2 low, Vector2 high, float night)
         {
             CommandBuffer c = commands;
-            if (!float.IsNaN(aloft))
-            {
-                // người bay cao chỉ thêm vào sau khi bóng nắng, đèn đã dò xong: bóng của họ là đốm tròn dưới đất
-                c.SetRenderTarget(scene);
-                DrawCasters(window, SpritePass, true);
-            }
             // trăng ở mãi xa nên đi theo người nhìn: luôn nằm chếch trên bên trái giữa màn hình, chỗ nào có nước thì thấy
             Vector2 half = (high - low) * 0.5f, moon = Floor((low + half + new Vector2(-0.42f * half.x, 0.34f * half.y)) * Ppu);
             c.SetGlobalVector(MirrorGlowId, new Vector4(MirrorGlow * darkness, Mathf.Floor(Time.time * Beat) / Beat, moon.x, moon.y));
             c.SetGlobalVector(MirrorSkyId, With(Between(MirrorSkyKeys, hour), Between(MirrorShareKeys, hour).x));
             c.SetGlobalVector(MirrorCloudId, With(Between(MirrorCloudKeys, hour), night));
             c.SetRenderTarget(new RenderTargetIdentifier(hue), new RenderTargetIdentifier(scene));
-            DrawCasters(window, HueSpritePass, false);
-            if (!float.IsNaN(aloft))
-                DrawCasters(window, HueSpritePass, true);
+            DrawCasters(window, HueSpritePass);
 
             c.SetGlobalTexture(MirrorHueId, hue);
             c.SetRenderTarget(mirror);

@@ -33,6 +33,8 @@ Thư mục ra (chép nguyên vào Assets/Art/TheGioi, trừ _walk.png, _shade.ex
     <vùng>/<vùng>.json           ô nền, lưới độ cao, lõi, vùng màn hình, bản đồ che, va chạm của riêng vùng
     <vùng>/<vùng>_Bank.bytes     lưới bờ bậc (step_banks), cùng lưới độ cao, một byte mỗi ô; chỉ các vùng trong
                                  quy_hoach.STEP_REGIONS
+    <vùng>/<vùng>_Fly.bytes      lưới ngự kiếm (the_gioi_bay.py), cùng lưới độ cao, hai lớp byte: vật cản cao chừng
+                                 nào, mặt nước cao chừng nào
     <vùng>/<vùng>_Height.bytes   độ cao đi được (int16 xăng-ti-mét), lưới phủ lõi vùng rộng thêm MARGIN mỗi bên
     <vùng>/<vùng>_Shade.bytes    độ rọi nắng 0..255
     <vùng>/<vùng>_Cover.bytes    số hiệu và độ sâu thô (gzip) để biết vật nào che nhân vật
@@ -51,8 +53,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
+import canh_dinh  # noqa: E402
 import sect_kit as K  # noqa: E402
 import the_gioi_anh as P  # noqa: E402
+import the_gioi_bay as B  # noqa: E402
 import the_gioi_dat as D  # noqa: E402
 import the_gioi_layout as W  # noqa: E402
 import tong_mon as TM  # noqa: E402   (chỉ dùng các hàm render, ghi ảnh, dò biên; không dựng tông môn)
@@ -89,6 +93,7 @@ def build(with_grass=True):
     D.roads()
     D.water_walls()
     D.nature()
+    canh_dinh.build(D)
     H, walk, free, lim = D.walk()
     # loang từ chỗ xuất hiện và từ mọi truyền tống trận (đi bộ không tới thì vẫn tới bằng truyền tống)
     reach = D.reach_from(walk, *spawn())
@@ -298,8 +303,9 @@ def body_walk(out_dir=None):
 
 def step_banks(H, reach):
     """Lưới bờ bậc cho cú nhảy qua sườn bậc thang (StepJump.cs) và cho nét vẽ bờ bậc (pixel_canh.py): 0 chỗ chân nhân
-    vật tới được; cờ 1: bị chặn vì dốc hay bị đất che; cờ 2: chặn hẳn (vật, nước, kết giới, ngoài vùng mở). Chỉ có cờ 1
-    thì nhảy qua được, có cả hai là sườn bậc có vật đứng trên. Ngoài vùng mở (bên kia kết giới, núi xa) không có cờ 1,
+    vật tới được; cờ 1: bị chặn vì dốc hay bị đất che; cờ 2: chặn hẳn (vật, nước, kết giới, ngoài vùng mở); 4: mép đài
+    truyền tống trận nhô cao hơn đất bên ngoài, đi bộ từ trên đài ra thì tự nhún xuống, từ dưới lên thì phải nhảy. Chỉ có
+    cờ 1 thì nhảy qua được, có cả hai là sườn bậc có vật đứng trên. Ngoài vùng mở (bên kia kết giới, núi xa) không có cờ 1,
     trừ phần nối liền 4 m của sườn bên trong, để vách không bị cắt ngang ở mép."""
     why = D.G["why"]
     soft = why["dốc"] | why["bị đất che"]
@@ -312,11 +318,15 @@ def step_banks(H, reach):
         grow[:, :-1] |= seen[:, 1:]
         seen = grow & soft
     soft = seen
-    hard = np.zeros(H.shape, bool)
+    hard, firm = np.zeros(H.shape, bool), np.zeros(H.shape, bool)       # firm: không kể mép bệ, chỗ hụt chân
     for n, m in why.items():
         if n not in D.INVISIBLE:
             hard |= m
-    return np.where(reach, 0, soft + 2 * (hard | ~soft)).astype(np.uint8)
+            if n not in ("mép bệ", "hụt chân"):
+                firm |= m
+    out = np.where(reach, 0, soft + 2 * (hard | ~soft)).astype(np.uint8)
+    out[D.on_teleport() & ~reach & ~firm & ~soft] = 4
+    return out
 
 
 def export_data(out_dir):
@@ -361,6 +371,7 @@ def export_data(out_dir):
     sun = sun_map(g, out_dir)
     loops = TM.trace_loops(reach)
     banks = step_banks(H, reach)
+    fly = B.fly_grid(H, reach, lim, STATE["owner"])
 
     regions = []
     for r in W.built():
@@ -379,6 +390,9 @@ def export_data(out_dir):
         if r["id"] in D.Q.STEP_REGIONS:
             with open(os.path.join(rdir, r["id"] + "_Bank.bytes"), "wb") as fh:
                 fh.write(np.ascontiguousarray(banks[j0:j1, i0:i1]).tobytes())
+        with open(os.path.join(rdir, r["id"] + "_Fly.bytes"), "wb") as fh:
+            for layer in fly:
+                fh.write(np.ascontiguousarray(layer[j0:j1, i0:i1]).tobytes())
         walls = region_walls(g, loops, r["poly"])
         names = region_tiles(r)
         u0, v0, u1, v1 = W.screen_rect(names)
@@ -433,7 +447,7 @@ def map_labels():
     """Chữ trên bản đồ M: tên vùng (kind 0) ở chỗ ghi tên của quy hoạch, địa danh (kind 1: mức 1, kind 2: mức 2)."""
     out = [{"text": r["title"], "x": float(D.Q.region(r["id"])["label"][0]), "y": float(D.Q.region(r["id"])["label"][1]),
             "kind": 0} for r in W.built()]
-    out += [{"text": t, "x": float(x), "y": float(y), "kind": int(level)} for t, x, y, level in D.Q.LABELS]
+    out += [{"text": t, "x": float(x), "y": float(y), "kind": int(level)} for t, x, y, level in D.Q.LABELS + D.Q.SIGHTS]
     return out
 
 

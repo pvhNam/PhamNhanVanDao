@@ -36,6 +36,14 @@ NAM = .5, .45                                                           # độ 
 CUA = np.array([1.0, .62, .25])                                         # màu cửa sổ sáng đèn
 
 
+# màu nào trong hình vẽ sẵn của cây khổng lồ (WorldNature.mjs) là chỗ tự sáng, sáng mấy phần
+TU_SANG = {
+    "Cổ thụ vạn niên": ((0xffdf80, 1.0), (0xe67b55, .8), (0xfff0b0, 1.0), (0xffc45c, 1.0), (0xd9772f, .8), (0x7a3a22, .5), (0xf8e2a0, .25),
+                        (0x35bfe0, .8), (0xc8fdff, 1.0), (0x15507a, .5)),
+    "Vạn hoa thụ": ((0xfff0d4, .5), (0xffd0c4, .22), (0xffd479, .4)),
+}
+
+
 def loai_den(r, g, b, manh):
     """Loại, độ mạnh thêm và khoảng không chắn của một đèn trong canh.json, đoán theo màu và độ mạnh đã đặt."""
     if r < .9:
@@ -79,7 +87,7 @@ def hinh_truoc(ds, cay, sau, u0, v0):
             continue
         a = a[y0 - py:y1 - py, x0 - px:x1 - px]
         dv = (ay - np.arange(y0 - py, y1 - py) - .5) / G
-        d = pc.do_sau_hinh(dv, y, z)
+        d = pc.do_sau_hinh(dv, y, z, r[0].startswith("dai_"))
         if r[0] in ("reu", "co", "hoa", "duong_xi", "cuoi", "lau") or soft:
             d = d - .25
         d = np.broadcast_to(d[:, None], a.shape[:2])
@@ -142,7 +150,7 @@ def ve_o(viec):
     hinh, sau, sh, them = pc.ve(L, so, u0, v0, K["D"], canh["chat"], K["tb"], le, canh.get("nha", ()), canh["mau"])
     q = slice(le, le + N)
     bo = pc.bo_nuoc(them["kieu"], sau, le, u0, v0)
-    chon = [t for t, e in enumerate(canh["vat"]) if u0 - 9 < e[1] < u0 + O + 9 and v0 - 14 < S30 * e[2] + C30 * e[3] < v0 + O + 3]
+    chon = [t for t, e in enumerate(canh["vat"]) if pc.gan_o(e, u0, v0)]
     ds = [canh["vat"][t] for t in chon] + bo
     hinh, sau, sh = hinh[q, q].copy(), sau[q, q].copy(), sh[q, q].copy()
     phat, huong = np.clip(them["phat"][q, q], 0, 1.5), them["huong"][q, q].astype(float)
@@ -172,6 +180,11 @@ def ve_o(viec):
         dom = m & nhat & (cao > .55)
         sang[m & (cao > .45)] = (mau * .22)[m & (cao > .45)]
         sang[dom] = np.array(den) * .42 + mau[dom] * .25
+    # hai cây khổng lồ (hình vẽ sẵn): đèn lồng, hốc cây, nấm quanh rễ, cánh hoa sáng nhất tự phát sáng
+    for i, t in enumerate(chon):
+        for mau_sang, k in TU_SANG.get(canh["vat"][t][0], ()):
+            m = (ai == i) & (np.abs(hinh - np.array([mau_sang >> 16, mau_sang >> 8 & 255, mau_sang & 255]) / 255).max(-1) < .003)
+            sang[m] = mau[m] * k
     pc.ghi(np.dstack([np.clip(pc.srgb(sang), 0, 1), np.ones((N, N))]), os.path.join(ra, f"L_{n}.png"))
     khung = np.isin(them["vat"][q, q], [k for k in co if "cửa sổ" in ten[k] or "window" in ten[k]]) & (ai < 0)
     return n, [[round(float(e), 3) for e in w] for w in cua_so(phat, sau, huong, u0, v0, khung)]
@@ -219,6 +232,8 @@ def bang_den(canh, vung, co_den, cua):
             v = v - .3
             d = min(C30 * y - S30 * z, sau_tai(chu, u, v - .5) - .5)
             y, z, manh, khoang = S30 * v + C30 * d, C30 * v - S30 * d, 1.3, 1.4
+        elif (r, g, b) == (1.0, .72, .36):                              # đài sen khổng lồ giữa hồ: cánh hoa không chắn đèn trong lòng nó
+            manh, khoang, loai = 3.4, 6.5, LINH_QUANG
         elif (r, g, b) == (1.0, .8, .4):                                # chữ vàng trên bia trấn vực
             manh, tam, khoang, loai, y = 1.2, 2.4, .5, LINH_QUANG, y - .3
         elif (r, g, b) == (1.0, .2, .08):                               # tháp quỷ: bốn cửa sổ đỏ, rọi ra trước, thêm một đèn ửng cả mặt tường

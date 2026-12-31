@@ -394,7 +394,67 @@ def ve_vat(t, v, X, Y, chiem):
     b = lambda *q: k.startswith(q)
     if b(*BO_QUA):
         return True
-    if b("Thụ Yêu"):                                   # cây tím khổng lồ giữa rừng
+    if b("Cổ thụ vạn niên"):                            # cảnh đỉnh (canh_dinh.py), to hơn mọi cây khác
+        c = m(0x3f7d4c)
+        t.o(x - 2, y - 2, 5, 12, MUC)
+        t.o(x - 1, y - 2, 3, 11, VO_CAY)
+        for dx, dy, r, n in ((-9, -4, 8, -8), (9, -5, 8, -4), (0, -7, 11, 0), (-5, -13, 7, 12), (6, -14, 7, 16)):
+            cay(t, x + dx, y + dy, r, nhuom(c, n))
+        for dx, dy in ((-8, 1), (-3, 3), (4, 2), (9, 0)):
+            t.cham(x + dx, y + dy, VANG)
+    elif b("Vạn hoa thụ"):
+        c = m(0xe88fac)
+        for i in range(90):                             # biển hoa quanh gốc
+            q, r = bam1(x, i, 31) * 6.283, 16 * bam1(y, i, 32) ** .5
+            t.cham(x + round(np.cos(q) * r), y + 5 + round(np.sin(q) * r * .7), (KEM, m(0xffb8bd), m(0xf6d25c), m(0xb58ae0))[i % 4])
+        t.o(x - 1, y - 2, 4, 9, MUC)
+        t.o(x, y - 2, 2, 8, VO_CAY)
+        for dx, dy, r, n in ((-7, -4, 7, -12), (8, -4, 7, -6), (0, -7, 9, 0), (1, -11, 6, 16)):
+            cay(t, x + dx, y + dy, r, nhuom(c, n))
+    elif b("Cự Kiếm"):
+        da(t, x, y + 5, 4)
+        t.o(x - 2, y - 12, 5, 17, MUC)
+        t.o(x - 1, y - 11, 2, 16, m(0xdfe8ec))
+        t.o(x + 1, y - 11, 1, 16, m(0x8fa3b0))
+        t.o(x - 5, y - 13, 11, 3, MUC)
+        t.o(x - 4, y - 12, 9, 1, VANG)
+        t.o(x - 1, y - 18, 3, 6, MUC)
+        t.o(x, y - 17, 1, 4, m(0xb8473a))
+        t.cham(x, y - 18, VANG)
+    elif b("Liên đài"):
+        for dx, dy, r in ((0, 0, 9), (-13, 5, 4), (12, 7, 4)):
+            for i in range(9 if r > 5 else 6):
+                q = i * 6.283 / (9 if r > 5 else 6) + .2
+                t.dia(x + dx + round(np.cos(q) * r * .72), y + dy + round(np.sin(q) * r * .5), round(r * .38), round(r * .3), m(0xe58aa6))
+                t.dia(x + dx + round(np.cos(q) * r * .55), y + dy + round(np.sin(q) * r * .36) - 1, max(1, round(r * .26)), max(1, round(r * .2)), m(0xf8c9d2))
+            t.dia(x + dx, y + dy - 1, max(1, r // 4), max(1, r // 5), VANG)
+    elif b("Linh thạch mẫu"):
+        tinh_the(t, x - 7, y + 3, 6, TIM)
+        tinh_the(t, x + 7, y + 3, 6, XANH)
+        tinh_the(t, x, y + 2, 12, XANH)
+    elif b("Cự long cốt"):
+        for i in range(15):                             # sống lưng cong, xương sườn hai bên
+            q = i / 14
+            px, py = x + round(-20 + 40 * q), y + round(5 * np.sin(q * 3.1) - 4)
+            t.o(px, py, 3, 3, MUC)
+            t.o(px, py, 2, 2, KEM)
+            if 2 < i < 13 and i % 2:
+                t.o(px, py - 6, 2, 6, MUC)
+                t.o(px, py - 6, 1, 6, m(0xd9c79c))
+        dau_lau(t, x + 22, y - 2)
+        t.o(x + 20, y - 9, 1, 5, KEM)
+        t.o(x + 25, y - 9, 1, 5, KEM)
+    elif b("Ma đầu"):
+        for dx in (-1, 1):
+            t.o(x + dx * 7 - 1, y - 9, 3, 7, MUC)
+            t.o(x + dx * 7, y - 8, 1, 5, m(0x8d7a86))
+        t.dia(x, y, 8, 7, MUC)
+        t.dia(x, y, 7, 6, m(0xb9a9a4))
+        t.dia(x - 1, y - 2, 5, 3, m(0xdccfc4))
+        for dx in (-3, 3):
+            t.dia(x + dx, y, 2, 1, m(0xf04a27))
+        t.o(x - 3, y + 4, 7, 2, m(0xf6a02c))
+    elif b("Thụ Yêu"):                                 # cây tím khổng lồ giữa rừng
         cay(t, x, y, 9, m(0xa24fa6))
         cay(t, x - 5, y + 3, 5, m(0xb667b8))
         cay(t, x + 5, y + 2, 5, m(0x8d4396))

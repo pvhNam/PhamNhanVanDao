@@ -19,7 +19,7 @@ import quy_hoach as Q
 import sect_kit as K
 import tong_mon_parts as T
 
-TELEPORT = (10.0, -126.0)
+TELEPORT = (14.3, -126.0)       # trên bãi cỏ phía đông đường, cách mép đường hơn 1 m
 STELE = (-56.0, -121.0)
 FIELD_ROWS = [-136.0, -131.5, -127.0, -122.5]       # tâm từng hàng thửa ruộng (thửa 11,2 × 4 m)
 FIELD_COLS = [-50.0, -38.0, -26.0]
@@ -28,7 +28,7 @@ HIVES = [(70.0, -146.0), (72.5, -147.5), (82.0, -154.0), (84.0, -151.5), (79.0, 
 ROCKS = [(-30.0, -160.0), (-48.0, -146.0), (22.0, -165.0), (58.0, -160.0), (96.0, -150.0), (-66.0, -165.0)]
 
 PLACES = [
-    ("truyền tống trận Thần Thảo Cốc", 10.0, -126.0),
+    ("truyền tống trận Thần Thảo Cốc", *TELEPORT),
     ("Đồng Linh Thảo", 10.0, -147.0),
     ("bờ ruộng linh mễ", -38.0, -141.0),
     ("bãi Linh Thố", -38.0, -153.0),

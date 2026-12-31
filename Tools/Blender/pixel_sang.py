@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pixel_canh as pc  # noqa: E402
 from pixel_canh import C30, G, GOC, N, O, S30  # noqa: E402
 
-TAN = ("green", "maple", "cherry", "pine", "yeu", "forest", "forest_b", "forest_c")     # có tán lá
+TAN = ("green", "maple", "cherry", "pine", "yeu", "forest", "forest_b", "forest_c", "dai_co_thu", "dai_hoa")     # có tán lá
 THAP = ("reu", "co", "hoa", "duong_xi", "lau")                                          # cây cỏ thấp
 DAY = .35 * 45 ** (np.arange(16) / 15)      # mét của từng nấc độ dày, .35 tới 15,75 (SunLight.hlsl, SunDepth)
 HO = .9              # khe hở trong vật tới chừng này mét vẫn tính là liền (mái chìa ra trước vách)
@@ -150,16 +150,19 @@ def dan_huong(huong, vat, day, mem, ds, cay, u0, v0):
         n = np.broadcast_to(man(np.array([0, -.35, .94])), a.shape[:2] + (3,)) if nho else huong_hinh(a, tan or bui)
         la = (a[..., 3] > .5).astype(int)
         t = dam(la, np.zeros(la.shape))
+        tron = pc.tan_tron(r[0], a, ax, ay)
+        if tron is not None:
+            t = tron[1]
         cat = slice(y0 - py, y1 - py), slice(x0 - px, x1 - px)
         a, n, t = a[cat], n[cat], t[cat]
         dv = (ay - np.arange(y0 - py, y1 - py) - .5) / G
-        d = pc.do_sau_hinh(dv, y, z) - (.25 if nho or r[0] == "cuoi" or soft else 0)
+        d = pc.do_sau_hinh(dv, y, z, r[0].startswith("dai_")) - (.25 if nho or r[0] == "cuoi" or soft else 0)
         d = np.broadcast_to(d[:, None], a.shape[:2])
         q = slice(y0, y1), slice(x0, x1)
         m = (a[..., 3] > .5) & (d < mem[q])
         mem[q][m], huong[q][m], day[q][m] = d[m], n[m], t[m]
         c = a[..., :3]
-        go = (c[..., 0] > c[..., 1]) & (c[..., 1] > c[..., 2]) & (r[0] != "maple")
+        go = (c[..., 0] > c[..., 1]) & (c[..., 1] > c[..., 2]) & (r[0] != "maple") if tron is None else tron[2][cat]
         vat[q][m] = np.where(go[m], 3, 1) if tan or bui else 2 if nho else 3
 
 
@@ -195,7 +198,7 @@ def ve_o(viec):
         if ten == "G":
             T["nang"] = np.full_like(L["nang"], pc.NANG)
         mau, sau, sh, them = pc.ve(T, so, u0, v0, K["D"], canh["chat"], K["tb"], le, canh.get("nha", ()), canh["mau"])
-        ds = [e for e in canh["vat"] if u0 - 9 < e[1] < u0 + O + 9 and v0 - 14 < S30 * e[2] + C30 * e[3] < v0 + O + 3]
+        ds = [e for e in canh["vat"] if pc.gan_o(e, u0, v0)]
         ds += pc.bo_nuoc(them["kieu"], sau, le, u0, v0)
         sau_le = sau
         mau, sau, sh = mau[q, q].copy(), sau[q, q].copy(), sh[q, q].copy()

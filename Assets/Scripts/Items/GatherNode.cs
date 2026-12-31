@@ -121,6 +121,7 @@ namespace PhamNhanVanDao.Items
             {
                 ground = TongMonView.GroundPoint(plan);
                 TongMonView.Stand(body.transform, ground, Vector3.one);
+                HinhPixel.Align(body.transform);
                 sunlight = Mathf.InverseLerp(0.25f, 0.85f, TongMonView.SunAt(plan));
                 // bóng nằm trên mặt đất, như bóng nhân vật chính
                 float sin = Mathf.Sin(TongMonView.Elevation * Mathf.Deg2Rad);

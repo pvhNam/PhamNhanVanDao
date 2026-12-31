@@ -48,7 +48,7 @@ MAU = 12             # mẫu mỗi điểm render
 BAN_DO = 5           # điểm render mỗi mét của bản đồ M (ban_do_pixel.py gộp 2 x 2 điểm thành một điểm vẽ)
 LE = 16              # lề quanh mỗi ô (điểm vẽ): viền và bờ nước nhìn sang được ô bên cạnh
 # vật vẽ sẵn thay cho model (đầu tên mẫu)
-THAY = ("Cổ thụ", "Cây green", "Cây maple", "Thông", "Anh đào", "Bụi ", "Đá 0", "Đá 1", "Đá 2", "Đá rêu", "Thụ Yêu",
+THAY = ("Cổ thụ", "Cây green", "Cây maple", "Thông", "Anh đào", "Bụi ", "Đá 0", "Đá 1", "Đá 2", "Đá rêu", "Thụ Yêu", "Vạn hoa thụ",
         "Cỏ ", "Búi cỏ", "Dương xỉ", "Khóm hoa", "Rêu lát", "Nấm 0", "Nấm 1", "Nấm 2", "Nấm 3")
 
 
@@ -322,7 +322,7 @@ def main():
     # render lại vài ô vào thư mục đã có lớp thô: giữ số cũ của chất liệu và vật, thứ mới nối vào cuối, để các ô kia và
     # chat.json vẫn khớp
     cu = {}
-    if only and os.path.exists(os.path.join(out, "canh.json")):
+    if (only or "--ban-do" in args) and os.path.exists(os.path.join(out, "canh.json")):
         with open(os.path.join(out, "canh.json"), encoding="utf-8") as fh:
             cu = json.load(fh)
     chat = danh_so(bpy.data.materials, cu.get("chat", []))

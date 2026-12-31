@@ -495,9 +495,10 @@ def prayer_flags(name, a, b, za, zb, seed=0):
 
 # ------------------------------------------------------------------ Huyết Thú
 
-def skeleton(name, pts, size, zf, seed=0):
+def skeleton(name, pts, size, zf, seed=0, head_too=True):
     """Bộ xương thú khổng lồ nằm vùi nửa trong cát (toạ độ thế giới): sống lưng theo pts, xương sườn cong vồng hai
-    bên, đầu lâu có sừng ở đầu pts[0]. size: bán kính vòng sườn lớn nhất (m)."""
+    bên, đầu lâu có sừng ở đầu pts[0] (head_too=False: để trống chỗ đó, vẫn chặn đường). size: bán kính vòng sườn lớn
+    nhất (m)."""
     rnd = random.Random(seed)
     bone, old = BONE(), BONE_OLD()
     P = [Vector((x, y, 0.0)) for x, y in pts]
@@ -536,23 +537,24 @@ def skeleton(name, pts, size, zf, seed=0):
     # đầu lâu
     q, d, rise, _ = spine[0]
     head = q - d * size * 0.55
-    z = zf(head.x, head.y)
-    blob(f"{name} sọ", (head.x, head.y, z + size * 0.28), (size * 0.32, size * 0.32, size * 0.26), bone, seed=seed + 99,
-         rough=0.2, subdiv=3)
-    snout = head - d * size * 0.35
-    blob(f"{name} mõm", (snout.x, snout.y, z + size * 0.18), (size * 0.2, size * 0.2, size * 0.14), bone,
-         seed=seed + 98, rough=0.2, subdiv=3)
-    side = Vector((-d.y, d.x, 0))
-    for s in (-1, 1):
-        eye = head - d * size * 0.12 + side * s * size * 0.15
-        sphere(f"{name} hốc mắt {s}", (eye.x, eye.y, z + size * 0.36), size * 0.07, KT.SHADOW(), squash=0.8)
-        h0 = head + side * s * size * 0.2
-        horn = [(h0.x, h0.y, z + size * 0.42)]
-        for j in range(1, 6):
-            u = j / 5
-            p = h0 + side * s * size * 0.45 * u + d * size * 0.35 * u * u
-            horn.append((p.x, p.y, z + size * (0.42 + 0.55 * u - 0.2 * u * u)))
-        tube(f"{name} sừng {s}", horn, size * 0.06, old, taper=[1.0, 0.85, 0.7, 0.5, 0.3, 0.08])
+    if head_too:
+        z = zf(head.x, head.y)
+        blob(f"{name} sọ", (head.x, head.y, z + size * 0.28), (size * 0.32, size * 0.32, size * 0.26), bone, seed=seed + 99,
+             rough=0.2, subdiv=3)
+        snout = head - d * size * 0.35
+        blob(f"{name} mõm", (snout.x, snout.y, z + size * 0.18), (size * 0.2, size * 0.2, size * 0.14), bone,
+             seed=seed + 98, rough=0.2, subdiv=3)
+        side = Vector((-d.y, d.x, 0))
+        for s in (-1, 1):
+            eye = head - d * size * 0.12 + side * s * size * 0.15
+            sphere(f"{name} hốc mắt {s}", (eye.x, eye.y, z + size * 0.36), size * 0.07, KT.SHADOW(), squash=0.8)
+            h0 = head + side * s * size * 0.2
+            horn = [(h0.x, h0.y, z + size * 0.42)]
+            for j in range(1, 6):
+                u = j / 5
+                p = h0 + side * s * size * 0.45 * u + d * size * 0.35 * u * u
+                horn.append((p.x, p.y, z + size * (0.42 + 0.55 * u - 0.2 * u * u)))
+            tube(f"{name} sừng {s}", horn, size * 0.06, old, taper=[1.0, 0.85, 0.7, 0.5, 0.3, 0.08])
     K.footprint_circle(head.x, head.y, size * 0.3, 10)
     for q, _, _, _ in spine[::2]:
         K.footprint_circle(q.x, q.y, size * 0.12, 6)

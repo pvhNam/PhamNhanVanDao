@@ -119,8 +119,11 @@ namespace PhamNhanVanDao.World
             c.SetGlobalVector(GrassWindId, new Vector4(Clock, 1f, count, 0f));
             c.SetGlobalVectorArray(GrassPressId, pressAt);
             c.SetGlobalVectorArray(GrassPushId, pressHow);
+            c.SetGlobalVector(BloomAtId, FlowerSea());
             c.DrawProcedural(Matrix4x4.identity, material, GrassPass, MeshTopology.Triangles, 6, (int)(cells.x * cells.y));
             DrawFlies();
+            DrawSnow();
+            DrawSea(low, high);
             c.SetGlobalVector(GrassOnId, new Vector4(1f, 0f, 0f, 0f));
             c.SetGlobalTexture(GrassTexId, grass);
         }
