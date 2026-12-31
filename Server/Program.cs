@@ -33,8 +33,8 @@ var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     IncludeFields = true,
     NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
 };
-var training = new TrainingGround();
-var skills = ArenaSkill.Load();
+var skills = ArenaSkill.Load(out var effectIds);
+var training = new TrainingGround(skills);
 var online = new Dictionary<string, Fighter>(StringComparer.OrdinalIgnoreCase);
 var slots = new SemaphoreSlim(20);
 var attempts = new ConcurrentDictionary<IPAddress, long>();
@@ -126,13 +126,17 @@ void Serve(TcpClient client)
         player.TryGetProperty("realm",out var rank) && rank.ValueKind==JsonValueKind.Number && rank.TryGetInt32(out int value)
             && value is >=0 and <=9 ? value : 0;
     var fighter = new Fighter(name);
-    if(!string.IsNullOrEmpty(progress))
+    void UpdateCharacter(string progressJson)
     {
-        using var data=JsonDocument.Parse(progress);
-        var player=data.RootElement.GetProperty("player");
-        fighter.CollectedFires=ReadFires(player);
-        fighter.Realm=ReadRealm(player);
+        using var data = JsonDocument.Parse(progressJson);
+        var player = data.RootElement.GetProperty("player");
+        lock (online)
+        {
+            fighter.CollectedFires = ReadFires(player);
+            fighter.Realm = ReadRealm(player);
+        }
     }
+    if (!string.IsNullOrEmpty(progress)) UpdateCharacter(progress);
     bool joined;
     lock (online) joined = online.TryAdd(name, fighter);
     if (!joined)
@@ -151,12 +155,9 @@ void Serve(TcpClient client)
             var tick = Read<Tick>(131072);
             if (tick.Progress is { Length: > 0 } save)
             {
-                if (save.Length > 32768) throw new InvalidDataException();
-                using var doc = JsonDocument.Parse(save);
-                var root = doc.RootElement;
-                if (root.GetProperty("version").GetInt32() != 1 || root.GetProperty("player").GetProperty("id").GetString() != name)
-                    throw new InvalidDataException();
+                // Accounts kiểm tra phiên bản, dung lượng và đúng chủ nhân trước khi cập nhật PvP.
                 accounts.Save(name, save);
+                UpdateCharacter(save);
             }
             if (tick.Leave) { Send(new { ok = true }); return; }
             var p = tick.Present ? tick.Pose : null;

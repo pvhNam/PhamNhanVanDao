@@ -22,7 +22,7 @@ namespace PhamNhanVanDao.World
         public readonly MountainForm Mountain = new();
         public bool Manifesting => Mountain.Active;
         public bool PalmStrike => Skill?.id == MountainArt.Id;
-        public bool EmptyHands => PalmStrike || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
+        public bool EmptyHands => PalmStrike || Skill?.IsFlame==true || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -99,7 +99,141 @@ namespace PhamNhanVanDao.World
         }
         public float Pose(int axis) => Casting ? SectArts.Motion[Skill.id].Sample(axis,Frame) : 0;
         public float Cooldown(TrialSkill s) => !FreePractice && readyAt.TryGetValue(s.id,out float at) ? Max(0,at-Time.time) : 0;
-        public float Cost(TrialSkill s) => s.qi*(1-bag.FocusBonus*.01f);
+        public float Cost(TrialSkill s) => s.IsLotus ? SaveGame.Player.QiLimit : s.qi*(1-bag.FocusBonus*.01f);
+        internal static bool LotusCharged => SaveGame.Player.qi>=SaveGame.Player.QiLimit;
+        internal static int QiPercent => Clamp(FloorToInt(SaveGame.Player.qi*100/SaveGame.Player.QiLimit),0,100);
+        internal const string LotusRecovery="Tu luyện [C] hoặc dùng đan để hồi đầy linh lực";
+
+        private SkillPose snapshot;
+        private float receivedAt;
+
+        // Remote actors only replay the visual timeline. They never advance local combat or hit posts.
+        internal SectCombat()
+        {
+            Posts = System.Array.Empty<Post>();
+            Rush.Reset(-1,Vector2.zero);
+        }
+
+        internal SkillPose CaptureSkill()
+        {
+            if (!Casting && Field == null && MarkId == null && GuardTime <= Time.time && !Manifesting)
+            {
+                return null;
+            }
+            var pose = new SkillPose
+            {
+                id = Skill?.id,
+                serial = CastSerial,
+                beat = Beat,
+                age = Age,
+                duration = Length,
+                release = Release,
+                arrival = Arrival,
+                startX = Start.x,
+                startY = Start.y,
+                goalX = Goal.x,
+                goalY = Goal.y,
+                field = Field?.id,
+                fieldX = FieldPoint.x,
+                fieldY = FieldPoint.y,
+                radius = Radius,
+                mark = MarkId,
+                markX = MarkPoint.x,
+                markY = MarkPoint.y,
+                guard = GuardTime > Time.time ? GuardSource?.id : null,
+                guardianAge = Manifesting || PalmStrike ? Mountain.Age : 0,
+                guardianLeft = Mountain.Remaining,
+                ultimate = Mountain.Ultimate
+            };
+            if (Skill?.id == CrimsonArts.Ward)
+            {
+                pose.rushLeg = Rush.Leg;
+                pose.rushHit = Rush.Slot >= 0;
+                pose.fromX = Rush.From.x;
+                pose.fromY = Rush.From.y;
+                pose.targetX = Rush.Target.x;
+                pose.targetY = Rush.Target.y;
+            }
+            if (Myriad && Launched > 0)
+            {
+                pose.firstSword = Max(0, Landed - 1);
+                pose.swordTargets = new float[2 * (Launched - pose.firstSword)];
+                for (int i = pose.firstSword; i < Launched; i++)
+                {
+                    Vector2 feet = Targets[i].Feet;
+                    int offset = (i - pose.firstSword) * 2;
+                    pose.swordTargets[offset] = feet.x;
+                    pose.swordTargets[offset + 1] = feet.y;
+                }
+            }
+            return pose;
+        }
+
+        private static TrialSkill Lookup(string id) =>
+            !string.IsNullOrEmpty(id) && SectArts.ById.TryGetValue(id,out var skill) ? skill : null;
+
+        internal void ShowRemote(SkillPose s, WeaponPose gear, DuelState fight)
+        {
+            // Dùng kết quả va chạm và chín dị hỏa của người tung chiêu trên máy chủ.
+            FireDuel = fight;
+            fireSnapshot = Time.time;
+            Petals = fight.lotusFires;
+            if (s == null)
+            {
+                Skill = Field = GuardSource = null;
+                GuardTime = 0;
+                MarkId = null;
+                Mountain.Reset();
+                snapshot = null;
+                return;
+            }
+            if (s != snapshot)
+            {
+                snapshot = s;
+                receivedAt = Time.unscaledTime;
+                Skill = Lookup(s.id);
+                Form = WeaponForm.For(gear.weapon);
+                Aim = new Vector2(gear.aimX,gear.aimY);
+                Start = new Vector2(s.startX,s.startY);
+                Goal = new Vector2(s.goalX,s.goalY);
+                Release = s.release;
+                Arrival = s.arrival;
+                Length = s.duration;
+                CastSerial = s.serial;
+                Beat = s.beat;
+                if (Skill?.id == CrimsonArts.Ward)
+                    Rush.ShowRemote(Skill,s.rushLeg,s.rushHit,new Vector2(s.fromX,s.fromY),new Vector2(s.targetX,s.targetY),Aim);
+                Field = Lookup(s.field);
+                FieldPoint = new Vector2(s.fieldX,s.fieldY);
+                Radius = s.radius;
+                MarkId = Lookup(s.mark)?.id;
+                MarkPoint = new Vector2(s.markX,s.markY);
+                GuardSource = Lookup(s.guard);
+                GuardTime = GuardSource == null ? 0 : float.PositiveInfinity;
+                if (s.guardianLeft > 0 || PalmStrike)
+                    Mountain.ShowRemote(SectArts.ById[MountainArt.Id],s.guardianAge,s.guardianLeft,s.ultimate);
+                else Mountain.Reset();
+
+                Launched = Landed = 0;
+                if (Myriad && s.swordTargets != null && s.firstSword >= 0 &&
+                    s.firstSword <= Targets.Length - s.swordTargets.Length/2)
+                {
+                    Landed = s.firstSword;
+                    Launched = Landed+s.swordTargets.Length/2;
+                    for (int i=Landed;i<Launched;i++)
+                    {
+                        int offset = (i-Landed)*2;
+                        Targets[i] ??= new Post();
+                        Targets[i].Place(new Vector2(s.swordTargets[offset],s.swordTargets[offset+1]));
+                        Exits[i] = new Vector2(Cos(i*2.4f),Sin(i*2.4f))*(1.72f*Repeat(i*.618f,1));
+                    }
+                }
+            }
+            if (Skill?.IsFlame == true && CastSerial > 0 && CastSerial == fight.extinguishedCast)
+                Skill = null;
+            Age = Min(Length,s.age+SkillTempo.FromSeconds(Min(.12f,Time.unscaledTime-receivedAt)));
+            while (Landed < Launched && Age >= TrialRelics.Arrival(Landed)) Landed++;
+        }
 
         private void LoadSkills()
         {

@@ -127,8 +127,8 @@ namespace PhamNhanVanDao.Core
                     body.transform.position = Vector3.Lerp(previous, body.transform.position, 1 - Mathf.Exp(-22 * Time.unscaledDeltaTime));
                 // Dịch cả kiếm và điểm nắm theo vị trí đã nội suy của nhân vật.
                 Vector3 feet = body.transform.position;
-                var gesture = remote.effects.DrawRemote(p, feet, TongMonView.ToView(pos, ground));
-                body.sprite = gesture == Gesture.None ? sprite.sprite : CombatArt.Frame(sprite.row,gesture).Sprite;
+                var gesture = remote.effects.DrawRemote(actor, feet, TongMonView.ToView(pos, ground));
+                body.sprite = seated || gesture == Gesture.None ? sprite.sprite : CombatArt.Frame(sprite.row,gesture).Sprite;
             }
             foreach (string id in gone)
             {

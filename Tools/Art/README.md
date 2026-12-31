@@ -7,7 +7,7 @@
 
 Bản game dùng nét viền của mẫu gốc cùng chín lớp màu, gân vàng và hoạt ảnh lửa. Unity và bản xem thử đọc cùng một bộ khung hình. Người chơi cần thu thập chín dị hỏa khác nhau để mở chiêu. Nếu có nhiều hơn chín loại, game chọn chín loại mạnh nhất lúc bắt đầu niệm chiêu.
 
-Khi thi triển, nhân vật ngồi xếp bằng, bay lên cùng đài sen, kết ấn rồi phóng hỏa liên về phía mục tiêu. Khi đài hạ xuống, nhân vật duỗi chân đứng dậy. Chuỗi 100 khung hình lấy hình dáng từ `Hero_Locomotion.png` của dự án. Độ cao hiển thị không làm thay đổi vị trí trên mặt đất hay thời điểm gây sát thương.
+Khi thi triển, nhân vật ngồi xếp bằng và bay lên cùng đài sen. Chín dị hỏa bay quanh người lúc kết ấn, tụ thành hỏa liên rồi lao về phía mục tiêu. Khi đài hạ xuống, nhân vật duỗi chân đứng dậy. Chuỗi 196 khung hình lấy hình dáng từ `Hero_Locomotion.png` của dự án. Độ cao hiển thị không làm thay đổi vị trí trên mặt đất hay thời điểm gây sát thương.
 
 Cần đầy linh lực để thi triển. Kim Liên rút cạn thanh linh lực ngay khi bắt đầu, kể cả trong chế độ luyện thử trên bản đồ. Sau đó người chơi dùng phím C để tu luyện hoặc dùng đan hồi khí. Xem hoạt ảnh trong sổ dị hỏa bằng phím V không tốn linh lực.
 

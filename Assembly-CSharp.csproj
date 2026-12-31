@@ -65,6 +65,23 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.4f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.0\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\Enemies\Enemy.Flee.cs" />
+    <Compile Include="Assets\Scripts\Enemies\Enemy.Flight.cs" />
+    <Compile Include="Assets\Scripts\Enemies\Enemy.Shell.cs" />
+    <Compile Include="Assets\Scripts\Enemies\Enemy.Spores.cs" />
+    <Compile Include="Assets\Scripts\Enemies\Enemy.Threat.cs" />
+    <Compile Include="Assets\Scripts\Enemies\EnemyPack.cs" />
+    <Compile Include="Assets\Scripts\Enemies\EnemySheet.cs" />
+    <Compile Include="Assets\Scripts\Player\StepJump.cs" />
+    <Compile Include="Assets\Scripts\World\SectPeaks.DiHoa.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Lamps.cs" />
+    <Compile Include="Assets\Scripts\World\TongMonBackdrop.Sun.cs" />
+    <Compile Include="Assets\Scripts\World\WorldSun.Air.cs" />
+    <Compile Include="Assets\Scripts\World\WorldSun.Grass.cs" />
+    <Compile Include="Assets\Scripts\World\WorldSun.Lamps.cs" />
+    <Compile Include="Assets\Scripts\World\WorldSun.Mirror.cs" />
+    <Compile Include="Assets\Scripts\World\WorldSun.cs" />
+    <Compile Include="Assets\SkillTrial\ThanhQuang.Arts.cs" />
     <Compile Include="Assets\SkillTrial\BloodStorm.cs" />
     <Compile Include="Assets\SkillTrial\TrialVisuals.Pixel.cs" />
     <Compile Include="Assets\Scripts\World\SectPeaks.Inventory.cs" />

@@ -137,9 +137,9 @@ namespace PhamNhanVanDao.World
             return sprites[cell];
         }
 
-        internal Gesture DrawRemote(OnlineLink.Pose pose,Vector3 hero,Vector3 floor)
+        internal Gesture DrawRemote(OnlineLink.Avatar actor,Vector3 hero,Vector3 floor)
         {
-            c.ShowRemote(pose.skill,pose.gear);
+            c.ShowRemote(actor.pose.skill,actor.pose.gear,actor.fight);
             Draw(hero,floor);
             return CombatArt.Cast(c);
         }

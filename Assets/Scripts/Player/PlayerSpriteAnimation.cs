@@ -50,7 +50,9 @@ namespace PhamNhanVanDao.Player
         internal Sprite Portrait => down.idle;
         internal void CollectFrames(System.Collections.Generic.Dictionary<string, (Sprite sprite, Row row)> frames)
         {
-            void Add(Sprite sprite) { if (sprite) frames[sprite.name] = sprite; }
+            int index = 0;
+            void Add(Sprite sprite) { if (sprite) frames[sprite.name] = (sprite,(Row)index); }
+            LotusRider.Register(Add);
             foreach (var dir in new[] { down, up, left, right, upLeft, upRight, downLeft, downRight })
             {
                 Add(dir.idle);
@@ -210,6 +212,7 @@ namespace PhamNhanVanDao.Player
                     Show();
                     var seat=LotusRider.Frame(cast.Age);
                     current=new BodyFrame(seat,new Vector2(56,33),new Vector2(72,33));
+                    NetworkFrame = seat;
                     spriteRenderer.sprite=seat;
                     walkTime=0;
                     return;

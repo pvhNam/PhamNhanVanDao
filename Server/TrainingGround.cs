@@ -3,7 +3,7 @@ using PhamNhanVanDao.Core;
 using PhamNhanVanDao.SkillTrial;
 using PhamNhanVanDao.World;
 
-sealed class TrainingGround
+sealed class TrainingGround(IReadOnlyDictionary<string, ArenaSkill> skills)
 {
     public TrainingGround() : this(ArenaSkill.Load()) { }
     readonly long[] fireUntil=new long[3+PostState.TrainingSites.Length];
@@ -88,15 +88,15 @@ sealed class TrainingGround
         {
             // Chỉ áp dụng cho bia tập. Không dùng sát thương do client gửi cho PvP.
             if (action.source is not { Length: > 0 and <= 24 } || !skills.TryGetValue(action.source, out var skill) ||
-                (uint)action.move >= (skill.Contacts?.Length ?? 3) || delta.LengthSquared() > 18 * 18 ||
+                (uint)action.move >= (skill.FireCode != 0 ? 3 : skill.Contacts?.Length ?? 3) || delta.LengthSquared() > 18 * 18 ||
                 action.damage < 0 || action.damage > (skill.Id == PhamNhanVanDao.SkillTrial.HeavenScroll.Id && action.move == 2 ? 5000 : 3000) ||
                 action.caption is not { Length: > 0 and <= 80 } ||
                 action.caption.Any(c => char.IsControl(c) || c is '<' or '>') ||
                 Math.Abs(action.x) > 1.01f || Math.Abs(action.y) > 1.01f) return;
-            if (skills.TryGetValue(action.source,out var art) && art.FireCode is >0 and <NineLotus.Code)
+            if (skill.FireCode is >0 and <NineLotus.Code)
             {
-                if(action.damage>0)learned?.Invoke(art.FireCode);
-                post.fireCode=art.FireCode;
+                if(action.damage>0)learned?.Invoke(skill.FireCode);
+                post.fireCode=skill.FireCode;
                 post.fireMs=FlameGrade.LifetimeMs;
                 fireUntil[i]=now+post.fireMs;
             }

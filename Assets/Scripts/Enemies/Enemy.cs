@@ -453,8 +453,8 @@ namespace PhamNhanVanDao.Enemies
                 Wound(hero, kind.damage, !kind.Lashes);
         }
 
-        /// <summary>Trừ khí huyết người chơi; loài có độc thì vết thương nhiễm độc, trừ khi hộ thể đã đỡ hết.</summary>
-        private void Wound(PlayerController hero, float damage)
+        /// <summary>Kim Liên khắc chế chiêu thức. Chỉ vết thương có độc và xuyên hộ thể mới gây nhiễm độc.</summary>
+        private void Wound(PlayerController hero, float damage, bool venom = true, bool technique = false)
         {
             if (technique && hero.Actions.Combat.CounterLotus(kind.realm)) return;
             var health = HeroHealth.Of(hero);

@@ -569,7 +569,8 @@ namespace PhamNhanVanDao.World
                 foreach(var actor in players)
                 {
                     var p=actor.pose;
-                    if(p==null || p.frame==null || !LotusRider.TryAge(p.frame,out float seatTime))continue;
+                    // Khi có hoạt ảnh đầy đủ, DrawRemote đã vẽ cả người ngồi và đài sen.
+                    if(p==null || p.skill?.id==NineLotus.Id || p.frame==null || !LotusRider.TryAge(p.frame,out float seatTime))continue;
                     lotusFeet=new Vector2(p.x,p.y);
                     lotusOrigin=TongMonView.ToView(lotusFeet,TongMonView.HeightAt(lotusFeet)+p.lift);
                     FireLotusVfx.Draw(actor.fight.lotusFires,lotusFeet,lotusFeet,seatTime,flameSink,part:FireLotusVfx.Part.Seat);
@@ -581,7 +582,8 @@ namespace PhamNhanVanDao.World
                 if(f.lotusGround!=null)
                     foreach(var z in f.lotusGround)
                         FireLotusVfx.Ground(z.petals,new Vector2(z.x,z.y),z.seconds+post.SnapshotAge,flameSink,cast:z.cast);
-                if(f.activeFire==0 || f.fireCast<=0)continue;
+                // Chỉ vẽ đường bay dự phòng nếu chưa có hoạt ảnh của chính lần tung này.
+                if(post.ShowingFirePose || f.activeFire==0 || f.fireCast<=0)continue;
                 if(f.activeFire==NineLotus.Code)
                 {
                     var goal=new Vector2(f.fireToX,f.fireToY);
@@ -597,7 +599,7 @@ namespace PhamNhanVanDao.World
             }
             // The losing cast is already stopped. Its impact must outlive it.
             var duel=c.FireDuel;
-            if(duel.clashId!=0)
+            if(!remote && duel.clashId!=0)
                 FlameVfx.Consume(new Vector2(duel.clashX,duel.clashY),new Vector2(duel.clashDirX,duel.clashDirY),
                     c.ClashAge,duel.clashWinner-1,duel.clashLoser-1,flameSink);
         }

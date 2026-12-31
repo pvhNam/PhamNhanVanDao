@@ -322,6 +322,40 @@ namespace PhamNhanVanDao.SkillTrial
                 squash=hit.Motion.Lift>10 ? .15f*Mathf.Max(0,1-Mathf.Abs(progress-.71f)*7)
                     : .09f*Mathf.Clamp01(1-age/.12f);
             }
+            if(index==1 && EmperorPressure>0 && !animal && !hit.Fatal && row!=(int)Pose.Down)
+            {
+                row=(int)Pose.Brace;
+                phase=.18f+.52f*EmperorPressure;
+                squash+=.115f*EmperorPressure;
+                tilt+=(left?-1:1)*11*EmperorPressure;
+                tint=Color.Lerp(tint,new Color(1,.64f,.36f),.66f*EmperorPressure);
+            }
+            if(index==0)
+            {
+                var gesture=(Pose)row switch
+                {
+                    Pose.Idle or Pose.Run => Gesture.None,
+                    Pose.Swing => CombatArt.Swing(HandStyle.Sword,2,phase),
+                    Pose.Fold or Pose.Kneel or Pose.Root or Pose.Hide => Gesture.Ground,
+                    Pose.Lift or Pose.Spring => Gesture.Rise,
+                    Pose.Fly or Pose.Invoke or Pose.Watch => Gesture.Invoke,
+                    Pose.Extend or Pose.Step => Gesture.Thrust,
+                    Pose.Hurt or Pose.Down or Pose.Recoil or Pose.Retreat => Gesture.Draw,
+                    Pose.Cast or Pose.Block => Gesture.Push,
+                    Pose.Twist => Gesture.Follow,
+                    Pose.Inhale or Pose.Centre => Gesture.Seal,
+                    _ => Gesture.Guard
+                };
+                if(mountain.Active && mountain.Age<1.5f && row!=5 && !hit.Fatal && age>=hit.Span)
+                    gesture=CombatArt.Summon(mountain.Age);
+                if(scrollRow>0 && row!=5 && age>=hit.Span)
+                    gesture=CombatArt.Cast(scrollRow switch { 1=>"CP41-1", 2=>"CP41-2", _=>"CP45-2" },phase*15);
+                int step=row==1 ? 1+Mathf.FloorToInt(Mathf.Repeat(phase,1)*3) : 0;
+                float angle=row==(int)Pose.Swing ? -31+31*Mathf.SmoothStep(1,0,Mathf.Abs(phase-.54f)/.34f) : -31;
+                DrawHero(gesture,step,left,foot,lift,tint,tilt,!mountain.Active && scrollRow<0 && row!=5 && !hit.Fatal,
+                    angle,squash);
+                return;
+            }
             int rival=index==1?0:index==3 || index==4?index-2:-1;
             if(rival>=0 && Seals[rival].Held)
                 lift=Seals[rival].Lift*TrialState.PixelsPerMetre;

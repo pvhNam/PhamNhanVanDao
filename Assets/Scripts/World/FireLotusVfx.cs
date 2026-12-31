@@ -38,12 +38,12 @@ namespace PhamNhanVanDao.World
             return new Rect((n%Grid)/(float)Grid,(Grid-1-n/Grid)/(float)Grid,1f/Grid,1f/Grid);
         }
         internal static Sprite Frame(float age)=>Cell(Index(age));
-        internal static void Register(System.Collections.Generic.Dictionary<string,Sprite> avatars)
+        internal static void Register(Action<Sprite> add)
         {
             for(int n=0;n<frames.Length;n++)
             {
                 var sprite=Cell(n);
-                avatars[sprite.name]=sprite;
+                add(sprite);
                 poseTimes[sprite.name]=NineLotus.Span*n/(frames.Length-1);
             }
         }

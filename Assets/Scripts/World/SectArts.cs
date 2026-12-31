@@ -12,6 +12,7 @@ namespace PhamNhanVanDao.World
 
     internal readonly struct WeaponForm
     {
+        internal const int ScrollId = 38;
         public readonly HandStyle Style;
         public readonly string Description;
         private readonly string first, second, third;

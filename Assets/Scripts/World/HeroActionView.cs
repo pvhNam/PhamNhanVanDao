@@ -218,12 +218,13 @@ namespace PhamNhanVanDao.World
         }
 
         // A remote avatar has no local actions, training posts or light manager.
-        internal Gesture DrawRemote(OnlineLink.Pose pose, Vector3 feet, Vector3 floor)
+        internal Gesture DrawRemote(OnlineLink.Avatar actor, Vector3 feet, Vector3 floor)
         {
+            var pose = actor.pose;
             var gear = pose.gear;
             Draw(gear,feet,floor,pose.lift);
             if (pose.skill != null) remoteArts ??= new SectSkillView(parent,new SectCombat(),remote:true);
-            var gesture = remoteArts?.DrawRemote(pose,feet,floor) ?? Gesture.None;
+            var gesture = remoteArts?.DrawRemote(actor,feet,floor) ?? Gesture.None;
             return gear.attacking ? CombatArt.Swing(WeaponForm.For(gear.weapon).Style,gear.move,gear.phase) : gesture;
         }
 

@@ -40,6 +40,7 @@ namespace PhamNhanVanDao.World
             internal int FireCode => Time.time<fireUntil && Placed && Hp>0 ? fireCode : 0;
             internal float FireFade => Mathf.Clamp01((fireUntil-Time.time)*3);
             internal DuelState Flight { get; private set; }
+            internal bool ShowingFirePose { get; private set; }
             private float flightSnapshot;
             internal float SnapshotAge=>Time.time-flightSnapshot;
             internal float FlightAge=>Flight.fireAge+SnapshotAge*FlameGrade.Tempo;
@@ -58,6 +59,9 @@ namespace PhamNhanVanDao.World
                 Hp = actor.fight.hp;
                 Placed = Hp > 0 && !actor.fight.protectedSpawn;
                 Flight=actor.fight;
+                var skill = actor.pose.skill;
+                ShowingFirePose = skill?.serial == Flight.fireCast && !string.IsNullOrEmpty(skill.id) &&
+                    SectArts.ById.TryGetValue(skill.id, out var art) && art.IsFlame;
                 flightSnapshot=Time.time;
             }
 

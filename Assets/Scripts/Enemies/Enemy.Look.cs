@@ -89,7 +89,13 @@ namespace PhamNhanVanDao.Enemies
 
             float hop = kind.Flies ? Altitude() : mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
-            TongMonView.Stand(body.transform, at, Vector3.one);
+            float press=mood==Mood.Dead ? 0f : StagePressure;
+            float amount=Mathf.Abs(press)*(kind.Steady ? .32f : 1f);
+            TongMonView.Stand(body.transform, at, new Vector3(1+.05f*amount,1-.105f*amount,1));
+            if(press!=0 && !kind.Steady)
+                body.transform.rotation*=Quaternion.Euler(0,0,-9f*press);
+            if (hop + aloft < 0.25f)
+                WorldSun.Tread(TongMonView.ToView(feet, height), 0.45f + 0.42f * kind.shadow.x);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
             // để mặt đất phía trước không cắt mất chân (hình nghiêng 30°, mặt đất dốc 60° theo hướng nhìn).
             body.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
