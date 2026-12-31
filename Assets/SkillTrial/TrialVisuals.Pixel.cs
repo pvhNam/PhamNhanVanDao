@@ -79,6 +79,7 @@ namespace PhamNhanVanDao.SkillTrial
         private readonly UltimateCinematic cinematic = new(compact:true);
         private void OnDestroy()
         {
+            ink?.Dispose();
             storm.Dispose();
             cinematic.Dispose();
         }
@@ -143,17 +144,19 @@ namespace PhamNhanVanDao.SkillTrial
                 if(front!=(palmCue.transform.GetSiblingIndex()>actors))
                     palmCue.transform.SetSiblingIndex(front ? dummyLabel.transform.GetSiblingIndex()-1 : actors);
             }
-            bool field=zone!=null && zone.Placed<=Now && Now<zone.Until;
+            bool field=zone!=null && !ThanhQuang.Supports(zone.Skill.id) && zone.Placed<=Now && Now<zone.Until;
             if(field) fieldCue.rectTransform.sizeDelta=Vector2.one*(zone.Radius*64/26);
             Cue(fieldCue,field,zone?.Point??default,Now*12,new Color(.4f,1,.87f,.56f));
             Cue(markCue,mark.HasValue && markUntil>Now,mark??default,0,Gold);
             Cue(runeCue,runeUntil>Now,Dummy+Vector2.up*119,Now*60,Red);
             Cue(guardCue,targetGuard>0,Dummy+ActorHeight,0,Gold);
-            Cue(discCue,discActive && Now>=discAt,discPoint+ActorHeight,Now*420,redirected?Gold:Color.white);
+            Cue(discCue,discActive && inkSkill?.mode!="Boomerang" && Now>=discAt,discPoint+ActorHeight,Now*420,redirected?Gold:Color.white);
             Cue(echoCue,swordEchoUntil>Now,swordEcho+ActorHeight,-90,Blue);
             var relics=stage.Relics;
+            bool emperor=inkSkill?.id==ThanhQuang.EmperorId && Now<inkFinish;
             var intro=new UltimateSequence(relics.MyriadActive,mountain,palm,
-                relics.MyriadActive ? relics.CastAge : Now-swingAt,scrollSkill ?? crimsonSkill);
+                relics.MyriadActive ? relics.CastAge : Now-(emperor?inkStarted:swingAt),
+                emperor ? inkSkill : scrollSkill ?? crimsonSkill);
             cinematic.Draw(transform,intro,stageFrame);
             awakeningCue.enabled=intro.Rise<1;
             if(awakeningCue.enabled)
@@ -178,22 +181,5 @@ namespace PhamNhanVanDao.SkillTrial
                 flying.Refresh(relics,nextContact,nextLaunch,bladeTargets,formation,ActorHeight);
         }
 
-        private void PixelArt(TrialSkill skill, Vector2 at, float when)
-        {
-            if(skill.id==MountainArt.Id) return; // Both layers already follow the cast clock.
-            Vector2? ray=null;
-            float life=0;
-            switch(skill.id)
-            {
-                case "CP15-2": when-=.38f; break;
-                case "CP23-2": when-=.42f; break;
-                case "CP17-2": when-=.32f; break;
-                case "CP28-1": case "CP31-2": case "CP04-2": at=player; break;
-                case "CP28-2": at=discPoint; break;
-                case "CP26-2": ray=at-player; at=player; break;
-                case "CP33-1": at-=look*69; break;
-            }
-            visuals.Pixel(skill.id,at,Mathf.Max(Now,when),1,look.x<0,ray,life);
-        }
     }
 }

@@ -65,6 +65,11 @@ namespace PhamNhanVanDao.Core
         // Tổng tu vi kiếm được (kể cả nhiệm vụ) và phần đã dùng. Tệp cũ có spent = 0.
         public int cultivationXP;
         public int cultivationSpent;
+        // Mỗi bit ứng với một dị hỏa trong Hỏa phổ. Tệp cũ bắt đầu từ 0.
+        public int collectedFires;
+        // Sau Kim Liên, chỉ tu luyện, đan dược hoặc hồi lực chủ động mới nạp lại khí.
+        // Lưu cùng thanh linh lực để việc tải lại màn chơi không bật tự hồi.
+        public bool lotusExhausted;
         internal int FreeXP => cultivationXP - cultivationSpent;
         internal int Level => CultivationPath.Level(realm, stage);
         internal float HpLimit => MaxHp + CultivationPath.HpBonus(Level, realm);
@@ -98,8 +103,10 @@ namespace PhamNhanVanDao.Core
             stage = realm == Realm.PhamNhan ? 0 : Mathf.Clamp(stage, 1, CultivationPath.Stages(realm));
             hp = Mathf.Clamp(hp, 0f, HpLimit);
             qi = Mathf.Clamp(qi, 0f, QiLimit);
+            if (qi >= QiLimit) lotusExhausted = false;
             cultivationXP = Mathf.Max(0, cultivationXP);
             cultivationSpent = Mathf.Clamp(cultivationSpent, 0, cultivationXP);
+            collectedFires &= SkillTrial.NineLotus.All;
             bag ??= new HeroBag();
             bag.Validate();
             inventory ??= new Inventory();
@@ -121,15 +128,29 @@ namespace PhamNhanVanDao.Core
                 GameEvents.RaiseQiShort();
                 return false;
             }
+            if (qi >= QiLimit) lotusExhausted = false;
             qi -= amount;
             qiRestUntil = Time.time + QiRegenDelay;
+            return true;
+        }
+
+        internal bool TrySpendLotus()
+        {
+            if (!TrySpendQi(QiLimit)) return false;
+            qi = 0f;
+            lotusExhausted = true;
             return true;
         }
 
         /// <summary>Hồi linh lực theo thời gian, sau quãng nghỉ <see cref="QiRegenDelay"/> kể từ lần tiêu gần nhất.</summary>
         internal void RegenerateQi(float deltaTime)
         {
-            if (qi >= QiLimit || Time.time < qiRestUntil) return;
+            if (qi >= QiLimit)
+            {
+                lotusExhausted = false;
+                return;
+            }
+            if (lotusExhausted || Time.time < qiRestUntil) return;
             qi = Mathf.Min(QiLimit, qi + QiRegenPerSecond * deltaTime);
         }
 

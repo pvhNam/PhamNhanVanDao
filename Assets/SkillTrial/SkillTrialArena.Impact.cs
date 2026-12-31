@@ -91,6 +91,11 @@ namespace PhamNhanVanDao.SkillTrial
                 if(!broken && EnemyHealth(slot)>0 && Now<nextFlinch[slot])return;
                 nextFlinch[slot]=Now+.074f;
             }
+            if(!blocked && ThanhQuang.Supports(source))
+            {
+                inkHits[slot]=source;
+                inkTimes[slot]=Now;
+            }
             var motion=SkillMotion.For(source,beat,rapid);
             bool fatal=EnemyHealth(slot)<=0;
             Vector2 dir=incoming.sqrMagnitude<.01f?Vector2.right:incoming.normalized;
@@ -102,7 +107,7 @@ namespace PhamNhanVanDao.SkillTrial
                 distance*=1.32f;
             if(source=="CP47-2" && Now<anchored) distance=Metres(2);
             if(repulse) distance=Metres(1.5f);
-            if(slot==0 && Now<bound) distance=0;
+            if((slot==0 && Now<bound) || (source==EmperorDamage.Id && beat==2)) distance=0;
             // Limit the travel of sustained attacks without suppressing individual impacts.
             Vector2 target=Stances[slot]+Vector2.ClampMagnitude(formation[slot]-Stances[slot]+dir*distance,rapid?21:Mathf.Max(54,Mathf.Abs(distance)));
             velocity[slot]=(target-formation[slot])*14;

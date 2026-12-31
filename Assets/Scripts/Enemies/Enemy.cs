@@ -388,8 +388,9 @@ namespace PhamNhanVanDao.Enemies
         }
 
         /// <summary>Trừ khí huyết người chơi; loài có độc thì vết thương nhiễm độc, trừ khi hộ thể đã đỡ hết.</summary>
-        private void Wound(PlayerController hero, float damage)
+        private void Wound(PlayerController hero, float damage, bool technique=false)
         {
+            if (technique && hero.Actions.Combat.CounterLotus(kind.realm)) return;
             var health = HeroHealth.Of(hero);
             if (health.Hurt(damage * (Time.time < WeakUntil ? WeakBite : 1f), kind.title) > 0 && kind.poisonSeconds > 0f)
                 health.Poison(kind.poisonPerSecond, kind.poisonSeconds, kind.title);

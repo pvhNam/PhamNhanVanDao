@@ -21,6 +21,8 @@ namespace PhamNhanVanDao.Enemies
         private int order, facing;
         private float height, stride, flashUntil, fadeFrom, sunlight = 1f, sunNow = 1f, nextSun, top = 1f;
         private bool placed;
+        // Signed visual recoil of the breath and small swords. Keep AI, collider and HP untouched.
+        internal float StagePressure;
 
         /// <summary>Điểm trong cảnh ngay trên đầu, để đặt thanh máu và số sát thương.</summary>
         internal Vector3 HeadAnchor => headAnchor;
@@ -83,7 +85,11 @@ namespace PhamNhanVanDao.Enemies
 
             float hop = mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
-            TongMonView.Stand(body.transform, at, Vector3.one);
+            float press=mood==Mood.Dead ? 0f : StagePressure;
+            float amount=Mathf.Abs(press)*(kind.Steady ? .32f : 1f);
+            TongMonView.Stand(body.transform, at, new Vector3(1+.05f*amount,1-.105f*amount,1));
+            if(press!=0 && !kind.Steady)
+                body.transform.rotation*=Quaternion.Euler(0,0,-9f*press);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
             // để mặt đất phía trước không cắt mất chân (hình nghiêng 30°, mặt đất dốc 60° theo hướng nhìn).
             body.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
@@ -183,6 +189,8 @@ namespace PhamNhanVanDao.Enemies
             Color tint = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, night));
             if (Time.time < flashUntil)
                 tint = Color.Lerp(tint, HurtTint, 0.85f);
+            else if (StagePressure!=0 && mood!=Mood.Dead)
+                tint = Color.Lerp(tint, HurtTint, .45f*Mathf.Abs(StagePressure));
             float alpha = Mathf.Clamp01((Time.time - fadeFrom) / 0.7f);
             if (mood == Mood.Dead)
                 alpha *= 1f - Mathf.Clamp01((Age - FallSeconds - LieSeconds) / FadeSeconds);

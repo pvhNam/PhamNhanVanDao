@@ -42,6 +42,8 @@ namespace PhamNhanVanDao.Enemies
         [SerializeField] internal string title = "";
         [Tooltip("Dòng nhỏ dưới tên, ví dụ Luyện Khí tầng 3.")]
         [SerializeField] internal string rank = "";
+        [Tooltip("Đại cảnh giới dùng khi giao chiến. Không tính tầng hoặc tiểu cảnh giới.")]
+        [SerializeField] internal Core.Realm realm;
 
         [Header("Chỉ số")]
         [SerializeField, Min(1)] internal int hp = 160;

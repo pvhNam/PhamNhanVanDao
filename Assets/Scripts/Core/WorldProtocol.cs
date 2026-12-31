@@ -19,17 +19,31 @@ namespace PhamNhanVanDao.Core
     }
 
     [System.Serializable]
+    internal struct LotusGroundState
+    {
+        public float x, y, seconds;
+        public int petals, cast;
+    }
+
+    [System.Serializable]
     internal struct DuelState
     {
         public const int MaxHp = 100;
         public int arena, hp, down, damage;
+        public LotusGroundState[] lotusGround;
+        public int activeFire, extinguishedCast, fireCast, lotusFires, learnedFires;
+        public int lotusCounter, lotusBacklash;
+        public float fireAge, fireX, fireY, fireToX, fireToY, fireStrike;
+        public int clashId, clashWinner, clashLoser;
+        public float clashAge, clashX, clashY, clashDirX, clashDirY;
         public bool protectedSpawn;
+        internal bool Mutual => clashId!=0 && SkillTrial.FlameGrade.Clash(clashWinner,clashLoser)==0;
     }
 
     [System.Serializable]
     internal struct PostAction
     {
-        public const int Strike = 1, Place = 2, Remove = 3, Skill = 4;
+        public const int Strike = 1, Place = 2, Remove = 3, Skill = 4, Ignite = 5, Quench = 6;
         public bool sturdy;
         public int damage;
         public string target;
@@ -45,7 +59,7 @@ namespace PhamNhanVanDao.Core
     internal struct PostState
     {
         public const int MaxHp = 300, SturdyHp = 5000;
-        public int capacity, serial;
+        public int capacity, serial, fireCode, fireMs;
         public string caption, source;
         internal static readonly (float x, float y)[] TrainingSites =
         {

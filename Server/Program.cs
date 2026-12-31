@@ -33,8 +33,8 @@ var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     IncludeFields = true,
     NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
 };
-var training = new TrainingGround();
 var skills = ArenaSkill.Load();
+var training = new TrainingGround(skills);
 var online = new Dictionary<string, Fighter>(StringComparer.OrdinalIgnoreCase);
 var slots = new SemaphoreSlim(20);
 var attempts = new ConcurrentDictionary<IPAddress, long>();
@@ -107,7 +107,21 @@ void Serve(TcpClient client)
         Send(new { error = login.Register ? "Tên tài khoản đã được dùng." : "Sai tài khoản hoặc mật khẩu." });
         return;
     }
+    // Use the same character save as the Unity hotbar, including older saves.
+    static int ReadFires(JsonElement player) =>
+        player.TryGetProperty("collectedFires",out var bits) && bits.ValueKind==JsonValueKind.Number &&
+        bits.TryGetInt32(out int mask) ? mask & PhamNhanVanDao.SkillTrial.NineLotus.All : 0;
+    static int ReadRealm(JsonElement player) =>
+        player.TryGetProperty("realm",out var rank) && rank.ValueKind==JsonValueKind.Number && rank.TryGetInt32(out int value)
+            && value is >=0 and <=9 ? value : 0;
     var fighter = new Fighter(name);
+    if(!string.IsNullOrEmpty(progress))
+    {
+        using var data=JsonDocument.Parse(progress);
+        var player=data.RootElement.GetProperty("player");
+        fighter.CollectedFires=ReadFires(player);
+        fighter.Realm=ReadRealm(player);
+    }
     bool joined;
     lock (online) joined = online.TryAdd(name, fighter);
     if (!joined)
@@ -119,6 +133,8 @@ void Serve(TcpClient client)
     {
         Send(new { ok = true, progress, extended = login.Extended, skillPvp = login.Extended });
         var lastHits = new long[training.Count];
+        int learned=0;
+        void LearnFire(int code)=>learned |= 1<<(code-1);
         while (true)
         {
             var tick = Read<Tick>(131072);
@@ -127,9 +143,15 @@ void Serve(TcpClient client)
                 if (save.Length > 32768) throw new InvalidDataException();
                 using var doc = JsonDocument.Parse(save);
                 var root = doc.RootElement;
-                if (root.GetProperty("version").GetInt32() != 1 || root.GetProperty("player").GetProperty("id").GetString() != name)
+                if (root.GetProperty("version").GetInt32() is not (1 or 2) || root.GetProperty("player").GetProperty("id").GetString() != name)
                     throw new InvalidDataException();
                 accounts.Save(name, save);
+                var player=root.GetProperty("player");
+                lock(online)
+                {
+                    fighter.CollectedFires=ReadFires(player);
+                    fighter.Realm=ReadRealm(player);
+                }
             }
             if (tick.Leave) { Send(new { ok = true }); return; }
             var p = tick.Present ? tick.Pose : null;
@@ -145,16 +167,24 @@ void Serve(TcpClient client)
             {
                 long time = Environment.TickCount64;
                 fighter.Update(p, online.Values, time);
+                Fighter.ResolveFlames(online.Values,time,training);
                 foreach (var hit in actions)
-                    if (hit.kind == PostAction.Skill && hit.target is { Length: > 0 and <= 20 } &&
-                        hit.source != null && skills.TryGetValue(hit.source, out var skill) &&
-                        online.TryGetValue(hit.target, out var target))
+                {
+                    if (hit.source == null || !skills.TryGetValue(hit.source, out var skill)) continue;
+                    if (hit.kind is PostAction.Ignite or PostAction.Quench)
+                        fighter.FireAction(hit,skill,time);
+                    else if (hit.kind == PostAction.Skill && hit.target is { Length: > 0 and <= 20 } &&
+                             online.TryGetValue(hit.target, out var target))
                         fighter.HitSkill(target, skill, hit, time);
+                }
                 fight = fighter.Status(time);
+                if(actions.Length>0 && (fight.extinguishedCast>0 || actions.Any(h=>h.source==PhamNhanVanDao.SkillTrial.NineLotus.Id)))
+                    actions=actions.Where(fighter.CanHitPost).ToArray();
                 players = online.Values.Where(a => a != fighter && a.Pose != null)
                     .Select(a => new Avatar(a.Name, login.Extended ? a.Pose! : a.Pose!.Legacy(), a.Status(time))).ToArray();
             }
-            var posts = p == null ? null : training.Update(p, fight.down > 0 ? [] : actions, lastHits, login.Extended);
+            var posts = p == null ? null : training.Update(p, fight.down > 0 ? [] : actions, lastHits, login.Extended, LearnFire);
+            fight.learnedFires=learned;
             Send(new { ok = true, posts, players, fight });
             Thread.Sleep(20);
         }

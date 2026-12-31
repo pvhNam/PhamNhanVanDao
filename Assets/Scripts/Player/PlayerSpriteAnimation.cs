@@ -48,6 +48,7 @@ namespace PhamNhanVanDao.Player
         internal Sprite Portrait => down.idle;
         internal void CollectFrames(System.Collections.Generic.Dictionary<string, Sprite> frames)
         {
+            LotusRider.Register(frames);
             void Add(Sprite sprite) { if (sprite) frames[sprite.name] = sprite; }
             foreach (var dir in new[] { down, up, left, right, upLeft, upRight, downLeft, downRight })
             {
@@ -196,6 +197,18 @@ namespace PhamNhanVanDao.Player
             if (action != null && action.Attacking && !(action.Combat.PalmStrike && input.sqrMagnitude>.01f))
             {
                 var cast=action.Combat;
+                if(cast.Skill?.IsLotus==true)
+                {
+                    // No weapon grip during the hand seal. Keep the same feet
+                    // pivot and costume as down_idle throughout the ascent.
+                    Face(Vector2.down);
+                    Show();
+                    var seat=LotusRider.Frame(cast.Age);
+                    current=new BodyFrame(seat,new Vector2(56,33),new Vector2(72,33));
+                    spriteRenderer.sprite=seat;
+                    walkTime=0;
+                    return;
+                }
                 Face(cast.Skill?.id==HeavenScroll.Id ? HeavenScroll.Turn(cast.Aim,cast.Age) : action.Facing);
                 Show(WeaponLook.PoseFor(action.Combat));
                 walkTime = 0;

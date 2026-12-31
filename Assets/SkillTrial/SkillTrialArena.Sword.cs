@@ -111,7 +111,7 @@ namespace PhamNhanVanDao.SkillTrial
                     visuals.Spawn("PixelFX/SpiritBlade",p+Vector2.up*103,p,111,19,Color.white,
                         Now+.08f*j,2.95f-.05f*j,-90,sheetGrid:1);
                 }
-                PixelArt(skill, focus, peakAt);
+                visuals.Pixel(skill.id,focus,Mathf.Max(Now,peakAt-.38f),flip:look.x<0);
             }
             swordMove = move;
             swordStart = player;
@@ -151,21 +151,7 @@ namespace PhamNhanVanDao.SkillTrial
                     advance = Mathf.Min(advance, Mathf.Max(0f, distanceAhead - 84f));
             }
             swordEnd = Clamp(swordStart + direction * advance);
-            // Line up the painted crossing with the same point used by the swing.
-            // The impact itself is evaluated later, even if this animation misses.
-            float lead=skill.id switch
-            {
-                "CP14-1"=>.13f, "CP11-1"=>.09f, "CP03-2"=>.045f, "CP06-1"=>.034f,
-                "CP06-2"=>.04f, "CP13-1"=>.055f, "CP13-2"=>.078f, _=>0
-            };
-            if(lead>0)
-            {
-                Vector2 delta=Dummy-swordEnd;
-                float reach=Mathf.Min(move.Reach,Metres(skill.range));
-                Vector2 point=delta.magnitude<=reach+HitRadius && Vector2.Dot(direction,delta.normalized)>=move.Alignment
-                    ? Dummy : swordEnd+direction*reach;
-                visuals.Pixel(skill.id,point,Now+move.Contacts[0]-lead,flip:direction.x<0);
-            }
+            StartBladeInk(skill,move,direction);
             state.StealthUntil = 0;
             if (move.Form == BladeForm.Dash)
             {
@@ -211,7 +197,6 @@ namespace PhamNhanVanDao.SkillTrial
             }
             if (move.Form == BladeForm.Dash)
             {
-                PixelArt(skill, swordEnd, Now);
                 Gesture(skill,0,Now);
                 return;
             }
@@ -219,8 +204,6 @@ namespace PhamNhanVanDao.SkillTrial
             float reach = Mathf.Min(move.Reach, Metres(skill.range));
             if (skill == BasicStab) reach *= 1 + equipment.ReachBonus / 100f;
             Vector2 offset = Dummy - origin;
-            if(index==0 && (skill.id=="CP03-1" || move.Form==BladeForm.Riposte))
-                PixelArt(skill,origin+direction*Mathf.Min(reach,offset.magnitude),Now);
             if (offset.sqrMagnitude > (reach + HitRadius) * (reach + HitRadius) ||
                 Vector2.Dot(direction, offset.normalized) < move.Alignment)
             {
@@ -254,12 +237,9 @@ namespace PhamNhanVanDao.SkillTrial
                     end = Dummy;
             }
             float flight = Mathf.Clamp(Vector2.Distance(origin, end) / 680f, .27f, .74f);
-            if (form is BladeForm.Frost || skill.id=="CP12-1")
-                visuals.Pixel(skill.id,origin,Now,ray:(hit && form!=BladeForm.Frost ? Dummy : end)-origin,duration:form==BladeForm.Frost ? 1.25f : flight+.28f);
-            else if (form != BladeForm.Flight)
-                visuals.Pixel(skill.id,origin,Now,flip:direction.x<0,duration:flight+.15f,end:end);
             if (!hit)
             {
+                LaunchInk(skill,origin,end,Now+flight);
                 statusText.text = "Kiếm khí lướt qua. Hãy chỉnh hướng ngắm.";
                 return;
             }
@@ -270,6 +250,7 @@ namespace PhamNhanVanDao.SkillTrial
                 float ratio=Mathf.Clamp01(Vector2.Distance(origin,Dummy)/Mathf.Max(1,Vector2.Distance(origin,end)));
                 hitAt=Now+1.25f*(.12f+.44f*(1-Mathf.Pow(1-ratio,1/1.7f)))/3;
             }
+            LaunchInk(skill,origin,Dummy,hitAt);
             Later(hitAt, () =>
             {
                 if(form==BladeForm.Flight ? Vector2.Distance(end,Dummy)>HitRadius : !SegmentHit(origin,end,Dummy)) return;

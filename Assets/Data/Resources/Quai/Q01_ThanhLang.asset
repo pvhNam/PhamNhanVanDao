@@ -15,6 +15,7 @@ MonoBehaviour:
   id: thanh_lang
   title: Thanh Lang
   rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 3"
+  realm: 1
   hp: 160
   damage: 9
   walkSpeed: 1.15

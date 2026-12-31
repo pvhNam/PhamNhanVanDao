@@ -24,7 +24,7 @@ namespace PhamNhanVanDao.World
         internal const float CharacterHeight = 31f / 22f;
         internal const float ChestHeight = CharacterHeight * .48f;
         private static readonly float Sin = Mathf.Sin(Elevation * Mathf.Deg2Rad);
-        private static readonly float Cos = Mathf.Cos(Elevation * Mathf.Deg2Rad);
+        internal static readonly float Cos = Mathf.Cos(Elevation * Mathf.Deg2Rad);
         private const float CameraBack = 500f;
         // hình nhân vật nhích về phía camera chừng này (độ sâu) để cỏ, mép lát sát chân không cắt bàn chân
         private const float FeetBias = 0.18f;
@@ -260,7 +260,7 @@ namespace PhamNhanVanDao.World
             var combat=action.Combat;
             var session = action.Meditation;
             meditationFocus = Mathf.MoveTowards(meditationFocus, session == null ? 0f : 1f, Time.deltaTime * 2.2f);
-            float lift = action.Altitude+combat.Lift;
+            float lift = action.Altitude+combat.VisualLift;
             if (session != null)
                 lift += meditationFocus * (.32f + .072f * Mathf.Sin(session.Elapsed * 2.45f) +
                     session.AscensionLift - (session.Guarded ? .035f : .20f) * session.Flash * session.Flash);
@@ -277,6 +277,7 @@ namespace PhamNhanVanDao.World
             Vector3 floor = ToView(feet, height);
             Vector3 onScreen = ToView(feet, feetHeight);
             bool scripture=combat.Skill?.id==HeavenScroll.Id;
+            bool seated=combat.Skill?.IsLotus==true;
             SetScrollLayer(scripture);
             if(scripture) onScreen.x+=HeavenScroll.Body(combat.Age).Shift*Mathf.Sign(combat.Aim.x);
             // Lúc bay cao, vẽ cả người và kiếm ở trước mái. Bóng vẫn nằm ở độ sâu mặt đất.
@@ -289,7 +290,7 @@ namespace PhamNhanVanDao.World
             // only a small weight shift here so the feet stay over the ground.
             if (scripture)
                 sprite.rotation*=Quaternion.Euler(0,0,-HeavenScroll.Body(combat.Age).Lean*Mathf.Sign(combat.Aim.x));
-            else if (combat.Casting && !combat.Myriad)
+            else if (combat.Casting && !combat.Myriad && !seated)
             {
                 float lean = combat.Pose(0) * .75f + combat.Pose(9) * .23f;
                 sprite.rotation *= Quaternion.Euler(0, 0, -lean * combat.Aim.x);
@@ -297,7 +298,7 @@ namespace PhamNhanVanDao.World
                     new Vector3(1 + .006f * combat.Pose(2), 1 - .007f * combat.Pose(1), 1));
                 sprite.position += ToView(combat.Aim * (combat.Pose(0) * .008f), 0);
             }
-            else if (action.Attacking && !combat.Myriad)
+            else if (action.Attacking && !combat.Myriad && !seated)
             {
                 float t = action.StrikePhase;
                 float lean = .32f * WeaponLook.Lean(combat.Form.Style, t, combat.Move);
@@ -339,6 +340,8 @@ namespace PhamNhanVanDao.World
                 view.transform.position+=(Vector3)BloodStorm.Recoil(combat.Age-combat.Skill.contacts[^1],combat.Quake,combat.Age);
             else if(combat.Quake>0)
                 view.transform.position+= new Vector3(Mathf.Sin(Time.time*139),Mathf.Cos(Time.time*107),0)*(.105f*combat.Quake);
+            if(combat.Casting)
+                view.transform.position+=(Vector3)ThanhQuang.Recoil(combat.Skill.id,combat.Age,combat.Length,combat.Arrival);
             placed = true;
         }
 
@@ -371,7 +374,22 @@ namespace PhamNhanVanDao.World
             zoom = Mathf.Lerp(zoom, targetZoom, 1f - Mathf.Exp(-Time.deltaTime * 10f));
             float halfH = zoom;
             var cast = player.Actions.Combat;
-            if (cast.Myriad)
+            if (cast.Skill?.IsLotus==true)
+            {
+                // Keep the whole orbit in frame, then follow the seed to the lock.
+                float t=cast.Age;
+                float open=Mathf.SmoothStep(0,1,Mathf.Min(t/.83f,(NineLotus.Span-t)/.78f));
+                float travel=Mathf.SmoothStep(0,1,(t-NineLotus.Release+.44f)/.94f);
+                var target=GroundPoint(cast.Goal);
+                float centerY=Mathf.Lerp(feetY+.41f,target.y+1f,.51f*travel);
+                float reach=Mathf.Abs(target.x-hero.x)*.5f;
+                float wide=Mathf.Max(4.68f+Mathf.Abs(target.y-feetY)*.5f,(reach+4.85f)/view.aspect);
+                float close=Mathf.Max(4.32f,3.58f/view.aspect);
+                hero.x=Mathf.Lerp(hero.x,target.x,.5f*travel*open);
+                hero.y=Mathf.Lerp(hero.y,centerY-lookAbove,open);
+                halfH=Mathf.Lerp(zoom,Mathf.Max(zoom,Mathf.Lerp(close,wide,travel)),open);
+            }
+            else if (cast.Myriad)
             {
                 // Hold the eye line above the rising caster, then pan toward the
                 // actual last target as the great sword falls. Preserve wheel zoom.
@@ -385,6 +403,21 @@ namespace PhamNhanVanDao.World
                 hero.x+=Mathf.Clamp(delta.x,-9,9)*(.29f*release+.19f*close);
                 hero.y+=1.68f*open+(.46f+Mathf.Clamp(delta.y,-4,4)*.28f)*release+.69f*close;
                 halfH+=Mathf.Max(0,5.8f-zoom)*Mathf.Max(open,release)+.44f*release-.36f*close;
+            }
+            else if(cast.Skill?.id==ThanhQuang.EmperorId)
+            {
+                // Follow the hand-off from the dragon to the sword. Stay wide
+                // enough to keep both feet and pommel visible at maximum range.
+                float t=cast.Age;
+                float open=Mathf.SmoothStep(0,1,Mathf.Min(t/.74f,(cast.Length-t)/.72f));
+                float travel=Mathf.SmoothStep(0,1,(t-3.33f)/1.84f);
+                float close=ThanhQuang.EmperorClose(t),shock=ThanhQuang.EmperorShock(t);
+                var delta=GroundPoint(cast.Goal)-hero;
+                float focus=.23f+.39f*travel+.12f*close;
+                float fit=Mathf.Max(5.68f+.46f*Mathf.Abs(delta.y),
+                    (.62f*Mathf.Abs(delta.x)+5.47f)/view.aspect);
+                halfH=Mathf.Lerp(zoom,fit+.61f*travel-.71f*close+1.18f*shock,open);
+                hero+=open*(delta*focus+Vector3.up*(1.04f+.66f*travel+.22f*close-1.24f*shock));
             }
             else if (cast.Skill?.id==CrimsonArts.Ward)
             {

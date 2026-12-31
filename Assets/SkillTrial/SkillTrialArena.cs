@@ -26,6 +26,8 @@ namespace PhamNhanVanDao.SkillTrial
             public Vector2 Point;
             public float Radius, Until, TickAt, Value, Placed;
             public int WetTicks;
+            public int EmperorCursor, FireHits, SwordHits;
+            public float EmperorLoss;
         }
 
         private SectStory mission;
@@ -88,6 +90,7 @@ namespace PhamNhanVanDao.SkillTrial
                 equippedWeapon = TreasureCatalog.Weapons[equipment.weapon - 1];
             state.SetBonuses(equipment.FocusBonus, equipment.GuardBonus);
             BuildLayout();
+            ink=new ThanhQuang(arena,stage.FirstActor,dummyLabel.transform);
             ResetTrial();
             ToggleFree();
             if (practiceSchool>=0)
@@ -99,6 +102,9 @@ namespace PhamNhanVanDao.SkillTrial
         {
             state.Reset();
             ResetImpacts();
+            inkSkill=null;
+            inkWard=null;
+            Array.Clear(inkHits,0,inkHits.Length);
             if(PeakTraining.Battle)
             {
                 if(carried) state.Carry(carriedHealth,carriedQi,SaveGame.Player.HpLimit,SaveGame.Player.QiLimit,SaveGame.Player.PowerFactor);
@@ -186,6 +192,7 @@ namespace PhamNhanVanDao.SkillTrial
             MoveDisc();
             UpdateZone();
             UpdateActors();
+            DrawInk();
             UpdateLens();
             visuals.Update(Now);
             Value(healthBar, healthText, state.Health, state.HealthLimit);
@@ -298,6 +305,9 @@ namespace PhamNhanVanDao.SkillTrial
             if(moving && form==ArtForm.Mountain) clip="Run";
             float phase = casting ? (Now - swingAt) / (castUntil - swingAt) : Mathf.Repeat(Time.time * (moving ? 1.65f : .43f), 1);
             int scrollRow=scrollAttack ? scrollMove+1 : HasScroll && !casting && !state.Mountain.Active ? 0 : -1;
+            stage.EmperorPressure=inkSkill?.id==ThanhQuang.EmperorId &&
+                (Dummy-inkTo).sqrMagnitude<=Metres(1.03f)*Metres(1.03f)
+                ? ThanhQuang.EmperorPressure(Now-inkStarted) : 0;
             stage.Animate(player, look, clip, phase, Dummy, hurtAt - Now, attackAt - Now, state.TargetHealth <= 0,
                 Ally, Now < state.StealthUntil, state.Health<=0,scrollRow);
             DrawRushEchoes();
@@ -393,6 +403,7 @@ namespace PhamNhanVanDao.SkillTrial
                 statusText.text = carried && state.Qi < skill.qi ? "Thiếu linh lực. Dùng K đánh thường, không tốn linh lực." : reason;
                 return false;
             }
+            inkSkill=null;
             if(skill.id==MountainArt.Id)
             {
                 state.Mountain.Summon(skill);
@@ -477,7 +488,7 @@ namespace PhamNhanVanDao.SkillTrial
                     };
                     castUntil = Now + (pose == "SwordCall" ? .89f : .63f);
                 }
-                if (Now < recovery) castUntil = peakAt + .36f;
+                if (Now < recovery) castUntil = skill.id==ThanhQuang.EmperorId ? recovery : peakAt + .36f;
                 RunCast(skill, start, direction, Clamp(point), Tint);
             }
             float lead=swordMove!=null?swordMove.Contacts[0]:Now<recovery?peakAt-Now:
@@ -761,7 +772,15 @@ namespace PhamNhanVanDao.SkillTrial
                 case "Tame": case "Taunt": Gesture(skill,1,when); break;
                 case "Boomerang": if(skill.kind=="redirect") Gesture(skill,0,Now); break;
             }
-            PixelArt(skill, effectAt, ultimate ? peakAt : when);
+            float inkAt=when+(skill.mode switch
+            {
+                "Area" or "Detonate" or "MarkBurst" or "Projectile" => .12f,
+                "Restore" => .13f,
+                "DebuffHit" => .09f,
+                "Boomerang" => Vector2.Distance(start,effectAt)/760f,
+                _ => 0
+            });
+            BeginInk(skill,start,effectAt,dir,when,inkAt);
             if (!ultimate) Accent(skill,start,effectAt);
         }
 
@@ -884,7 +903,7 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void CreateZone(TrialSkill skill, Vector2 at, Color tint, float begin)
         {
-            PixelArt(skill, at, Now < recovery ? peakAt : begin);
+            BeginInk(skill,player,at,look,begin,begin);
             zone = new Zone
             {
                 Skill = skill, Mode = skill.mode, Point = at, Radius = Metres(skill.radius),
@@ -902,10 +921,42 @@ namespace PhamNhanVanDao.SkillTrial
             }
         }
 
+        private void EmperorContacts()
+        {
+            float elapsed=Now-zone.Placed+EmperorDamage.Fall;
+            Vector2 offset=(Dummy-zone.Point)/TrialState.PixelsPerMetre;
+            float before=state.TargetHealth;
+            while(state.TargetHealth>0 && EmperorDamage.TryNext(elapsed,ref zone.EmperorCursor,out var contact))
+            {
+                var delta=offset-new Vector2(contact.X,contact.Y);
+                if(delta.sqrMagnitude>contact.Radius*contact.Radius) continue;
+                bool blade=contact.Blade>=0;
+                float hp=state.TargetHealth;
+                Hit(EmperorDamage.PowerAt(zone.Skill.power,zone.EmperorCursor-1),blade?Gold:Red,
+                    rapid:blade,incoming:Vector2.down,source:zone.Skill.id,beat:2);
+                if(state.TargetHealth<hp)
+                {
+                    if(blade) zone.SwordHits++;
+                    else zone.FireHits++;
+                }
+            }
+            if(before>state.TargetHealth) ReportEmperor(before);
+        }
+
+        private void ReportEmperor(float before)
+        {
+            zone.EmperorLoss+=before-state.TargetHealth;
+            chainText.color=Gold;
+            chainText.text=$"Long tức {zone.FireHits}/{EmperorDamage.Breaths}  ·  Kiếm {zone.SwordHits}/{EmperorDamage.Blades}\nTổng sát thương {zone.EmperorLoss:0.##}";
+            if(state.TargetHealth<=0) statusText.text="Đã hạ mục tiêu. Bấm R để làm mới sân thử.";
+        }
+
         private void UpdateZone()
         {
             if (zone == null)
                 return;
+            if(zone.Skill.id==EmperorDamage.Id && zone.EmperorCursor<EmperorDamage.Slam)
+                EmperorContacts();
             if (Now >= zone.Until)
             {
                 zone = null;
@@ -924,7 +975,16 @@ namespace PhamNhanVanDao.SkillTrial
                     {
                         if (zone.TickAt <= zone.Placed + SkillTempo.FromSeconds(1.01f))
                         {
-                            stage.Respond(1,zone.Skill.id,Dummy.x-player.x);
+                            if(zone.Skill.id==ThanhQuang.EmperorId)
+                            {
+                                float before=state.TargetHealth;
+                                if(before<=0) break;
+                                Hit(EmperorDamage.PowerAt(zone.Skill.power,EmperorDamage.Slam),
+                                    Gold,incoming:Dummy-player,heavy:true,source:zone.Skill.id);
+                                ReportEmperor(before);
+                                if(state.TargetHealth<=0) break;
+                            }
+                            else stage.Respond(1,zone.Skill.id,Dummy.x-player.x);
                             rune = zone.Skill;
                             runeSource = zone.Point;
                             runeUntil = state.TargetMarkUntil = zone.Until;
@@ -1011,7 +1071,7 @@ namespace PhamNhanVanDao.SkillTrial
             pet = Clamp(point + (attack ? new Vector2(-petFacing.x * 56, -29) :
                 petKind == "Turtle" ? new Vector2(93,-35) : new Vector2(114, -18)));
             if (skill.kind!="beast_burst") Accent(skill,petStart,point);
-            PixelArt(skill, point, when);
+            BeginInk(skill,petStart,point,petFacing,when,attack?petCalled+.4f:when);
             if(!attack)
             {
                 int recipient=skill.mode is "SummonSwap" or "RecallPet" ? 0 :
@@ -1091,7 +1151,7 @@ namespace PhamNhanVanDao.SkillTrial
             if (runeUntil > Now && rune.kind == "domain")
             {
                 state.TargetMarkUntil = runeUntil = 0;
-                power += rune.power;
+                power += rune.id==EmperorDamage.Id ? EmperorDamage.SealPower : rune.power;
             }
             float damage = state.HurtTarget(power, Now);
             if(damage<=0) return;

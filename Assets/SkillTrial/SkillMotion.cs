@@ -16,6 +16,9 @@
 
         public static SkillMotion For(string id, int beat=0, bool rapid=false) => id switch
         {
+            NineLotus.Id when beat==0 => new(Pose.Fold, Pose.Brace, 339, -10, 2, -6),
+            NineLotus.Id when beat==1 => new(Pose.Lift, Pose.Fly, 462, 21, 82, 29),
+            NineLotus.Id => new(Pose.Recoil, Pose.Kneel, 646, 18, 28, 55),
             "CP13-1" when beat==0 => new(Pose.Twist, Pose.Step, 159, 6, 0, 4),
             "CP13-1" when beat==1 => new(Pose.Fold, Pose.Brace, 168, -6, 3, 5),
             "VK01-1" when rapid => new(beat%2==0?Pose.Recoil:Pose.Twist, Pose.Brace, 125, 4, 0, 4),
@@ -113,7 +116,9 @@
             "CP44-1" => new(Pose.Block, Pose.Fold, 550, 7, 0, 0), // Phản Phong Triện
             "CP44-2" => new(Pose.Spasm, Pose.Fold, 640, -7, 0, 10, 2), // Nghịch Văn Khóa Mạch
             "CP45-1" => new(Pose.Watch, Pose.Invoke, 870, -3, 0, 0), // Lục Ấn Khai Thư
-            "CP45-2" => new(Pose.Root, Pose.Kneel, 930, -6, 0, 0), // Trùng Văn Áp Chế
+            ThanhQuang.EmperorId when beat==2 => new(Pose.Spasm, Pose.Brace, 130, -5, 0, 0), // Long tức và mưa kiếm
+            ThanhQuang.EmperorId when beat==0 => new(Pose.Fold, Pose.Kneel, 1120, -21, 13, 19, 2), // Đế Kiếm hạ xuống
+            ThanhQuang.EmperorId => new(Pose.Root, Pose.Kneel, 460, -6, 0, 0), // Trùng Văn Áp Chế
             "CP46-1" => new(Pose.Root, Pose.Centre, 655, 3, 0, 0), // Thạch Tâm Hộ Thể
             "CP46-2" => new(Pose.Spring, Pose.Brace, 485, -6, 4, 0), // Hộ Sơn Chắn Lối
             "CP47-1" => new(Pose.Brace, Pose.Root, 950, -4, 0, 0), // Huyền Nham Định Thế
@@ -138,7 +143,38 @@
             CrimsonArts.Prison when beat==BloodStorm.RainBeats+1 => new(Pose.Fold, Pose.Kneel, 684, 36, 83, -38),
             CrimsonArts.Prison when beat%4==0 => new(Pose.Fold, Pose.Brace, 287, 23, 27, 15),
             CrimsonArts.Prison => new(Pose.Twist, Pose.Root, 244, beat%2==0?16:-17, 13, 8),
+            // Keep enemies in the telegraph until the last wave. These are
+            // hit poses, not replacements for the existing school techniques.
+            string key when key.StartsWith("DH",System.StringComparison.Ordinal) => FireHit(key,beat),
             _ => default
         };
+
+        private static SkillMotion FireHit(string id,int beat)
+        {
+            if(id.Length!=6 || id[4]!='-')return default;
+            int n=(id[2]-'0')*10+id[3]-'0';
+            bool finish=beat==2;
+            int side=beat==1?-1:1;
+            int grade=(n-1)/5;
+            SkillMotion hit=n switch
+            {
+                1 or 7 => new(Pose.Twist,Pose.Step,finish?248:137,side*10,3,finish?9:0),
+                2 or 14 => new(Pose.Root,Pose.Brace,finish?375:176,-7,0,finish?-8:0),
+                3 or 12 or 13 => new(Pose.Lift,Pose.Step,finish?334:208,side*9,finish?21:8,finish?14:0),
+                5 or 10 => new(Pose.Fold,Pose.Kneel,finish?422:203,-15,0,finish?13:0),
+                6 => new(Pose.Spasm,Pose.Recoil,finish?307:132,side*12,4,0,2),
+                8 => new(Pose.Brace,Pose.Root,finish?391:188,5,0,0),
+                11 => new(Pose.Recoil,Pose.Retreat,finish?320:184,side*17,7,finish?23:0),
+                _ => new(Pose.Recoil,Pose.Brace,finish?307:178,side*12,finish?12:4,finish?12:0)
+            };
+            if(grade<1)return hit;
+            int force=grade*(finish?2:1);
+            // Preserve roots, pulls and planted stances. Strong fire launches
+            // higher and kicks harder on the final contact.
+            return new SkillMotion(hit.Contact,hit.Recover,(int)System.Math.Round(hit.Span*1000)+14*force,
+                (int)hit.Tilt+System.Math.Sign(hit.Tilt)*force*2,
+                hit.Lift>0?(int)hit.Lift+force*4:0,
+                (int)hit.Push+System.Math.Sign(hit.Push)*force*3,hit.Pulses);
+        }
     }
 }

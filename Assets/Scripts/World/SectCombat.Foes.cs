@@ -66,6 +66,7 @@ namespace PhamNhanVanDao.World
                 {
                     Foe.Lift = 0f;
                     Foe.StageOrder = 0;
+                    Foe.StagePressure = 0;
                 }
                 Foe = null;
                 Hide();
@@ -152,7 +153,9 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Lúc bắt đầu chiêu: nhắm vào một con quái thì chỗ đánh đi theo nó tới khi chiêu chạm.</summary>
         private void Lock(Post target) =>
-            chased = target != null && target.Foe && Skill.contacts is not { Length: > 0 } && !IsDash && !SelfCast && !Myriad &&
+            // PvP fire travels along the line announced with Ignite.
+            chased = target != null && target.Foe &&
+                     (Skill.IsFlame || Skill.contacts is not { Length: > 0 }) && !IsDash && !SelfCast && !Myriad &&
                      Goal == target.Feet ? target : null;
 
         private void Chase(Vector2 feet, float before)
@@ -161,7 +164,10 @@ namespace PhamNhanVanDao.World
                 return;
             // chưởng của Pháp Tướng giáng xuống một ấn vẽ sẵn dưới đất: khoá chỗ sớm hơn một chút cho kịp thấy
             float until = PalmStrike ? Release - 0.12f : Arrival + PairGap + (Skill.mode == "Combo" ? 0.44f : Skill.mode == "Boomerang" ? 0.28f : 0f);
-            if (!chased.Foe || chased.Hp <= 0 || before >= until)
+            // Track the moving enemy during wind-up and flight only. Later area
+            // attacks stay anchored at impact even if the enemy runs away.
+            if (Skill.IsFlame) until = Arrival;
+            if (!chased.Placed || (!chased.Foe && chased.Opponent==null) || chased.Hp <= 0 || before >= until)
             {
                 chased = null;
                 return;

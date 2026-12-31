@@ -97,7 +97,11 @@ namespace PhamNhanVanDao.Core
                 gone.Remove(actor.name);
                 Vector2 pos = new Vector2(p.x, p.y);
                 float ground = TongMonView.HeightAt(pos);
-                Vector3 target = TongMonView.ToView(pos, ground + p.lift);
+                // The server receives the combat height. Restore the visual
+                // elevation from the very same frame as the floating seat.
+                bool seated = LotusRider.TryAge(p.frame, out float seatTime);
+                float visibleLift = p.lift + (seated ? LotusRider.Lift(seatTime) : 0);
+                Vector3 target = TongMonView.ToView(pos, ground + visibleLift);
                 if (!others.TryGetValue(actor.name, out var remote))
                 {
                     var root = new GameObject(actor.name).transform;
@@ -111,13 +115,13 @@ namespace PhamNhanVanDao.Core
                     others.Add(actor.name, remote);
                 }
                 var body = remote.body;
-                tint.SetFloat("_Lift", p.lift > 0 ? 1 : 0);
+                tint.SetFloat("_Lift", visibleLift > 0 ? 1 : 0);
                 tint.SetFloat("_Robe", p.robe);
                 body.SetPropertyBlock(tint);
                 body.sprite = sprite;
                 var previous = body.transform.position;
                 TongMonView.Stand(body.transform, target, scale);
-                if ((body.transform.position - previous).sqrMagnitude < 9)
+                if (!seated && (body.transform.position - previous).sqrMagnitude < 9)
                     body.transform.position = Vector3.Lerp(previous, body.transform.position, 1 - Mathf.Exp(-22 * Time.unscaledDeltaTime));
                 // Dịch cả kiếm và điểm nắm theo vị trí đã nội suy của nhân vật.
                 Vector3 feet = body.transform.position;

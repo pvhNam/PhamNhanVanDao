@@ -56,10 +56,12 @@ namespace PhamNhanVanDao.SkillTrial
         }
         private readonly Reaction[] reactions = new Reaction[5];
 
+        internal float EmperorPressure { get; set; }
         public string LastResponse { get; private set; }
         public void ResetReactions()
         {
             LastResponse=null;
+            EmperorPressure=0;
             StopCast();
             System.Array.Clear(lastFoot,0,lastFoot.Length);
             System.Array.Clear(stride,0,stride.Length);
@@ -128,6 +130,11 @@ namespace PhamNhanVanDao.SkillTrial
 
         private int CastFrame(float t,ref float lift)
         {
+            if(casting==ThanhQuang.EmperorId)
+            {
+                lift+=ThanhQuang.EmperorLift(t)*TrialState.PixelsPerMetre;
+                return Mathf.RoundToInt(ThanhQuang.EmperorFrame(t));
+            }
             if(casting==CrimsonArts.Prison)
                 lift+=BloodStorm.Lift(t,contacts[^1])*TrialState.PixelsPerMetre;
             if(casting.StartsWith("HA01-"))
@@ -303,6 +310,14 @@ namespace PhamNhanVanDao.SkillTrial
                 float progress=age/hit.Span;
                 squash=hit.Motion.Lift>10 ? .15f*Mathf.Max(0,1-Mathf.Abs(progress-.71f)*7)
                     : .09f*Mathf.Clamp01(1-age/.12f);
+            }
+            if(index==1 && EmperorPressure>0 && !animal && !hit.Fatal && row!=(int)Pose.Down)
+            {
+                row=(int)Pose.Brace;
+                phase=.18f+.52f*EmperorPressure;
+                squash+=.115f*EmperorPressure;
+                tilt+=(left?-1:1)*11*EmperorPressure;
+                tint=Color.Lerp(tint,new Color(1,.64f,.36f),.66f*EmperorPressure);
             }
             int rival=index==1?0:index==3 || index==4?index-2:-1;
             if(rival>=0 && Seals[rival].Held)

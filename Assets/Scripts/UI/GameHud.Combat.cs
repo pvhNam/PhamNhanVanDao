@@ -64,10 +64,13 @@ namespace PhamNhanVanDao.UI
                     serial=post.Serial;
                     status=effect;
                     hp = post.Hp;
-                    caption.text = hp == 0 ? "Đang phục hồi" : compact ? $"−{post.Damage}    {hp}/{post.Capacity}" : $"{status}  {hp}/{post.Capacity}";
+                    bool burst=post.BurstHits>1;
+                    int loss=burst?post.BurstDamage:post.Damage;
+                    caption.text = hp == 0 ? "Đang phục hồi" : compact ? $"−{loss}    {hp}/{post.Capacity}" : $"{status}  {hp}/{post.Capacity}";
                     fill.sizeDelta = new Vector2(166f * hp / post.Capacity, 4);
                     bool rain=post.Source==CrimsonArts.Prison;
-                    popup.text = post.Damage==0 ? post.Caption : rain ? $"−{post.Damage}" : $"{post.Caption}  −{post.Damage}";
+                    popup.text = burst ? $"{post.Caption} ×{post.BurstHits}  −{loss}" :
+                        post.Damage==0 ? post.Caption : rain ? $"−{post.Damage}" : $"{post.Caption}  −{post.Damage}";
                     popup.fontSize=rain && post.Move==BloodStorm.LastBeat ? 29 : 21;
                 }
                 popup.enabled = t < 1 && !compact;

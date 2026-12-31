@@ -49,7 +49,8 @@ namespace PhamNhanVanDao.SkillTrial
                 "CP35-2" when petKind == null || petKind == "Tiger" => (ArtForm.Tiger, .58f, new Color(1,.33f,.022f)),
                 "CP35-2" => (ArtForm.Lotus, .58f, new Color(.1f,.82f,.79f)),
                 "CP39-1" => (ArtForm.Eclipse, .26f, new Color(.64f,.13f,1)),
-                "CP43-2" => (ArtForm.Seal, .52f, new Color(1,.086f,.01f)),
+                "CP43-2" => (ArtForm.None, ThanhQuang.SealIgnition, Color.clear),
+                ThanhQuang.EmperorId => (ArtForm.Seal, ThanhQuang.EmperorFall, new Color(1,.19f,.027f)),
                 "CP49-2" => (ArtForm.Quake, .54f, new Color(1,.46f,.065f)),
                 "CP50-1" => (ArtForm.Sanctuary, .62f, new Color(1,.72f,.12f)),
                 _ => (ArtForm.None, 0, Color.clear)
@@ -59,7 +60,7 @@ namespace PhamNhanVanDao.SkillTrial
         {
             // Delay only the large casts. Existing sword contacts still own their hit timing.
             var (style, lead, light) = ArtProfile(skill.id);
-            if (style == ArtForm.None) return;
+            if (lead<=0) return; // Ordinary seals can have windup without an ultimate lens.
             if (skill.mode == "Detonate") point = zone.Point;
             if (skill.kind == "ignite") point = Dummy;
             if (skill.kind is "burst" or "shock") point = player;
@@ -88,6 +89,7 @@ namespace PhamNhanVanDao.SkillTrial
             {
                 TrialRelics.Myriad => Now + TrialRelics.LandedAt,
                 MountainArt.Id => Now + state.Mountain.Length,
+                ThanhQuang.EmperorId or "CP43-2" => peakAt + ThanhQuang.RuneRecovery(skill.id),
                 _ => peakAt + .15f
             };
             if(style==ArtForm.Mountain && !state.Mountain.Ultimate) return;
@@ -103,9 +105,16 @@ namespace PhamNhanVanDao.SkillTrial
 
         private void UpdateLens()
         {
-            if (form == ArtForm.None) return;
+            if (form == ArtForm.None)
+            {
+                // Keep the existing recovery for non-cinematic casts.
+                if(inkSkill!=null && (inkSkill.id=="CP23-1" || ThanhQuang.Force(inkSkill.id)>0))
+                    arena.anchoredPosition=TrialState.PixelsPerMetre*ThanhQuang.Recoil(inkSkill.id,
+                        Now-inkStarted,inkFinish-inkStarted,inkImpact-inkStarted);
+                return;
+            }
             float t = Now - peakAt;
-            if (t >= 1.42f || (form==ArtForm.Mountain && Now>=recovery)) { EndArt(); return; }
+            if (t >= (form==ArtForm.Seal?ThanhQuang.EmperorTail:1.42f) || (form==ArtForm.Mountain && Now>=recovery)) { EndArt(); return; }
             float charge = t < 0 ? SmoothStep(0,1,1+t/Min(.76f,windup)) : 0;
             float decay = t < 0 ? 0 : 1-SmoothStep(0,1,t/1.42f);
             float intensity = charge + decay;
@@ -116,7 +125,13 @@ namespace PhamNhanVanDao.SkillTrial
             Vector2 pan = -(focus + Vector2.up*38)*zoom + shake;
             pan.x = Mathf.Clamp(pan.x,-500*zoom,500*zoom);
             pan.y = Mathf.Clamp(pan.y,-280*zoom,280*zoom);
-            if (form==ArtForm.Mountain)
+            if (form==ArtForm.Seal)
+            {
+                float elapsed=t+windup;
+                zoom=.067f*ThanhQuang.EmperorClose(elapsed)+.032f*ThanhQuang.EmperorShock(elapsed);
+                pan=-(focus+Vector2.up*85)*zoom+TrialState.PixelsPerMetre*ThanhQuang.EmperorRecoil(elapsed);
+            }
+            else if (form==ArtForm.Mountain)
             {
                 zoom=(state.Mountain.Ultimate?.068f:.026f)*kick;
                 pan=shake*(state.Mountain.Ultimate?2.35f:.85f)-focus*zoom;

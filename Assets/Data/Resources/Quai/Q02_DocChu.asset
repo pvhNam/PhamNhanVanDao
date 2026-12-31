@@ -15,6 +15,7 @@ MonoBehaviour:
   id: doc_chu
   title: "\u0110\u1ED9c Chu"
   rank: "Luy\u1EC7n Kh\xED t\u1EA7ng 4"
+  realm: 1
   hp: 130
   damage: 6
   walkSpeed: 1

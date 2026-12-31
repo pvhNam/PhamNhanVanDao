@@ -102,7 +102,10 @@ for (const key of [avatar.id,'PT01-Hit','PT01-Thunder']) {
   assert.equal(audio.toString('ascii',8,12),'WAVE');
   if(key===avatar.id) assert.equal(audio.readUInt32LE(40)/audio.readUInt32LE(28),1.6,'Charge must end on impact');
 }
-const source = read('SkillMotion.cs').toString().replaceAll('CrimsonArts.Prison',JSON.stringify(prison.id));
+const emperorId=read('EmperorDamage.cs').toString().match(/const string Id\s*=\s*"([^"]+)"/)[1];
+const source = read('SkillMotion.cs').toString()
+  .replaceAll('CrimsonArts.Prison',JSON.stringify(prison.id))
+  .replaceAll('ThanhQuang.EmperorId',JSON.stringify(emperorId));
 const rows = source.match(/enum Pose\s*\{([^}]+)\}/)[1].split(',').map(s=>s.trim());
 const definitions = [...source.matchAll(/"([A-Z0-9-]+)" => new\(Pose\.(\w+), Pose\.(\w+), (\d+), ([^)]+)\)/g)];
 assert.deepEqual(definitions.map(x=>x[1]).sort(), skills.map(x=>x.id).sort(), 'Each skill needs exactly one base motion');

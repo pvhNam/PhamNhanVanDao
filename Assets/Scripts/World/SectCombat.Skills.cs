@@ -21,7 +21,7 @@ namespace PhamNhanVanDao.World
         public readonly MountainForm Mountain = new();
         public bool Manifesting => Mountain.Active;
         public bool PalmStrike => Skill?.id == MountainArt.Id;
-        public bool EmptyHands => PalmStrike || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
+        public bool EmptyHands => PalmStrike || Skill?.IsFlame==true || Skill?.id==HeavenScroll.Id || (Manifesting && !Casting);
         public bool FreePractice { get; set; } = true;
         public float Age { get; private set; }
         public float Release { get; private set; }
@@ -51,7 +51,7 @@ namespace PhamNhanVanDao.World
         public float HasteTime { get; private set; }
         public float CleanTime { get; private set; }
         private float fieldTick, lastDash=-10;
-        private int repeated;
+        private int repeated, emperorCursor;
         internal readonly CrimsonArts.WardRush Rush = new();
         internal readonly Vector2[] Exits = new Vector2[TrialRelics.Count];
         internal readonly Post[] Targets = new Post[TrialRelics.Count];
@@ -69,7 +69,11 @@ namespace PhamNhanVanDao.World
             or "Stealth" or "Enhance" or "Empower" or "SummonShield" or "SummonSwap" or "RecallPet"
             or "ShieldZone" or "RestoreZone" or "Intercept" or "Dash" or "DashMark" or "Retreat" ||
             Skill?.id is "CP10-2" or "CP47-2" or "CP49-2" or "CP42-2" or "CP16-1" or "CP40-1" or "CP07-1";
+        // Lotus levitation is part of the pose. Keep the actual hit height for
+        // enemy targeting, ground spells and the LAN server's collision checks.
+        internal float VisualLift => Skill?.IsLotus==true ? LotusRider.Lift(Age) : Lift;
         public float Lift => Skill?.id==HeavenScroll.Id ? HeavenScroll.Body(Age).Lift :
+            Skill?.id==ThanhQuang.EmperorId ? ThanhQuang.EmperorLift(Age) :
             Skill?.id==CrimsonArts.Prison ? BloodStorm.Lift(Age,Skill.contacts[^1]) :
             Myriad ? 1.72f * SmoothStep(0,1,Age/1.07f) *
             (1-SmoothStep(0,1,(Age-TrialRelics.Finish)/.68f)) :
@@ -81,7 +85,9 @@ namespace PhamNhanVanDao.World
                 if (!Casting) return 0;
                 if (Myriad) return Age<1 ? Age*8 : Age<TrialRelics.Finish ? 8 : Lerp(8,15,(Age-TrialRelics.Finish)/.68f);
                 if (Skill.id==HeavenScroll.Id) return HeavenScroll.Body(Age).Frame;
+                if (Skill.id==ThanhQuang.EmperorId) return ThanhQuang.EmperorFrame(Age);
                 if (Skill.Crimson) return CrimsonArts.Frame(Age,Skill.contacts,Length,Skill.id==CrimsonArts.Ward);
+                if (Skill.IsFlame) return FlameVfx.CastFrame(Skill,Age);
                 if (Skill.mode=="Combo" && Age>=Release && Age<Release+.44f)
                     return 8+3*Sin((Age-Release)*PI/.22f);
                 if(Age<Release) return 8*Age/Release;
@@ -92,17 +98,43 @@ namespace PhamNhanVanDao.World
         }
         public float Pose(int axis) => Casting ? SectArts.Motion[Skill.id].Sample(axis,Frame) : 0;
         public float Cooldown(TrialSkill s) => !FreePractice && readyAt.TryGetValue(s.id,out float at) ? Max(0,at-Time.time) : 0;
-        public float Cost(TrialSkill s) => s.qi*(1-bag.FocusBonus*.01f);
+        public float Cost(TrialSkill s) => s.IsLotus ? SaveGame.Player.QiLimit : s.qi*(1-bag.FocusBonus*.01f);
+        internal static bool LotusCharged => SaveGame.Player.qi>=SaveGame.Player.QiLimit;
+        internal static int QiPercent => Clamp(FloorToInt(SaveGame.Player.qi*100/SaveGame.Player.QiLimit),0,100);
+        internal const string LotusRecovery="Tu luyện [C] hoặc dùng đan để hồi đầy linh lực";
 
         private void LoadSkills()
         {
             string[] defaults={"CP11-1","CP12-1","CP13-1","CP15-2","VK01-1"};
             for(int i=0;i<Slots.Length;i++)
-                Slots[i]=SectArts.ById.TryGetValue(PlayerPrefs.GetString(Pref+i,""),out var saved) ? saved : SectArts.ById[defaults[i]];
+                Slots[i]=SectArts.ById.TryGetValue(PlayerPrefs.GetString(Pref+i,""),out var saved)
+                    && (!saved.IsLotus || LotusReady) ? saved : SectArts.ById[defaults[i]];
+        }
+
+        internal static int Collection=>SaveGame.Player.collectedFires;
+        internal static bool LotusReady=>NineLotus.CountOf(Collection)>=NineLotus.Count;
+        internal int Petals { get; private set; }
+
+        private void CollectFire(int bits)
+        {
+            int added=bits & NineLotus.All & ~Collection;
+            if(added==0)return;
+            int old=NineLotus.CountOf(Collection);
+            int previous=NineLotus.Strength(NineLotus.Best(Collection));
+            SaveGame.Player.collectedFires|=added;
+            SaveGame.Save();
+            int count=NineLotus.CountOf(Collection);
+            if(old<NineLotus.Count && LotusReady)
+                Say("Đủ chín dị hỏa  ·  Mở khóa "+NineLotus.Name+"  [V]",3);
+            else if(NineLotus.Strength(NineLotus.Best(Collection))>previous)
+                Say("Dị hỏa mới  ·  Kim Liên mạnh hơn  [V]",2.4f);
+            else
+                Say($"Đã thu thập {count}/15 dị hỏa  ·  "+(LotusReady?"Kim Liên đã mở":$"Còn {9-count} loại để kết sen"),2.2f);
         }
 
         public void Bind(int slot, TrialSkill skill)
         {
+            if(skill.IsLotus && !LotusReady)return;
             int old=System.Array.IndexOf(Slots,skill);
             if(old>=0)
             {
@@ -114,7 +146,14 @@ namespace PhamNhanVanDao.World
             PlayerPrefs.Save();
         }
 
-        public void Request(TrialSkill skill) => requested = skill;
+        private int requestedRival=-1;
+        internal int PracticeRival { get; private set; }=-1;
+        public void Request(TrialSkill skill) => Request(skill,-1);
+        internal void Request(TrialSkill skill,int rival)
+        {
+            requested=skill;
+            requestedRival=rival;
+        }
 
         public void Say(string text, float time=1.65f)
         {
@@ -122,11 +161,94 @@ namespace PhamNhanVanDao.World
             MessageUntil=Time.time+time;
         }
 
+        internal sealed class LotusField
+        {
+            internal Vector2 Center;
+            internal int Petals, Pulses;
+            internal NineLotus.Cast Source;
+            internal int Cast=>Source.Serial;
+            internal float Seconds;
+        }
+        private NineLotus.Cast lotusCast;
+        private int lastBacklash, lastCounter;
+        internal float RecoilUntil {get;private set;}
+        internal float CounterUntil {get;private set;}
+
+        internal bool CounterLotus(Realm enemy)
+        {
+            if(Skill?.IsLotus!=true || !lotusCast.Counters((int)enemy,""))return false;
+            ShowCounter();
+            return true;
+        }
+        private void ShowCounter()
+        {
+            CounterUntil=Time.time+.48f;
+            Say("Kim Liên  ·  Hóa giải công pháp đồng cảnh",1.6f);
+        }
+        private void ShowBacklash()
+        {
+            RecoilUntil=Time.time+.62f;
+            Quake=Max(Quake,.66f);
+            Say("Phản phệ  ·  Mất nửa khí huyết hiện tại",2.4f);
+        }
+        private void Backlash(NineLotus.Cast source,Realm enemy)
+        {
+            var player=SaveGame.Player;
+            if(player.hp<=0 || !source.TakeBacklash((int)enemy))return;
+            player.LoseHp(player.hp*.5f);
+            ShowBacklash();
+            SaveGame.Save();
+        }
+        // Compare major realms only. A one-realm challenge uses at least
+        // the attack factor of the first stage of that realm.
+        private static float LotusPower(NineLotus.Cast source,Realm enemy,float power)
+        {
+            if((int)enemy!=source.Realm+1)return power;
+            int level=CultivationPath.Level(enemy,1);
+            float factor=1+CultivationPath.AttackBonus(level,enemy)*.01f;
+            return power*Max(1,factor/SaveGame.Player.PowerFactor);
+        }
+
+        // Independent of the current cast and the spell formation slot. A
+        // second practice cast can overlap the first for its last few ticks.
+        internal readonly List<LotusField> LotusFields=new(2);
+        private void AdvanceLotus(LotusField zone,float dt)
+        {
+            zone.Seconds+=dt;
+            int due=NineLotus.PulseCount(zone.Seconds);
+            while(zone.Pulses<due)
+            {
+                zone.Pulses++;
+                for(int i=0;i<Posts.Length;i++)
+                {
+                    var post=Posts[i];
+                    // The server ticks duel players and shared training posts.
+                    if(Shared(i) || !InSight(post,zone.Center,NineLotus.FieldRadius))continue;
+                    int hp=post.Hp;
+                    var enemy=post.Foe?post.Foe.Kind:null;
+                    float power=NineLotus.BurnDamage(zone.Petals);
+                    if(enemy)power=LotusPower(zone.Source,enemy.realm,power);
+                    post.Hit(0,Damage(power,post),Vector2.zero,"Thiêu đốt",NineLotus.Id);
+                    if(enemy && post.Hp<hp)Backlash(zone.Source,enemy.realm);
+                    if(post.Hp==0 && !post.Foe)
+                        post.StandAfter=Max(2,NineLotus.BurnSeconds-zone.Seconds+.32f);
+                }
+            }
+        }
+
+        private void SignalFire(int kind,bool completed=false)
+        {
+            if(Skill?.IsFlame==true && Network?.Welcome?.skillPvp==true)
+                Network.Actions.Enqueue(new PostAction{kind=kind,source=Skill.id,cast=CastSerial,index=-1,x=Goal.x,y=Goal.y,
+                    beat=completed && Skill.IsLotus ? Beat : 0});
+        }
+
         private void StopCast()
         {
             if(Skill?.id==HeavenScroll.Id)
                 foreach(var post in Posts) post.Seal=default;
             if(Skill?.id==CrimsonArts.Ward) RestoreYardBases();
+            SignalFire(PostAction.Quench);
             Skill=requested=null;
             Age=0;
             Quake=0;
@@ -136,6 +258,7 @@ namespace PhamNhanVanDao.World
         {
             Cancel();
             Mountain.Reset();
+            LotusFields.Clear();
             Field=null;
             GuardSource=null;
             MarkId=null;
@@ -151,6 +274,12 @@ namespace PhamNhanVanDao.World
 
         private bool TickSkills(Vector2 feet, Vector2 input, float dt, Keyboard keys)
         {
+            for(int i=LotusFields.Count-1;i>=0;i--)
+            {
+                var zone=LotusFields[i];
+                AdvanceLotus(zone,dt);
+                if(zone.Seconds>=NineLotus.BurnSeconds)LotusFields.RemoveAt(i);
+            }
             Quake=MoveTowards(Quake,0,dt*4);
             if(GuardTime<=Time.time) { Barrier=0; GuardSource=null; }
             if(MarkTime<=Time.time) MarkId=null;
@@ -160,7 +289,7 @@ namespace PhamNhanVanDao.World
             if(keys!=null)
                 for(int i=0;i<Slots.Length;i++)
                     if(keys[(Key)((int)Key.Digit1+i)].wasPressedThisFrame)
-                        requested=Slots[i];
+                        Request(Slots[i]);
 
             if (Casting)
             {
@@ -171,9 +300,15 @@ namespace PhamNhanVanDao.World
                 if(Myriad) AdvanceMyriad(feet);
                 else if(Skill.id==HeavenScroll.Id) AdvanceScroll();
                 else if(Skill.Crimson) AdvanceCrimson(feet);
+                else if(Skill.IsFlame)
+                {
+                    if(before<Release && Age>=Release && Skill.Grade>=3)Quake=Max(Skill.IsLotus?.72f:.54f,Quake);
+                    AdvanceFlame(before);
+                }
                 else
                 {
                     if(IsDash) Dash(feet,before);
+                    if(Skill.id==EmperorDamage.Id) AdvanceEmperor(feet);
                     if(before<Arrival && Age>=Arrival) Resolve(feet);
                     if(PairGap>0 && before<Arrival+PairGap && Age>=Arrival+PairGap)
                     {
@@ -195,6 +330,14 @@ namespace PhamNhanVanDao.World
                 if(Casting && Age>=Length)
                 {
                     if(Skill.id==CrimsonArts.Ward) RestoreYardBases();
+                    if(Skill.IsLotus && Beat==NineLotus.Contacts.Length && NineLotus.Strength(Petals)>0)
+                    {
+                        if(!LotusCharged && RecoilUntil<=Time.time)Say(LotusRecovery,3.2f);
+                        var zone=new LotusField{Center=Goal,Petals=Petals,Source=lotusCast};
+                        AdvanceLotus(zone,Max(0,dt-SkillTempo.ToSeconds(Length-before)));
+                        if(zone.Seconds<NineLotus.BurnSeconds)LotusFields.Add(zone);
+                    }
+                    SignalFire(PostAction.Quench,true);
                     Skill=null;
                 }
                 return true;
@@ -202,15 +345,37 @@ namespace PhamNhanVanDao.World
             if(requested==null || remaining>0) return false;
             var next=requested;
             requested=null;
-            Begin(next, feet, input);
+            Begin(next, feet, input,false,requestedRival);
+            requestedRival=-1;
             return true;
         }
 
         private readonly List<Post> opponents = new();
         private int fieldCast, fieldBeat;
 
+        internal IReadOnlyList<Post> Rivals => opponents;
+        internal DuelState FireDuel { get; private set; }
+        private float fireSnapshot;
+        internal float ClashAge=>FireDuel.clashAge+(Time.time-fireSnapshot)*FlameGrade.Tempo;
         private void SyncOpponents(OnlineLink.Reply world)
         {
+            CollectFire(world.fight.learnedFires);
+            if(world.fight.clashId!=0 && world.fight.clashId!=FireDuel.clashId)
+            {
+                Quake=Max(Quake,.23f);
+                if(world.fight.activeFire==world.fight.clashWinner)
+                    Say("Đã thiêu rụi dị hỏa đối phương");
+            }
+            if(world.fight.lotusBacklash>lastBacklash){lastBacklash=world.fight.lotusBacklash;ShowBacklash();}
+            if(world.fight.lotusCounter>lastCounter){lastCounter=world.fight.lotusCounter;ShowCounter();}
+            FireDuel=world.fight;
+            fireSnapshot=Time.time;
+            if(Skill?.IsFlame==true && world.fight.extinguishedCast==CastSerial && CastSerial>0)
+            {
+                Say(FireDuel.Mutual?"Đồng giai  ·  Hai ngọn lửa đã triệt tiêu":Skill.realm+" đã bị dị hỏa bậc cao thiêu rụi");
+                StopCast();
+                Quake=FireDuel.Mutual?.62f:.26f;
+            }
             foreach (var opponent in opponents) opponent.Hide();
             if (world.fight.arena != 0 && world.fight.down == 0 && world.players != null)
                 foreach (var actor in world.players)
@@ -257,8 +422,14 @@ namespace PhamNhanVanDao.World
             return null;
         }
 
-        private void Begin(TrialSkill chosen, Vector2 feet, Vector2 input, bool basicPalm=false)
+        private void Begin(TrialSkill chosen, Vector2 feet, Vector2 input, bool basicPalm=false,int rival=-1)
         {
+            if(chosen.IsLotus && !LotusReady)
+            {
+                Say("Cần thu thập 9 dị hỏa khác nhau để kết sen");
+                return;
+            }
+            Petals=chosen.IsLotus?NineLotus.Best(Collection):0;
             bool palm=chosen.id==MountainArt.Id && Manifesting;
             if(!palm && Cooldown(chosen)>0){ Say("Đang hồi  ·  "+CeilToInt(Cooldown(chosen))+" giây"); return; }
             bool scripture=chosen.id==HeavenScroll.Id;
@@ -288,7 +459,14 @@ namespace PhamNhanVanDao.World
                 Say("Cần mục tiêu trong 10 m  ·  Shift + T đặt bia bền");
                 return;
             }
-            if(!FreePractice && !palm)
+            if(chosen.IsLotus)
+            {
+                // A real release always drains the full bar. Only the book preview is free.
+                if(!SaveGame.Player.TrySpendLotus()){Say(LotusRecovery,3.2f);return;}
+                if(!FreePractice)readyAt[chosen.id]=Time.time+chosen.cd;
+                SaveGame.Save();
+            }
+            else if(!FreePractice && !palm)
             {
                 if(!SaveGame.Player.TrySpendQi(Cost(chosen))){Say("Không đủ linh lực");return;}
                 readyAt[chosen.id]=Time.time+chosen.cd;
@@ -304,8 +482,11 @@ namespace PhamNhanVanDao.World
                 }
                 if(!Mountain.BeginPalm(!basicPalm)) return;
             }
+            PracticeRival=chosen.IsFlame && FreePractice && Network==null && target!=null &&
+                !target.Foe && target.Opponent==null && rival is >=0 and <15 ? rival : -1;
             Skill=chosen;
             CastSerial++;
+            if(chosen.IsLotus)lotusCast=new NineLotus.Cast((int)SaveGame.Player.realm,CastSerial);
             Aim=opened ? (FieldPoint-feet).normalized : target!=null ? (target.Feet-feet).normalized :
                 input.sqrMagnitude>.01f ? input.normalized : look.Heading;
             if(Aim.sqrMagnitude<.5f) Aim=Vector2.right;
@@ -324,9 +505,9 @@ namespace PhamNhanVanDao.World
                 if(chosen.id=="CP15-1") Mark(feet,4);
             }
             Age=0;
-            Beat=Landed=Launched=repeated=0;
+            Beat=Landed=Launched=repeated=emperorCursor=0;
             Lock(target);
-            if(scripture || chosen.Crimson)
+            if(scripture || chosen.Crimson || chosen.IsFlame)
             {
                 if(scripture) TrackBindings();
                 if(chosen.Crimson) Targets[0]=target;
@@ -336,16 +517,19 @@ namespace PhamNhanVanDao.World
                     Rush.Reset(System.Array.IndexOf(Posts,target),Start);
                     BypassYardBases(chosen.radius);
                 }
-                Release=Arrival=chosen.contacts[0];
+                Arrival=chosen.contacts[0];
+                Release=chosen.IsFlame ? Arrival-FlameVfx.FlightTime : Arrival;
+                if(chosen.IsFlame)SignalFire(PostAction.Ignite);
                 Length=chosen.span;
                 armedUntil=Time.time+SkillTempo.ToSeconds(Length)+4;
-                Say(chosen.name,Min(Length,2.5f));
+                Say(chosen.IsLotus?"Cửu Hỏa Kim Liên  ·  Đã rút cạn linh lực":chosen.name,Min(Length,2.5f));
                 return;
             }
             Release=chosen.id switch
             {
                 MountainArt.Id=>Mountain.Lead,
                 "CP15-2"=>1.14f, "CP13-1"=>.21f, "CP14-1"=>.46f, "CP11-2"=>.37f,
+                "CP43-2"=>ThanhQuang.SealIgnition, ThanhQuang.EmperorId=>ThanhQuang.EmperorFall,
                 "CP06-2"=>.19f, "CP39-1"=>.18f, TrialRelics.Myriad=>1.47f,
                 _=>IsDash ? .16f:Clamp(SectArts.Clips[chosen.id].duration*.22f,.21f,.53f)
             };
@@ -353,6 +537,7 @@ namespace PhamNhanVanDao.World
             Arrival=Release+(Projectile ? Clamp((Goal-Start).magnitude/14f,.14f,.65f) : 0);
             Length=palm ? Mountain.Length : Myriad ? TrialRelics.LandedAt : Arrival + PairGap + (chosen.mode=="Combo" ? .77f :
                 chosen.mode=="Boomerang" ? .59f : IsDash ? .24f : Clamp(SectArts.Clips[chosen.id].duration*.42f,.37f,.88f));
+            Length=Max(Length,Arrival+ThanhQuang.RuneRecovery(chosen.id));
             armedUntil=Time.time+SkillTempo.ToSeconds(Length)+4;
             Say(palm ? Mountain.AttackName : chosen.name,Min(Length+1,2.5f));
         }
@@ -591,6 +776,85 @@ namespace PhamNhanVanDao.World
             }
         }
 
+        private void AdvanceFlame(float before)
+        {
+            float distance=Vector2.Distance(Goal,Start);
+            if(PracticeRival>=0)
+            {
+                float meet=FlameFlight.Meeting(distance,Skill.FireCode,PracticeRival+1,out _);
+                int result=FlameGrade.Clash(Skill.FireCode,PracticeRival+1);
+                if(before<meet && Age>=meet)
+                {
+                    Quake=Max(result==0?.62f:.26f,Quake);
+                    Say(result==0?"Đồng giai  ·  Hai ngọn lửa đã triệt tiêu":result>0?"Đã thiêu rụi dị hỏa đối phương":"Dị hỏa bị thiêu rụi giữa đường");
+                }
+                if(Age>=meet && result==0)
+                {
+                    Length=Min(Length,meet+.63f);
+                    return;
+                }
+                // The post's countershot is visual only. Keep rendering its
+                // arrival after our shot has died, without triggering any waves.
+                if(Age>=meet && result<0)
+                {
+                    if(before<Arrival && Age>=Arrival)Quake=Max(.51f,Quake);
+                    Length=Min(Length,Arrival+.8f);
+                    return;
+                }
+            }
+            // A late frame can cross several contacts. Overlapping paths in the
+            // same contact (e.g. the centre of a star) hit a given enemy once.
+            while(Beat<Skill.contacts.Length && Age>=Skill.contacts[Beat])
+            {
+                var wave=Skill.waves[Beat];
+                if(Skill.IsLotus && Beat<=2)Quake=Max(Quake,Beat==1?1.42f:Beat==2?.87f:.39f);
+                foreach(var post in SkillTargets())
+                {
+                    var p=post.Feet-Start;
+                    if(!wave.Hits(distance,Vector2.Dot(p,Aim),p.y*Aim.x-p.x*Aim.y,post.Girth) ||
+                       !InSight(post,Start,Skill.range+Skill.radius)) continue;
+                    // Residual flames on practice posts are only a visual marker.
+                    if(!Skill.IsLotus && post.Opponent==null && !Shared(System.Array.IndexOf(Posts,post)))post.SetFire(Skill.FireCode);
+                    float impact=Beat==0 || Beat==Skill.contacts.Length-1 ? 1f:.34f;
+                    if(!Skill.IsLotus)Quake=Max(Quake,impact*(.12f+.24f*Skill.Grade));
+                    float power=Skill.IsLotus?NineLotus.Damage(Petals,Beat):Skill.power;
+                    var enemy=Skill.IsLotus && post.Foe?post.Foe.Kind:null;
+                    if(enemy)power=LotusPower(lotusCast,enemy.realm,power);
+                    int hp=post.Hp;
+                    int reaction=Skill.IsLotus?NineLotus.Reaction(Beat):Beat==Skill.contacts.Length-1?2:Beat%2;
+                    bool burning=Skill.IsLotus && Beat>=3;
+                    Vector2 direction=burning?Vector2.zero:p.sqrMagnitude>.001f?p.normalized:Aim;
+                    SkillHit(post,reaction,Damage(power,post),direction,burning?"Thiêu đốt":Skill.name,Skill.id,Beat);
+                    if(enemy && post.Hp<hp)Backlash(lotusCast,enemy.realm);
+                    if(!Skill.IsLotus && post.Opponent==null && post.Hp<hp)
+                        CollectFire(1<<Skill.fire);
+                    Landed++;
+                    if(post.Hp==0 && !post.Foe)
+                        post.StandAfter=Max(2,SkillTempo.ToSeconds(Length-Age)+.32f);
+                }
+                Beat++;
+            }
+        }
+
+        private void AdvanceEmperor(Vector2 feet)
+        {
+            while(EmperorDamage.TryNext(Age,ref emperorCursor,out var contact))
+            {
+                int beat=emperorCursor-1;
+                var point=Goal+new Vector2(contact.X,contact.Y);
+                float power=EmperorDamage.PowerAt(Skill.power,beat);
+                foreach(var post in SkillTargets())
+                {
+                    if(!InSight(post,point,contact.Radius)) continue;
+                    SkillHit(post,2,Damage(power,post),(post.Feet-feet).normalized,
+                        contact.Blade<0 ? "Long tức" : "Mưa kiếm",Skill.id,beat);
+                    if(post.Hp==0 && !post.Foe)
+                        post.StandAfter=Max(2,SkillTempo.ToSeconds(Length-Age)+.32f);
+                    Landed++;
+                }
+            }
+        }
+
         private void StrikeArea(TrialSkill s,Vector2 center,float radius,float power,Vector2 feet)
         {
             foreach(var p in SkillTargets())
@@ -603,8 +867,12 @@ namespace PhamNhanVanDao.World
             Vector2 dir=s.id==MountainArt.Id && delta.sqrMagnitude>.01f ? delta.normalized : (post.Feet-feet).normalized;
             int amount=power>0?Damage(power,post):0;
             if(PairGap>0 && s==Skill) amount=(amount+(repeated==0?1:0))/2;
-            SkillHit(post,Clamp(repeated,0,2),amount,dir,s.id==MountainArt.Id?Mountain.AttackName:s.name,
-                s.id, s == Field ? fieldBeat : repeated, power > s.power);
+            bool emperor=s.id==EmperorDamage.Id && s==Field;
+            int motionBeat=emperor ? Min(fieldBeat,1) : repeated;
+            int networkBeat=emperor ? EmperorDamage.Slam+fieldBeat : s==Field ? fieldBeat : repeated;
+            string caption=emperor && fieldBeat>0 ? "Trùng Văn Áp Chế" :
+                s.id==MountainArt.Id ? Mountain.AttackName : s.name;
+            SkillHit(post,Clamp(motionBeat,0,2),amount,dir,caption,s.id,networkBeat,power>s.power);
             if(amount>0) Landed++;
             if(power>=160) Quake=.45f;
         }
@@ -653,7 +921,11 @@ namespace PhamNhanVanDao.World
             bool inside=Vector2.Distance(FieldPoint,feet)<=Radius;
             switch(Field.mode)
             {
-                case "DamageZone": StrikeArea(Field,FieldPoint,Radius,Field.power,feet); break;
+                case "DamageZone":
+                    float power=Field.id==EmperorDamage.Id
+                        ? EmperorDamage.PowerAt(Field.power,EmperorDamage.Slam+fieldBeat) : Field.power;
+                    StrikeArea(Field,FieldPoint,Radius,power,feet);
+                    break;
                 case "HealZone": if(inside) Restore(Field.health,true); break;
                 case "ShieldZone": case "GuardZone": if(inside) Ward(Max(7,Field.health),FieldTime,Field);break;
                 case "RestoreZone": if(inside) Restore(6,false);break;

@@ -181,7 +181,7 @@ namespace PhamNhanVanDao.World
             {
                 sword = state.Bag.sword, weapon = state.Bag.weapon, relic = state.Bag.relic,
                 aimX = state.Facing.x, aimY = state.Facing.y, gripX = hand.x, gripY = hand.y,
-                armed = armed, attacking = state.Attacking && !combat.Casting, riding = state.Riding,
+                armed = armed, attacking = state.Attacking && !combat.Casting, riding = state.Riding && combat.Skill?.IsLotus!=true,
                 phase = state.StrikePhase, move = combat.Move, swing = combat.Swing,
                 speed = speed, landing = state.Landing
             };

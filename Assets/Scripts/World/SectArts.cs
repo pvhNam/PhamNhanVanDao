@@ -12,6 +12,7 @@ namespace PhamNhanVanDao.World
 
     internal readonly struct WeaponForm
     {
+        internal const int ScrollId = 38; // Shared by Unity and server builds without the sprite renderer.
         public readonly HandStyle Style;
         public readonly string Description;
         private readonly string first, second, third;
@@ -47,7 +48,7 @@ namespace PhamNhanVanDao.World
             27 => new(HandStyle.Heavy,"Trọng kiếm · tụ lực bổ xuống",2.17f,1.38f,"Trầm Kiếm","Bạt Sơn","Phá Nhạc"),
             32 => new(HandStyle.Lyre,"Gảy đàn · phát âm ba",5.5f,1.48f,"Cầm Âm","Đoạn Khúc","Triều Dâng"),
             37 => new(HandStyle.Arrows,"Hai tay · hai lượt linh tiễn",7,1.86f,"Song Tiễn","Liên Tinh","Nhật Nguyệt"),
-            ScrollWeapon.Id => new(HandStyle.Scroll,"Khai thư · phóng bút · kết ấn",6,1.5f,"Điểm Bút","Phi Ấn","Kim Mặc"),
+            ScrollId => new(HandStyle.Scroll,"Khai thư · phóng bút · kết ấn",6,1.5f,"Điểm Bút","Phi Ấn","Kim Mặc"),
             _ => new(HandStyle.Sword,"Chém ngang · chém ngược · đâm",1.65f,1,"Hoành trảm","Nghịch trảm","Đột thứ")
         };
     }
@@ -91,6 +92,27 @@ namespace PhamNhanVanDao.World
         public static readonly Dictionary<string,SectMotion> Motion = Load<Moves>("SectMotions").moves.ToDictionary(x=>x.id);
         public static readonly Dictionary<string,SectClip> Clips = Load<Sheets>("PixelFX/clips").clips.ToDictionary(x=>x.skill);
         public static readonly TrialSkill[][] Schools = Catalog.skills.GroupBy(x=>x.group).Select(g=>g.ToArray()).ToArray();
+        public static readonly TrialSkill[] Flames = Load<TrialCatalog>("DiHoa").skills;
+
+        // The lotus is a synthesis, kept out of the 15 collectible groups.
+        public static readonly TrialSkill Lotus = new()
+        {
+            id=NineLotus.Id, name=NineLotus.Name, manual=NineLotus.Name, realm="Hợp kỹ", kind="Cửu hỏa",
+            group="flame", mode="DiHoa", fire=14, gesture=12, fx="FFD075", cd=24,
+            range=NineLotus.Range, radius=NineLotus.Radius, span=NineLotus.Span,
+            contacts=NineLotus.Contacts, waves=NineLotus.Waves,
+            description="Cần đầy linh lực. Rút cạn ngay khi kết sen. Chín dị hỏa cháy thêm 5 giây, gây sát thương mỗi 0,5 giây. Tu luyện hoặc dùng đan để hồi đầy trước lần sau."
+        };
+
+        static SectArts()
+        {
+            foreach (var skill in Flames.Append(Lotus))
+            {
+                ById.Add(skill.id,skill);
+                int pose=skill.gesture;
+                Motion.Add(skill.id,Motion[$"CP{1+pose/2:00}-{1+pose%2}"]);
+            }
+        }
 
         public static Color Tint(string group) => group switch
         {

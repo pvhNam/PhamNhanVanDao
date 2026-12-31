@@ -8,7 +8,7 @@ namespace PhamNhanVanDao.SkillTrial
     // immunity and walking) separate from frames, sound and contact events.
     internal static class SkillTempo
     {
-        internal const float Rate = .8f;
+        internal const float Rate = FlameGrade.Tempo;
         internal static float Clock => Time.time * Rate;
         internal static float FromSeconds(float seconds) => seconds * Rate;
         internal static float ToSeconds(float clipTime) => clipTime / Rate;
@@ -107,6 +107,30 @@ namespace PhamNhanVanDao.SkillTrial
         public float range, radius;
         public float span;
         public float[] contacts;
+        public int fire,gesture;
+        public float scale;
+        public bool IsLotus => id==NineLotus.Id;
+        public int FireCode => IsLotus?NineLotus.Code:IsFlame?fire+1:0;
+        public int Grade => FlameGrade.Tier(FireCode);
+        // Tier sets the choreography. The index selects the matching heat ramp.
+        public static string FlameSeal(int index)
+        {
+            if(index is <5 or >14)return null;
+            int member=index%FlameGrade.PerTier;
+            return (index<10?"DiHoaHeaven":"DiHoaSacred")+(member==0?"":member.ToString());
+        }
+        public FlameWave[] waves;
+        public bool IsFlame => mode=="DiHoa";
+        public Color FlameTint
+        {
+            get
+            {
+                if (flameTint.a==0 && !ColorUtility.TryParseHtmlString("#"+fx,out flameTint))
+                    flameTint=Color.white;
+                return flameTint;
+            }
+        }
+        private Color flameTint;
         public bool Crimson => mode=="Crimson";
         public string ResonancePath => "SkillTrial/Resonance/"+(id==CrimsonArts.Prison ? "BloodEclipse" : id);
 

@@ -15,10 +15,12 @@ function chunk(name,data){
  const payload=Buffer.concat([Buffer.from(name),data]);
  return Buffer.concat([uint(data.length),payload,uint(crc32(payload))]);
 }
-function save(file,data){
+function save(file,data,limit=2048){
  writeFileSync(file,data);
  const guid=createHash('md5').update('PNVD/'+file).digest('hex');
- writeFileSync(file+'.meta',meta.replace(/guid: .*/, 'guid: '+guid));
+  writeFileSync(file+'.meta',meta.replace(/guid: .*/, 'guid: '+guid)
+    .replaceAll('maxTextureSize: 2048','maxTextureSize: '+limit)
+    .replace('textureCompression: 0',limit===8192?'textureCompression: 2\n    compressionQuality: 95':'textureCompression: 0'));
 }
 const blue=hex('#47cfff'),ink=hex('#112751'),aqua=hex('#9bffff');
 function rain(p,t){
@@ -124,6 +126,51 @@ function lightTint(raw,width){
  return peak?'#'+[r,g,b].map(c=>Math.round(255*c/peak).toString(16).padStart(2,'0')).join(''):undefined;
 }
 const stampTints=new Map();
+// Four coverage samples per output pixel. Thin ink and glints retain their
+// colour at the boundary. Straight averaging would pull in transparent black.
+function resolveInk(src,w,h){
+  const dst=new Uint8ClampedArray(w*h*4), stride=w*8;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(y*w+x)*4, p=2*y*stride+8*x, q=p+stride;
+    const a=src[p+3], b=src[p+7], c=src[q+3], d=src[q+7], sum=a+b+c+d;
+    if(!sum)continue;
+    const avg=sum*.25;
+    dst[i+3]=avg<38?avg:avg+(Math.min(255,avg*1.18)-avg)*.72;
+    for(let j=0;j<3;j++){
+      const v=(a*src[p+j]+b*src[p+4+j]+c*src[q+j]+d*src[q+4+j])/sum;
+      dst[i+j]=(v-128)*1.064+128;
+    }
+  }
+  return dst;
+}
+if(process.argv.includes('--thanh-quang')){
+  // One texture for both the scene mesh and Canvas. Reserve one white texel for untextured strokes.
+  const {paint}=await import('./PixelThanhQuang.mjs');
+  const {paintPeaks}=await import('./PixelPhong.mjs');
+  const w=8192,stride=w*4+1,raw=Buffer.alloc(w*stride);
+  function cell(x,y,width,height,draw,finish,samples=1){
+    if(x<0||y<0||x+width>w||y+height>w)throw Error('Frame outside sheet');
+    const n=width*samples,h=height*samples;
+    let px=new Uint8ClampedArray(n*h*4);
+    if(draw){
+      const frame=createFrame(n,h);
+      draw(painterFor(frame));
+      composite(frame,px);
+    }
+    finish?.(px,n);
+    if(samples===2)px=resolveInk(px,width,height);
+    for(let j=2;j<height-2;j++)
+      raw.set(px.subarray((j*width+2)*4,((j+1)*width-2)*4),(y+j)*stride+1+(x+2)*4);
+  }
+  paint(hex,cell);
+  paintPeaks(hex,cell);
+  // A solid 4x4 block survives block compression on desktop and mobile.
+  for(let j=0;j<4;j++)raw.fill(255,1+j*stride,17+j*stride);
+  save(dest+'/ThanhQuangFrames.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
+    chunk('IHDR',Buffer.concat([uint(w),uint(w),Buffer.from([8,6,0,0,0])])),
+    chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]),w);
+  process.exit(0);
+}
 if(process.argv.includes('--koi')){
  const {twinKoi}=await import('./PixelKoi.mjs');
  twinKoi(stamp,hex);

@@ -1,9 +1,12 @@
 using System.Numerics;
 using PhamNhanVanDao.Core;
+using PhamNhanVanDao.SkillTrial;
 using PhamNhanVanDao.World;
 
-sealed class TrainingGround
+sealed class TrainingGround(IReadOnlyDictionary<string,ArenaSkill> skills)
 {
+    public TrainingGround() : this(ArenaSkill.Load()) { }
+    readonly long[] fireUntil=new long[3+PostState.TrainingSites.Length];
     readonly PostState[] posts = [Fresh(-13, -24, 1), Fresh(-10, 3, 1), default,
         .. PostState.TrainingSites.Select(site => Fresh(site.x, site.y, 1))];
     readonly long[] hitAt = new long[3 + PostState.TrainingSites.Length];
@@ -12,7 +15,30 @@ sealed class TrainingGround
     static PostState Fresh(float x, float y, int generation, int capacity = PostState.MaxHp) =>
         new() { x = x, y = y, generation = generation, placed = true, hp = capacity, capacity = capacity };
 
-    public PostState[] Update(Pose player, PostAction[] actions, long[] lastHits, bool extended)
+    // A field hits a shared post once per server tick, independent of the
+    // number of clients looking at it. It never adds a second five-second mark.
+    public void Burn(Vector2 center,int damage,long now)
+    {
+        lock(posts)
+        {
+            for(int i=0;i<posts.Length;i++)
+            {
+                ref var post=ref posts[i];
+                if(!post.placed || post.hp<=0 || Vector2.DistanceSquared(center,new Vector2(post.x,post.y))>
+                    NineLotus.FieldRadius*NineLotus.FieldRadius)continue;
+                post.caption="Thiêu đốt";
+                post.source=NineLotus.Id;
+                post.damage=Math.Min(post.hp,damage);
+                post.hp-=post.damage;
+                post.move=0;
+                post.serial++;
+                post.knockX=post.knockY=post.age=0;
+                hitAt[i]=now;
+            }
+        }
+    }
+
+    public PostState[] Update(Pose player, PostAction[] actions, long[] lastHits, bool extended, Action<int>? learned=null)
     {
         lock (posts)
         {
@@ -22,17 +48,19 @@ sealed class TrainingGround
                 ref var p = ref posts[i];
                 if (!p.placed || p.serial == 0) continue;
                 p.age = (now - hitAt[i]) * .001f;
+                p.fireMs=(int)Math.Max(0,fireUntil[i]-now);
+                if(p.fireMs==0)p.fireCode=0;
                 if (p.age >= (p.hp == 0 ? 2 : 6))
                     p = Fresh(p.x, p.y, p.generation + 1, p.capacity);
             }
             foreach (var action in actions)
                 if (string.IsNullOrEmpty(action.target) && (uint)action.index < posts.Length)
-                    Apply(player, action, now, lastHits);
+                    Apply(player, action, now, lastHits, learned);
             return extended ? (PostState[])posts.Clone() : posts[..3];
         }
     }
 
-    void Apply(Pose player, PostAction action, long now, long[] lastHits)
+    void Apply(Pose player, PostAction action, long now, long[] lastHits, Action<int>? learned)
     {
         int i = action.index;
         ref var post = ref posts[i];
@@ -63,6 +91,13 @@ sealed class TrainingGround
                 action.source is not { Length: > 0 and <= 24 } || action.caption is not { Length: > 0 and <= 80 } ||
                 action.caption.Any(c => char.IsControl(c) || c is '<' or '>') ||
                 Math.Abs(action.x) > 1.01f || Math.Abs(action.y) > 1.01f) return;
+            if (skills.TryGetValue(action.source,out var art) && art.FireCode is >0 and <NineLotus.Code)
+            {
+                if(action.damage>0)learned?.Invoke(art.FireCode);
+                post.fireCode=art.FireCode;
+                post.fireMs=FlameGrade.LifetimeMs;
+                fireUntil[i]=now+post.fireMs;
+            }
             post.source = action.source;
             post.caption = action.caption;
             post.damage = Math.Min(post.hp, action.damage);

@@ -15,6 +15,7 @@ MonoBehaviour:
   id: thu_yeu
   title: "Th\u1ee5 Y\u00eau"
   rank: "Tinh anh \u00b7 Luy\u1ec7n Kh\u00ed t\u1ea7ng 5"
+  realm: 1
   hp: 1600
   damage: 22
   walkSpeed: 0.8

@@ -7,7 +7,7 @@ namespace PhamNhanVanDao.World
     // The icon, the moving weapon, the portrait and the ultimate share the same 4 x 4 sheet.
     internal static class ScrollWeapon
     {
-        internal const int Id=38;
+        internal const int Id=WeaponForm.ScrollId;
         internal const string Source="weapon-scroll";
         static Texture2D atlas;
         internal static Texture2D Atlas => atlas ? atlas : atlas=Resources.Load<Texture2D>("SkillTrial/PixelFX/"+HeavenScroll.Roll);

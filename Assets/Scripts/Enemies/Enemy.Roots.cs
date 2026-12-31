@@ -167,7 +167,7 @@ namespace PhamNhanVanDao.Enemies
                 float distance = ((Vector2)hero.transform.position - spot.at).magnitude;
                 hero.Actions.Combat.Jolt(0.35f * Mathf.InverseLerp(9f, 2f, distance));
                 if (pack.Visible && pack.HeroAltitude < JumpClear && distance <= kind.rootRadius)
-                    Wound(hero, kind.rootDamage);
+                    Wound(hero, kind.rootDamage, technique:true);
             }
         }
 

@@ -86,6 +86,7 @@ namespace PhamNhanVanDao.World
 
         public void Draw(SectCombat combat, SkillRadiance light)
         {
+            float pressure=combat.Skill?.id==ThanhQuang.EmperorId ? ThanhQuang.EmperorPressure(combat.Age) : 0;
             for (int i = 0; i < posts.Length; i++)
             {
                 var post = posts[i];
@@ -101,7 +102,13 @@ namespace PhamNhanVanDao.World
                 body.sortingOrder=7+order;
                 shadows[i].sortingOrder=1+order;
                 spark.sortingOrder=10+order;
-                if (post.Foe) post.Foe.StageOrder=order;
+                float pressAtGoal=pressure>0 && post.Hp>0 && (post.Feet-combat.Goal).sqrMagnitude<=1.06f
+                    ? pressure*(combat.Aim.x<0?-1:1) : 0;
+                if (post.Foe)
+                {
+                    post.Foe.StageOrder=order;
+                    post.Foe.StagePressure=pressAtGoal;
+                }
 
                 float age = post.Age;
                 SkillMotion reaction=post.Source==null ? default :
@@ -119,6 +126,25 @@ namespace PhamNhanVanDao.World
                 shadows[i].transform.position = post.Ground + new Vector3(0, .025f, -.14f);
                 shadows[i].transform.localScale = new Vector3(1.38f,.45f,1)*Mathf.Max(.53f,1-post.AirHeight*.18f);
                 var scale=Vector3.one;
+                if(!post.Foe && post.Damage>0 && phase<1 && post.Hp>0)
+                {
+                    // Heavy slams briefly pin the post. Lightning jolts it in
+                    // pulses. Neither changes the target's ground position.
+                    if(post.Source is "CP14-1" or "CP49-2" || (post.Source==ThanhQuang.EmperorId && post.Move==0))
+                    {
+                        float press=1-Mathf.SmoothStep(0,1,phase/.31f);
+                        float rebound=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.18f,.64f,phase));
+                        float squash=.29f*press-.09f*rebound;
+                        scale=new Vector3(1+.57f*squash,1-squash,1);
+                        lean+=reaction.Tilt*rebound;
+                    }
+                    else if(post.Source is "CP23-2" or "CP29-2")
+                    {
+                        float jolt=Mathf.Sin(phase*10*Mathf.PI)*(1-phase);
+                        scale=new Vector3(1-.09f*jolt,1+.14f*jolt,1);
+                        lean+=11*jolt;
+                    }
+                }
                 if(post.Source==MountainArt.Id && phase<1)
                 {
                     // Brief compression against the ground before the post springs back.
@@ -151,6 +177,12 @@ namespace PhamNhanVanDao.World
                     float squash=reaction.Lift>0 ? Mathf.Max(0,1-Mathf.Abs(phase-.71f)*10) : bend;
                     scale=new Vector3(1+.105f*squash,1-.18f*squash,1);
                 }
+                if(pressAtGoal!=0)
+                {
+                    float amount=Mathf.Abs(pressAtGoal);
+                    scale=new Vector3(1+.059f*amount,1-.115f*amount,1);
+                    lean+=side*pressAtGoal*12;
+                }
                 if(post.Seal.Held) { slide=Vector3.zero; rise=0; }
                 rise+=post.AirHeight;
                 if(post.Foe) { slide=Vector3.zero; rise=post.Foe.Lift; }
@@ -160,6 +192,7 @@ namespace PhamNhanVanDao.World
                     post.WeakenUntil>Time.time ? new Color(.8f,.61f,1) : Color.white;
                 var flash=scripture ? new Color(.32f,1,.94f) : new Color(1,.41f,.24f);
                 body.color = Color.Lerp(flash, baseColor, age / .14f);
+                if(pressAtGoal!=0)body.color=Color.Lerp(body.color,flash,.48f*Mathf.Abs(pressAtGoal));
 
                 float frame = age / (post.Move == 2 ? .4f : .32f);
                 if (frame >= 1 || post.Damage<=0) continue;

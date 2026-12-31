@@ -83,7 +83,8 @@ namespace PhamNhanVanDao.World
             Button(panel,295,21,292,46,"Huyết Ảnh  ·  Gán 1 – 5",new Color32(130,32,52,255),EquipCrimson);
             Button(panel,604,21,268,46,Combat.FreePractice?"Luyện thử  ·  Miễn phí":"Dùng khí và hồi chiêu",
                 Combat.FreePractice?Jade:Row,()=>{Combat.FreePractice=!Combat.FreePractice;Combat.ResetPractice();DrawTechniques();});
-            Button(panel,888,21,283,46,"Quay lại túi trữ vật",Panel,OpenWeapons);
+            Button(panel,888,21,137,46,"V   Dị hỏa",Jade,DrawFlames);
+            Button(panel,1034,21,137,46,"Túi trữ vật",Panel,OpenWeapons);
             Button(panel,1190,21,169,46,"B    Đóng",Row,Close);
             Box(panel,28,84,1334,1,Border);
             Label(panel,32,94,226,39,"TU LUYỆN",17,Brass,true);
@@ -177,8 +178,15 @@ namespace PhamNhanVanDao.World
                     hotKeys[i].color=Mint;
                     continue;
                 }
+                if(s.IsLotus && !SectCombat.LotusCharged && Combat.Skill!=s)
+                {
+                    hotLabels[i].text="Kim Liên\n"+SectCombat.QiPercent+"% khí";
+                    hotLabels[i].color=Muted;
+                    hotKeys[i].color=Brass;
+                    continue;
+                }
                 hotLabels[i].text=left>0 ? Mathf.CeilToInt(left)+" s" : s.name;
-                hotLabels[i].color=left>0?Muted:Combat.Skill==s?Color.white:SectArts.Tint(s.group);
+                hotLabels[i].color=left>0?Muted:Combat.Skill==s?Color.white:s.IsFlame?s.FlameTint:SectArts.Tint(s.group);
                 hotKeys[i].color=Combat.Skill==s?Mint:Brass;
             }
             var c=Combat;

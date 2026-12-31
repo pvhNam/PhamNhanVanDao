@@ -186,6 +186,7 @@ namespace PhamNhanVanDao.World
             if (!opened)
             {
                 if(keys!=null && keys.tabKey.wasPressedThisFrame) OpenBag();
+                else if(keys!=null && keys.vKey.wasPressedThisFrame) OpenFlames();
                 else if(keys!=null && keys.bKey.wasPressedThisFrame) OpenTechniques();
                 else if(keys!=null && keys.jKey.wasPressedThisFrame) OpenJournal();
                 else if(keys!=null && keys.pKey.wasPressedThisFrame && LabelsVisible && player.enabled) Open(-1);
@@ -195,6 +196,8 @@ namespace PhamNhanVanDao.World
             if (keys!=null && (keys.escapeKey.wasPressedThisFrame || (inBag && keys.tabKey.wasPressedThisFrame) || (inBag && keys.bKey.wasPressedThisFrame) || keys.pKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)) { Close(); return; }
             if(inBag)
             {
+                if(viewingFlames){ ReadFlames(keys); return; }
+                if(keys?.vKey.wasPressedThisFrame==true){ DrawFlames(); return; }
                 if(keys?.leftArrowKey.wasPressedThisFrame==true) Browse(-1);
                 else if(keys?.rightArrowKey.wasPressedThisFrame==true) Browse(1);
                 else if(bagPage==BagPage.Techniques) ReadSkillKeys(keys);
@@ -225,6 +228,7 @@ namespace PhamNhanVanDao.World
 
         private void Close()
         {
+            viewingFlames=false;
             inBag=reading=ward=puzzle=confirming=false;
             book.gameObject.SetActive(false);
             map.enabled=true;

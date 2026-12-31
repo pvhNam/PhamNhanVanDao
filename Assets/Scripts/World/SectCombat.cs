@@ -21,6 +21,8 @@ namespace PhamNhanVanDao.World
             public bool Placed { get; private set; }
             public int Hp { get; private set; }
             public int Damage { get; private set; }
+            public int BurstHits { get; private set; }
+            public int BurstDamage { get; private set; }
             public int Move { get; private set; }
             public Vector2 Knock { get; private set; }
             public string Caption { get; private set; }
@@ -33,6 +35,20 @@ namespace PhamNhanVanDao.World
             private float hitTime;
 
             public string Opponent { get; private set; }
+            private int fireCode;
+            private float fireUntil;
+            internal int FireCode => Time.time<fireUntil && Placed && Hp>0 ? fireCode : 0;
+            internal float FireFade => Mathf.Clamp01((fireUntil-Time.time)*3);
+            internal DuelState Flight { get; private set; }
+            private float flightSnapshot;
+            internal float SnapshotAge=>Time.time-flightSnapshot;
+            internal float FlightAge=>Flight.fireAge+SnapshotAge*FlameGrade.Tempo;
+
+            internal void SetFire(int code,int duration=FlameGrade.LifetimeMs)
+            {
+                fireCode=code;
+                fireUntil=Time.time+duration*.001f;
+            }
 
             public void Follow(OnlineLink.Avatar actor)
             {
@@ -41,6 +57,8 @@ namespace PhamNhanVanDao.World
                 Ground = TongMonView.GroundPoint(Feet);
                 Hp = actor.fight.hp;
                 Placed = Hp > 0 && !actor.fight.protectedSpawn;
+                Flight=actor.fight;
+                flightSnapshot=Time.time;
             }
 
             public void Sync(PostState state)
@@ -52,11 +70,13 @@ namespace PhamNhanVanDao.World
                 if (reset || !Placed || Feet != point) Place(point, state.capacity > 0 ? state.capacity : MaxHp);
                 if (Hp != state.hp || Serial != state.serial)
                 {
+                    TrackBurst(state.source,state.move,state.caption,state.serial-Serial,Hp-state.hp);
                     Serial = state.serial;
                     Source = string.IsNullOrEmpty(state.source) ? null : state.source;
                     Caption = state.caption;
                 }
                 Hp = state.hp;
+                SetFire(state.fireCode,state.fireMs);
                 Damage = state.damage;
                 Move = state.move;
                 Knock = new Vector2(state.knockX, state.knockY);
@@ -108,12 +128,28 @@ namespace PhamNhanVanDao.World
                 Hp = Capacity;
                 StandAfter = 2f;
                 MarkUntil = SlowUntil = WeakenUntil = BrokenUntil = 0;
+                fireCode=0;
+                fireUntil=float.NegativeInfinity;
+                Flight=default;
                 Damage = 0;
+                BurstHits=BurstDamage=0;
                 hitTime = float.NegativeInfinity;
+            }
+
+            // Keep the individual hit intact. Only the floating label totals a flurry.
+            private void TrackBurst(string skill,int move,string caption,int hits,int damage)
+            {
+                bool burst=skill==EmperorDamage.Id && move==2 && hits>0 && damage>0;
+                if(!burst || Source!=skill || Move!=move || Caption!=caption || Age>.6f)
+                    BurstHits=BurstDamage=0;
+                if(!burst) return;
+                BurstHits+=hits;
+                BurstDamage+=damage;
             }
 
             public void Hit(int move, int damage, Vector2 direction, string caption, string skill=null)
             {
+                TrackBurst(skill,move,caption,1,Mathf.Min(Hp,damage));
                 Serial++;
                 Caption=caption;
                 Source=skill;
@@ -160,7 +196,7 @@ namespace PhamNhanVanDao.World
             if (post.Opponent != null)
             {
                 if (amount <= 0 || !post.Placed) return;
-                bool field = Field?.id == skill;
+                bool field = Field?.id == skill && (skill != EmperorDamage.Id || beat >= EmperorDamage.Slam);
                 Vector2 center = field ? FieldPoint : Goal;
                 Network.Actions.Enqueue(new PostAction
                 {
@@ -175,7 +211,8 @@ namespace PhamNhanVanDao.World
             if (!Shared(index)) post.Hit(move, amount, direction, caption, skill);
             else if (Network.Welcome.extended)
                 Network.Actions.Enqueue(new PostAction { kind = PostAction.Skill, index = index, generation = post.Generation,
-                    move = move, x = direction.x, y = direction.y, damage = amount, caption = caption, source = skill });
+                    move = move, x = direction.x, y = direction.y, damage = amount, caption = caption, source = skill,
+                    cast = Skill?.IsFlame==true && Skill.id==skill ? CastSerial : 0, beat = beat });
         }
 
         // Giữ hai bia ban đầu và ô đặt bằng T, sau đó đến các cọc trên nền hai sân.

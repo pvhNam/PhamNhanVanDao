@@ -6,11 +6,14 @@ using static UnityEngine.Mathf;
 namespace PhamNhanVanDao.World
 {
     // World-space PixelFX. The clip origin, target and damage all live on the same map clock.
-    internal sealed class SectSkillView : System.IDisposable
+    internal sealed partial class SectSkillView : System.IDisposable
     {
         private readonly Transform owner;
         private readonly SectCombat c;
         internal readonly SkillRadiance Light;
+        private readonly ThanhQuang ink;
+        private Vector2 swordRoot;
+        private float swordImpact=float.NegativeInfinity;
         private readonly List<SpriteRenderer> pool=new();
         private readonly List<Sprite> allocated=new();
         private readonly Dictionary<string,(Texture2D atlas,Sprite[] cells)> clips=new();
@@ -52,6 +55,7 @@ namespace PhamNhanVanDao.World
             owner=root;
             c=combat;
             Light=new SkillRadiance(root);
+            ink=new ThanhQuang(root);
             seal=Art("MyriadSeal");
             disc=Art("HaloDisc");
             var atlas=Texture("MyriadJian");
@@ -87,6 +91,7 @@ namespace PhamNhanVanDao.World
                 pool.Add(r);
             }
             var part=pool[used++];
+            if(part.HasPropertyBlock())part.SetPropertyBlock(null);
             Light.Shade(part,emit);
             part.enabled=true;
             part.sprite=sprite;
@@ -105,20 +110,22 @@ namespace PhamNhanVanDao.World
             part.transform.rotation=Quaternion.Euler(90f-TongMonView.Elevation,0,0);
         }
 
-        private Sprite Cell(SectClip clip, float age)
+        private Sprite Cell(SectClip clip, float age, int rows=0)
         {
-            int n=clip.grid, cell=Clamp(FloorToInt(age*n*n),0,n*n-1);
+            int n=clip.grid;
+            if(rows==0)rows=n;
+            int cell=Clamp(FloorToInt(age*n*rows),0,n*rows-1);
             if(!clips.TryGetValue(clip.name,out var sheet))
             {
-                sheet=(Texture(clip.name),new Sprite[n*n]);
+                sheet=(Texture(clip.name),new Sprite[n*rows]);
                 clips.Add(clip.name,sheet);
             }
             var sprites=sheet.cells;
             if(!sprites[cell])
             {
                 var tex=sheet.atlas;
-                int w=tex.width/n,h=tex.height/n;
-                var rect=new Rect(cell%n*w,(n-1-cell/n)*h,w,h);
+                int w=tex.width/n,h=tex.height/rows;
+                var rect=new Rect(cell%n*w,(rows-1-cell/n)*h,w,h);
                 var pivot=new Vector2(clip.x/(float)clip.w,1-clip.y/(float)clip.h);
                 sprites[cell]=Make(tex,rect,pivot,w);
             }
@@ -129,6 +136,9 @@ namespace PhamNhanVanDao.World
         {
             int last=used;
             used=0;
+            ink.Clear();
+            if(!c.Casting)ink.PlantedSword(swordRoot,SkillTempo.Clock-swordImpact);
+            else if(c.Skill?.id!="CP14-1" || c.Age<c.Arrival)swordImpact=float.NegativeInfinity;
             var rupture=storm.At(c.Skill,c.Age);
             if(rupture)
             {
@@ -161,12 +171,22 @@ namespace PhamNhanVanDao.World
                 charging=false;
             }
             if(c.Manifesting) Guardian(hero);
-            if(c.GuardTime>Time.time)
+            if(c.GuardTime>Time.time && (c.GuardSource?.id is "CP46-1" or "CP48-1") &&
+                (!c.Casting || ThanhQuang.Supports(c.Skill.id)))
+            {
+                float remaining=SkillTempo.FromSeconds(c.GuardTime-Time.time);
+                if(c.Skill!=c.GuardSource)
+                    ink.Ward(c.GuardSource.id,hero,SkillTempo.Clock-wardStart,remaining);
+                else wardStart=SkillTempo.Clock-c.Age;
+            }
+            else if(c.GuardTime>Time.time)
                 Show(disc,hero+Vector3.up*.44f,1.67f,1.67f,Light.Tone(c.GuardSource,new Color(.56f,.93f,1,.7f)),6,Time.time*47);
             if(c.MarkId!=null)
                 GroundSeal(seal,TongMonView.GroundPoint(c.MarkPoint),1.27f,
                     Light.Tone(SectArts.ById[c.MarkId],new Color(.7f,1,1,.83f)),3);
-            if(c.Field!=null)
+            if(ThanhQuang.Supports(c.Field?.id))
+                ink.Field(c.Field,TongMonView.GroundPoint(c.FieldPoint),c.Radius,SkillTempo.Clock);
+            else if(c.Field!=null)
             {
                 Color col=Light.Tone(c.Field,SectArts.Tint(c.Field.group));
                 col.a=.76f;
@@ -198,6 +218,7 @@ namespace PhamNhanVanDao.World
                         1.49f+TongMonView.ChestHeight,-.2f);
                 }
                 if(c.Myriad) Volley();
+                else if(c.Skill.IsFlame) DrawFlame(hero);
                 else if(c.Skill.id==HeavenScroll.Id)
                 {
                     var camera=TongMonView.Active.View;
@@ -224,11 +245,20 @@ namespace PhamNhanVanDao.World
                             CrimsonArts.Contact(c.Skill,post.Move,post.Age,SectCombatView.PresentedFeet(post),DrawCrimson);
                 }
                 else if(c.PalmStrike) Palm();
-                else Technique(hero);
+                else Technique(c.Skill.id==ThanhQuang.EmperorId ? floor : hero);
             }
+            foreach(var post in c.Posts)
+            {
+                if(!post.Placed || post.Age>.4f || !ThanhQuang.Supports(post.Source))continue;
+                ink.Contact(post.Source,SectCombatView.PresentedFeet(post),SkillTempo.FromSeconds(post.Age));
+            }
+            DrawFireMarks();
+            DrawLotusResponse(hero);
+            ink.Submit(TongMonView.Active.ForegroundDepth-.88f);
             for(int i=used;i<last;i++) pool[i].enabled=false;
         }
 
+        private float wardStart;
         private readonly Dictionary<string,SectClip> crimsonSheets=new();
         // Keep the lake in front of the village and its bystanders, but behind
         // the participants. Do not hide or deactivate any world objects.
@@ -296,6 +326,40 @@ namespace PhamNhanVanDao.World
         private void Technique(Vector3 hero)
         {
             var skill=c.Skill;
+            if(ThanhQuang.Supports(skill.id))
+            {
+                Vector3 goal=c.SelfCast && !c.IsDash ? hero : TongMonView.GroundPoint(c.Goal);
+                // Ground seals stay on the floor. Only directed hits track the
+                // current height of a foe, including its knock-up animation.
+                if(!c.SelfCast && !c.IsDash && (skill.IsWeapon || skill.mode=="SummonAttack"))
+                    foreach(var post in c.Posts)
+                    {
+                        if(!post.Placed || (post.Feet-c.Goal).sqrMagnitude>.0025f)continue;
+                        goal=SectCombatView.PresentedFeet(post);
+                        break;
+                    }
+                if(skill.id=="CP14-1" && c.Age>=c.Arrival)
+                {
+                    // The embedded blade stays on the floor, even if the target recoils.
+                    if(float.IsNegativeInfinity(swordImpact))
+                    {
+                        swordImpact=SkillTempo.Clock-(c.Age-c.Arrival);
+                        swordRoot=TongMonView.GroundPoint(c.Goal);
+                    }
+                    goal=swordRoot;
+                }
+                ink.Cast(skill,TongMonView.GroundPoint(c.Start),hero,goal,c.Aim,
+                    c.Age,c.Release,c.Arrival,c.Length,gap:c.PairGap);
+                if(c.Projectile && !c.HandLaunch && c.Age>=c.Release &&
+                    c.Age<c.Arrival+(skill.mode=="Boomerang"?.28f:0))
+                {
+                    float travel=c.Age<=c.Arrival?InverseLerp(c.Release,c.Arrival,c.Age):
+                        1-InverseLerp(c.Arrival,c.Arrival+.28f,c.Age);
+                    Light.Flight(Vector3.Lerp(hero,goal,travel)+Vector3.up*.66f,c.Goal,travel,
+                        Light.Tone(skill,SectArts.Tint(skill.group)),true);
+                }
+                return;
+            }
             var clip=SectArts.Clips[skill.id];
             Color tint=Light.Tone(skill,SectArts.Tint(skill.group));
             float age=c.Age, side=c.Aim.x<0?-1:1;
@@ -409,6 +473,9 @@ namespace PhamNhanVanDao.World
 
         public void Dispose()
         {
+            if(flameMaterial) Object.Destroy(flameMaterial);
+            if(loopSprite) Object.Destroy(loopSprite);
+            ink.Dispose();
             Light.Dispose();
             if(stormLayer) Object.Destroy(stormLayer.gameObject);
             storm.Dispose();

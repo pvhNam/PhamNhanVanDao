@@ -54,7 +54,7 @@ namespace PhamNhanVanDao.Enemies
             var hero = pack.Hero;
             if (hero != null && pack.Visible && pack.HeroAltitude < JumpClear &&
                 ((Vector2)hero.transform.position - venomTo).magnitude <= kind.spitRadius)
-                Wound(hero, kind.spitDamage);
+                Wound(hero, kind.spitDamage, technique:true);
         }
 
         private void DrawVenom()
