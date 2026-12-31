@@ -88,6 +88,8 @@ namespace PhamNhanVanDao.Enemies
             float hop = kind.Flies ? Altitude() : mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
             TongMonView.Stand(body.transform, at, Vector3.one);
+            if (hop + aloft < 0.25f)
+                WorldSun.Tread(TongMonView.ToView(feet, height), 0.45f + 0.42f * kind.shadow.x);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
             // để mặt đất phía trước không cắt mất chân (hình nghiêng 30°, mặt đất dốc 60° theo hướng nhìn).
             body.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
@@ -237,6 +239,8 @@ namespace PhamNhanVanDao.Enemies
             Vector3 at = TongMonView.ToView(centre, TongMonView.HeightAt(centre) + 0.04f) + new Vector3(0f, 0f, -0.6f);
             Quaternion flat = TongMonView.GroundRotation * Quaternion.Euler(90f, 0f, 0f);
             float across = radius * 2f / 0.95f;         // mép ngoài của hình vòng nằm ở 0,95 nửa cạnh
+            // cỏ rạp xuống trong vòng, không che mất chỗ sắp bị đánh
+            WorldSun.Flatten(TongMonView.GroundPoint(centre), radius);
             ring.transform.SetPositionAndRotation(at, flat);
             fill.transform.SetPositionAndRotation(at, flat);
             ring.transform.localScale = new Vector3(across, across, 1f);

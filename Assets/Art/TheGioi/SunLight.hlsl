@@ -34,6 +34,21 @@ float4 _LampOn;             // x: 1 khi có đèn đang sáng trên màn hình
 Texture2D<float4> _LampLightTex;    // rgb: ánh đèn chiếu tới điểm đó
 Texture2D<float4> _LampHazeTex;     // rgb: quầng sáng của đèn trong sương, phần nằm trước điểm đó
 
+// Mặt nước soi bóng (WorldSun.Mirror.cs, lượt Soi của SunShadow.shader), cùng lưới điểm
+float4 _MirrorOn;           // x: 1 khi đã có hình soi
+Texture2D<float4> _MirrorTex;       // rgb: thứ mặt nước soi; a: phủ lên màu nước chừng nào
+
+// Cỏ mọc lúc chạy và đom đóm (WorldSun.Grass.cs, WorldSun.Air.cs; lượt Cỏ, Đom đóm của SunShadow.shader), cùng lưới điểm
+float4 _GrassOn;            // x: 1 khi ảnh dưới đây dùng được
+Texture2D<float4> _GrassTex;        // rgb: màu gốc; a: gần camera hơn nền chừng nào (mét, số âm), 0 là không có gì; trừ
+                                    // thêm GLOWING thì là chỗ tự sáng
+#define GLOWING 100.0
+
+// Bóng mây và sương (WorldSun.Air.cs)
+float4 _SunCloud;           // xy: mây đã trôi chừng nào (mét); z: bóng mây che nắng tới mức này; w: quang mây hay nhiều mây
+float4 _SunMist;            // rgb: màu sương lúc này; w: dày chừng nào
+float4 _SunMistWay;         // x: đồng hồ của sương (giây)
+
 float3 SunToLinear(float3 c)
 {
     float3 low = c / 12.92;
@@ -54,6 +69,15 @@ float SunHash(float2 p)
     p = frac(p * float2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return frac(p.x * p.y);
+}
+
+float SunNoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(SunHash(i), SunHash(i + float2(1.0, 0.0)), f.x),
+                lerp(SunHash(i + float2(0.0, 1.0)), SunHash(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
 float SunStep(float x, float n) { return floor(x * n + 0.5) / n; }
@@ -86,6 +110,17 @@ float3 SunUnpack(float packed, float kind)
     return SunNormal(float2(x, all - x * 64.0), kind);
 }
 
+// Nước không cần hướng mặt nên phần lẻ ghi dải nước (1 lòng nước, 2 sát bờ, 3 mép bờ) và nước đứng hay chảy
+float SunPackWater(float band, bool flowing) { return SUN_WATER + (band * 2.0 + (flowing ? 1.0 : 0.0)) / 32.0; }
+
+float SunWaterBand(float packed, out float calm)
+{
+    float all = floor((packed - SUN_WATER) * 32.0 + 0.5);
+    float band = floor(all / 2.0);
+    calm = 1.0 - (all - band * 2.0);
+    return band;
+}
+
 // Điểm vẽ px (đếm trong cả thế giới) có nằm trong khung đang dò không
 bool SunInside(float2 px)
 {
@@ -103,6 +138,42 @@ float2 SunShade(float2 px)
 {
     float2 c = clamp(floor(px - _SunWindow.xy), 0.0, _SunWindow.zw - 1.0);
     return _SunShadeTex.Load(int3(int2(c), 0)).xy;
+}
+
+// Bóng mây trôi trên đất: phần nắng còn lại ở chỗ at (u, v, d). Tính trên mặt bằng, dời theo hướng nắng để tường, mái và
+// đất dưới chân nó cùng một bóng. px: điểm vẽ, để mép các nấc lấm tấm như mép bóng đèn.
+float SunCloud(float3 at, float2 px)
+{
+    if (_SunCloud.z < 0.01) return 1.0;
+    float2 ground = float2(at.x, 0.5 * at.y + 0.8660254 * at.z)
+                  - _SunDir.xy * ((0.8660254 * at.y - 0.5 * at.z) / max(_SunDir.z, 0.35)) - _SunCloud.xy;
+    float puff = 0.60 * SunNoise(ground * 0.042) + 0.28 * SunNoise(ground * 0.11 + 5.7) + 0.12 * SunNoise(ground * 0.29 + 2.3);
+    float grain = SunHash(fmod(floor(px * 0.5), 2048.0) + 0.53) - 0.5;
+    float shade = floor(saturate((puff - _SunCloud.w) * 9.0) * 4.0 + 0.5 + grain * 0.45) / 4.0;
+    return 1.0 - _SunCloud.z * saturate(shade);
+}
+
+// Sương là là mặt đất ở điểm vẽ px: 0 không có, 1 dày nhất. Trên nước thì dày hơn, mái nhà và ngọn cây nhô lên khỏi sương.
+float SunFog(float2 px, float d, float kind)
+{
+    if (_SunMist.w < 0.005) return 0.0;
+    float2 ground = float2(px.x, 0.5 * px.y + 0.8660254 * d * SUN_PPU) / SUN_PPU;
+    float t = _SunMistWay.x;
+    float veil = 0.62 * SunNoise(ground * float2(0.050, 0.135) + float2(-0.050, 0.012) * t)
+               + 0.38 * SunNoise(ground * float2(0.135, 0.330) + float2(-0.095, -0.020) * t + 17.0);
+    veil = smoothstep(0.38, 0.80, veil);
+    // tán lá: hạt thì lấm tấm, nấc thì thành vệt thẳng đứng (cả cây chung một chỗ trên mặt đất), nên để liền
+    if (kind > 0.5 && kind < 1.5) return 0.24 * veil;
+    float low = kind > 6.5 ? 0.6 : kind > 3.5 ? 1.0 : kind > 2.5 ? 0.45 : kind > 1.5 ? 0.8 : 0.72;
+    float grain = SunHash(fmod(floor(px), 2048.0) + 0.29) - 0.5;
+    return saturate(floor(veil * low * 12.0 + 0.5 + grain * 0.6) / 12.0);
+}
+
+// Sương đã tính sẵn ở điểm vẽ px (lượt Dọn của SunShadow.shader), nhân với độ dày lúc này
+float SunMistAt(float2 px)
+{
+    float2 c = clamp(floor(px - _SunWindow.xy), 0.0, _SunWindow.zw - 1.0);
+    return _SunShadeTex.Load(int3(int2(c), 0)).z * _SunMist.w;
 }
 
 // Độ dày của một điểm nền: cây cỏ thấp mỏng, nước không chắn nắng, đất và vật theo nấc ghi trong lớp N_ (pixel_sang.py, DAY)
@@ -246,7 +317,7 @@ float3 SunSprite(Texture2D image, SamplerState point_, float2 uv, float3 plain, 
     }
     lean = clamp(lean / 3.0, -1.0, 1.0);
     float3 n = normalize(float3(lean.x * 0.95, -0.62, 0.52 + lean.y * 0.45));
-    float lit = SunShadow(p, world.z, 0.25, 36, 0.5, 0.0);
+    float lit = SunShadow(p, world.z, 0.25, 36, 0.5, 0.0) * SunCloud(world, p);
     float facing = dot(n, _SunDir.xyz);
     float3 light = (_SunSky.rgb * (0.62 + 0.38 * n.z) + _SunBounce.rgb * ((1.0 - n.z) * 0.5)) * 1.25
                  + _SunColor.rgb * (SunStep(clamp(facing * 1.05 + 0.12, 0.0, 1.35), 7.0) * lit);
@@ -260,6 +331,7 @@ float3 SunSprite(Texture2D image, SamplerState point_, float2 uv, float3 plain, 
     float near = 1.0 - smoothstep(2.0, 4.0, abs(SunScene(p).x - world.z));
     light += lamp * near;
     float3 color = plain * light + (plain * 0.75 + 0.10) * _SunColor.rgb * (edge * lerp(0.15, 1.0, lit) * 0.6);
+    color = lerp(color, _SunMist.rgb, SunMistAt(p) * near);
     return lerp(before, SunGrade(color + extra + haze * near, screen), part);
 }
 #endif

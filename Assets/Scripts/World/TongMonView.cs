@@ -217,6 +217,9 @@ namespace PhamNhanVanDao.World
             WorldSun.Cast(body, 0.71f);
         }
 
+        /// <summary>Cỏ rẽ ra quanh chân nhân vật trong chừng này mét.</summary>
+        private const float FootSpread = 1.05f;
+
         private void OnEnable()
         {
             scrollAction?.Enable();
@@ -307,7 +310,12 @@ namespace PhamNhanVanDao.World
             SetScrollLayer(scripture);
             if(scripture) onScreen.x+=HeavenScroll.Body(combat.Age).Shift*Mathf.Sign(combat.Aim.x);
             // Lúc bay cao, vẽ cả người và kiếm ở trước mái. Bóng vẫn nằm ở độ sâu mặt đất.
-            if (action.Riding && action.Altitude >= WallCrossing.Clearance)
+            bool high = action.Riding && action.Altitude >= WallCrossing.Clearance;
+            if (ownsMaterials)
+                WorldSun.FlyAt(high ? onScreen.z : float.NaN);
+            if (ownsMaterials && lift < 0.25f)
+                WorldSun.Tread(floor, FootSpread);
+            if (high)
                 onScreen.z = ForegroundDepth;
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ

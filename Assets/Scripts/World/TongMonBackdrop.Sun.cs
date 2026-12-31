@@ -24,7 +24,7 @@ namespace PhamNhanVanDao.World
         /// <summary>Ô này có lớp ánh sáng theo giờ không.</summary>
         internal bool HasSun(int index) => tiles[index].plain != null && tiles[index].facing != null;
 
-        /// <summary>Ảnh và số liệu của một ô cho lượt gom độ sâu (shader Sun Shadow, lượt Cảnh).</summary>
+        /// <summary>Ảnh và số liệu của một ô cho lượt gom độ sâu và lượt lấy màu để nước soi (shader Sun Shadow, lượt Cảnh, Màu).</summary>
         internal MaterialPropertyBlock SunBlock(int index)
         {
             sunBlocks ??= new MaterialPropertyBlock[tiles.Length];
@@ -35,6 +35,9 @@ namespace PhamNhanVanDao.World
             block.SetTexture("_DepthTex", tile.depth);
             block.SetTexture("_FacingTex", HasSun(index) ? tile.facing : Texture2D.blackTexture);
             block.SetTexture("_MotionTex", tile.motion != null ? tile.motion : Texture2D.blackTexture);
+            // mặt nước soi (WorldSun.Mirror.cs) lấy màu của cảnh ở hai ảnh này
+            block.SetTexture("_PlainTex", HasSun(index) ? tile.plain : Texture2D.blackTexture);
+            block.SetTexture("_LampTex", tile.lamps != null ? tile.lamps : Texture2D.blackTexture);
             block.SetVector("_Area", new Vector4(tile.area.x, tile.area.y, tile.area.width, tile.area.height));
             block.SetVector("_SunTile", new Vector4(depthHalf, HasSun(index) ? 1f : 0f, 0f, 0f));
             return sunBlocks[index] = block;

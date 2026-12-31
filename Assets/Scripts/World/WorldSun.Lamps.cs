@@ -93,8 +93,10 @@ namespace PhamNhanVanDao.World
                     Gather(passing[i], low, high);
             }
             passing.Clear();
-            c.SetGlobalVector(LampOnId, new Vector4(shining.Count > 0 ? 1f : 0f, 0f, 0f, 0f));
-            if (shining.Count == 0)
+            // không có đèn mà có đom đóm thì vẫn cần ảnh quầng sáng
+            bool any = shining.Count > 0 || flyCells > 0;
+            c.SetGlobalVector(LampOnId, new Vector4(any ? 1f : 0f, 0f, 0f, 0f));
+            if (!any)
                 return;
             if (shining.Count > MostLamps)
                 shining.Sort((a, b) => b.Worth.CompareTo(a.Worth));
@@ -117,10 +119,13 @@ namespace PhamNhanVanDao.World
             c.SetGlobalVectorArray(LampWayId, lampWay);
             c.SetRenderTarget(lampLight);
             c.ClearRenderTarget(false, true, Color.clear);
-            c.DrawProcedural(Matrix4x4.identity, material, LampPass, MeshTopology.Triangles, 6, count);
+            if (count > 0)
+                c.DrawProcedural(Matrix4x4.identity, material, LampPass, MeshTopology.Triangles, 6, count);
             c.SetRenderTarget(lampHaze);
             c.ClearRenderTarget(false, true, Color.clear);
-            c.DrawProcedural(Matrix4x4.identity, material, HazePass, MeshTopology.Triangles, 6, count);
+            if (count > 0)
+                c.DrawProcedural(Matrix4x4.identity, material, HazePass, MeshTopology.Triangles, 6, count);
+            DrawFlyGlow();
             c.SetGlobalTexture(LampLightId, lampLight);
             c.SetGlobalTexture(LampHazeId, lampHaze);
         }
@@ -130,7 +135,9 @@ namespace PhamNhanVanDao.World
         {
             float reach = Mathf.Clamp(ReachPerSize * lamp.size, Nearest, lamp.clear < Unblocked ? Farthest : FarthestUnblocked);
             Vector3 at = lamp.at;
-            if (at.x + reach < low.x || at.x - reach > high.x || at.y + reach < low.y || at.y - reach > high.y)
+            // đèn ở phía trên màn hình còn kéo vệt xuống mặt nước đang thấy
+            if (at.x + reach < low.x || at.x - reach > high.x || at.y + reach < low.y ||
+                at.y - Mathf.Max(reach, MirrorRim) > high.y)
                 return;
             // mỗi đèn một nhịp riêng, tính từ chỗ đặt nên máy nào, lần chơi nào cũng giống nhau
             float seed = Mathf.Repeat(at.x * 7.31f + at.y * 3.17f, 97f);

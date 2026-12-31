@@ -109,6 +109,11 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 float3 lamp = 0.0, haze = 0.0;
                 if (_RealLamps > 0.5) LampLight(px + 0.5, lamp, haze);
                 float3 color = plain * (SunOn(n, what, shade.x, shade.y) + lamp * (0.4 + 0.6 * shade.y)) + SunRim(plain, px, d, what, shade.x);
+                if (_MirrorOn.x > 0.5 && kind >= 1 && kind <= 3)
+                {
+                    float4 seen = _MirrorTex.Load(int3(int2(floor(px + 0.5 - _SunWindow.xy)), 0));
+                    color = lerp(color, seen.rgb, seen.a);
+                }
                 // thác và bọt trắng đều, vật tự sáng (lửa, dung nham, màn kết giới) không tối đi theo trời
                 if (what > 4.5 && what < 5.5) color = plain * (_SunSky.rgb * 1.05 + _SunColor.rgb * (0.62 * lerp(0.55, 1.0, shade.x)) + lamp);
                 if (what > 5.5)
@@ -119,6 +124,7 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 }
                 // lớp B vẽ bóng cố định, chỉ hiện mờ sau vật che: chiếu như mặt đất phẳng ngoài nắng
                 if (hide > 0.0) color = lerp(color, behind * (SunOn(float3(0.0, 0.0, 1.0), SUN_GROUND, 1.0, 1.0) + lamp), hide);
+                color = lerp(color, _SunMist.rgb, SunMistAt(px + 0.5));
                 return SunGrade(color + glow + haze, screen);
             }
             #endif
@@ -183,6 +189,21 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                 }
 
                 float3 lamps = SAMPLE_TEXTURE2D_LOD(_LampTex, sampler_linear_clamp, art, 0).rgb * pulse;
+                #if defined(SUN_LIGHT)
+                    // bụi cỏ, đom đóm vẽ đè lên nền: 1 là cỏ, 2 là chỗ tự sáng
+                    int grown = 0;
+                    if (_SunSky.w > 0.5 && _GrassOn.x > 0.5 && fade <= 0.0)
+                    {
+                        float4 tuft = _GrassTex.Load(int3(int2(floor(px + 0.5 - _SunWindow.xy)), 0));
+                        if (tuft.a < 0.0)
+                        {
+                            grown = tuft.a < -0.5 * GLOWING ? 2 : 1;
+                            d += tuft.a + (grown == 2 ? GLOWING : 0.0);
+                            color = plain = tuft.rgb;
+                            lamps = 0.0;
+                        }
+                    }
+                #endif
                 float3 light = _TongMonSky.rgb;
                 float3 glow = lamps * (_TongMonLook.x * _TongMonSky.a);
                 if (_SectLightCount > 0 && _TongMonSky.a > 0)
@@ -199,7 +220,9 @@ Shader "PhamNhanVanDao/The Gioi Pixel"
                         float part = (packed - floor(packed / 64.0) * 64.0) / 63.0;
                         if (part > 0.0)
                         {
-                            float3 now = Sunlit(plain, behind, fade * _TongMonLook.y, glow, facing, moving ? kind : 0, px,
+                            int what = grown == 2 ? 7 : grown == 1 || !moving ? 0 : kind;
+                            if (grown > 0) facing = float4(124.0, 124.0, 128.0 + 63.0 * part, 255.0) / 255.0;
+                            float3 now = Sunlit(plain, behind, fade * _TongMonLook.y, glow, facing, what, px,
                                 encoded * 2.0 * _DepthHalf - _DepthHalf, input.positionCS.xy / _ScreenParams.xy);
                             color = lerp(color, now, part);
                         }

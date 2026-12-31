@@ -183,6 +183,7 @@ namespace PhamNhanVanDao.Items
             float night = sky != null ? sky.Darkness : 0f;
             if (inScene)
             {
+                WorldSun.Tread(ground, 0.45f + 0.5f * width, false);
                 // chỗ có nắng và bóng thật thì không tự tô tối, đốm bóng dưới gốc cũng thôi
                 float real = WorldSun.WeightAt(ground);
                 body.color = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(Mathf.Lerp(sunlight, 1f, night), 1f, real));
