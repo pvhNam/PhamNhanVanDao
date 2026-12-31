@@ -31,6 +31,10 @@ namespace PhamNhanVanDao.World
             public Texture2D lamps;
             [Tooltip("Mặt nạ chuyển động: R mặt nước, G thác (1) và bọt chân thác (0,5), B lá đung đưa.")]
             public Texture2D motion;
+            [Tooltip("Màu không có bóng nắng vẽ sẵn (G_). Để trống: ô này giữ ánh sáng cũ.")] public Texture2D plain;
+            [Tooltip("Hướng mặt, vật liệu, độ dày của cảnh (N_).")] public Texture2D facing;
+            [Tooltip("Độ sâu của bậc đá, đá, đài trận nằm sau vật che (E_). Để trống: sau vật che không có thứ nào như vậy.")]
+            public Texture2D hidden;
         }
 
         private static readonly int SkyId = Shader.PropertyToID("_TongMonSky");
@@ -172,7 +176,10 @@ namespace PhamNhanVanDao.World
             materials = new Material[tiles.Length];
             meshes = new Mesh[tiles.Length];
             for (int i = 0; i < tiles.Length; i++)
+            {
                 (materials[i], meshes[i]) = BuildTile(tiles[i]);
+                SetSunLayers(materials[i], i);
+            }
         }
 
         private void OnEnable()
@@ -196,6 +203,7 @@ namespace PhamNhanVanDao.World
             {
                 UpdateSky();
                 WorldLook.UpdateFades(fadeSeconds, minCoveredPoints);
+                if (IsRegion) WorldSun.Tick(sky);
             }
             if (IsRegion) return;
             if (!windReady && plants[0]) PrepareWind();
@@ -322,6 +330,7 @@ namespace PhamNhanVanDao.World
             }
             material.SetTexture("_BehindTex", tile.behind != null ? tile.behind : tile.color);
             material.SetTexture("_DepthTex", tile.depth);
+            if (tile.hidden != null) material.SetTexture("_HiddenTex", tile.hidden);
             material.SetTexture("_IdTex", tile.ids != null ? tile.ids : Texture2D.blackTexture);
             // số hiệu chỉ đọc đúng khi ảnh giữ nguyên 16 bit, không sRGB, không mipmap (TongMonImport đặt sẵn)
             if (tile.ids != null && (tile.ids.format != TextureFormat.R16 || tile.ids.mipmapCount > 1))

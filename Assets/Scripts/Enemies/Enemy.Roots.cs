@@ -245,7 +245,7 @@ namespace PhamNhanVanDao.Enemies
             image.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
             bool front = pack.Hero == null || at.y < pack.Hero.transform.position.y;
             image.sortingOrder = order + (front ? 4 : -1) + StageOrder;
-            Color ink = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, sky != null ? sky.Darkness : 0f));
+            Color ink = ShadeInk();
             image.color = ink;
         }
     }

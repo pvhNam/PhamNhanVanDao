@@ -91,6 +91,7 @@ namespace PhamNhanVanDao.Enemies
             // hình vẽ nhìn từ camera: kéo về phía camera cho nửa gần không chìm xuống đất
             splash.transform.SetPositionAndRotation(TongMonView.GroundPoint(venomTo) + new Vector3(0f, 0f, -0.8f), TongMonView.FacingCamera);
             splash.sortingOrder = order - 2;
+            WorldSun.Flatten(TongMonView.GroundPoint(venomTo), kind.spitRadius);
             Color ink = body.color;
             ink.a = 1f - Mathf.Clamp01((age - SplashSeconds) / PuddleSeconds);
             splash.color = ink;

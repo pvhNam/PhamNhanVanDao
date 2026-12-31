@@ -269,7 +269,12 @@ PADS = [
     dict(x=-42, y=173, w=16, h=12, level=35.4, soft=5),      # Băng Tinh Các, Huyền Tinh: mức chân bậc (giữa nền cao
                                                              # hơn góc đông nam 2 m, mép dốc chặn lối đá)
     dict(x=56, y=170, w=18, h=12, level=None, soft=3),       # trạm nghỉ của tu sĩ, Huyền Tinh
+    dict(x=159.5, y=-99.5, w=3.2, h=3.2, level=12.8, soft=3.6, late=True),   # đài truyền tống Bách Dược, trên bãi cỏ dốc
+                                                             # phía nam đường (late: xem height)
 ]
+# Cây tự mọc phía nam bậc đá trên đường, tán phủ mất bậc: bỏ cây trong vòng này (x, y, bán kính). Cây bị bỏ vẫn chiếm một số
+# hiệu, nên số hiệu của mọi vật dựng sau không lệch
+NO_TREES = [(130.8, -100.3, 1.0), (141.2, -150.9, 1.0), (73.7, -150.6, 1.0), (66.2, -154.0, 1.0)]
 
 # Khoét thung lũng, đèo, hẻm: mức đáy theo từng điểm, nửa bề rộng, độ dốc bờ
 VALLEYS = [
@@ -405,7 +410,7 @@ GATHER = [
 # Truyền tống trận và bia trấn vực (mỗi vùng một bia)
 # Huyền Tinh: phần núi thấp phía nam vướng luật camera (thấy ô nền tông môn) tới giai đoạn 5, nên trận và bia đặt trên
 # dải núi tuyết phía bắc (y 150–180), chỗ đi được.
-TELEPORTS = [(-151, -110), (-112, 78), (0, 172), (-124, -51), (10, -126), (156, -96), (156, -20), (136, 50),
+TELEPORTS = [(-151, -110), (-112, 78), (0, 172), (-124, -51), (10, -126), (159.5, -99.5), (156, -20), (136, 50),
              (148, 92)]
 STELES = [(-189, -96), (-125.5, 60), (-22, 168), (-142, -50), (-56, -121), (130, -86), (122, 15), (136.5, 87)]
 
@@ -742,6 +747,18 @@ def grade_bed(g, H, r):
 GRADE_STEP = 0.25
 
 
+def level_pad(g, H, p):
+    """San một mặt bằng của PADS trên lưới g, ra ngoài mép thì mờ dần trong p["soft"] m."""
+    k = smooth(p["soft"], 0.0, rounded_box(g.X, g.Y, p["x"], p["y"], p["w"], p["h"], min(6.0, p["h"] / 3)))
+    level = p["level"]
+    if level is None:
+        w = g.window(p["x"] - 2, p["y"] - 2, p["x"] + 2, p["y"] + 2)
+        if w is None:
+            return H
+        level = float(np.median(H[w]))
+    return H * (1 - k) + level * k
+
+
 def height(g, brooks=True):
     """Độ cao địa hình (m) trên lưới g. Trả kèm các trường phụ cho việc tô màu. brooks=False: đất tự nhiên, chưa khoét
     suối đá, chưa san đường (để brook_course, grade_profile tính theo đất tự nhiên)."""
@@ -790,12 +807,8 @@ def height(g, brooks=True):
     H = np.maximum(H, np.maximum(rim, south))
     # mặt bằng
     for p in PADS:
-        k = smooth(p["soft"], 0.0, rounded_box(X, Y, p["x"], p["y"], p["w"], p["h"], min(6.0, p["h"] / 3)))
-        level = p["level"]
-        if level is None:
-            w = g.window(p["x"] - 2, p["y"] - 2, p["x"] + 2, p["y"] + 2)
-            level = float(np.median(H[w]))
-        H = H * (1 - k) + level * k
+        if not p.get("late"):
+            H = level_pad(g, H, p)
     # mỏ lộ thiên: đáy phẳng, thành bậc
     q = QUARRY
     dq = np.hypot(X - q["x"], Y - q["y"])
@@ -807,6 +820,9 @@ def height(g, brooks=True):
             H, _, _ = carve(g, H, r["pts"], r["levels"], r["half"], r["slope"])
     for lk in LAKES:
         H = np.minimum(H, lk["level"] - 1.2 + np.maximum(0.0, lake_dist(X, Y, lk) - lk["r"]) * 0.6)
+    for p in PADS:                                     # nằm trong lòng chảo của hồ thì san sau hồ, không thì bị hồ ghi đè
+        if p.get("late"):
+            H = level_pad(g, H, p)
     if brooks:
         for r in RIVERS:
             if "brook" in r:

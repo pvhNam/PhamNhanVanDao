@@ -25,7 +25,7 @@ FLAGS = [((-10.0, 176.0), (-3.0, 179.0)), ((6.0, 179.0), (14.0, 176.0)), ((36.0,
 PINES = [(-62.0, 177.0, 1.2), (-38.0, 180.0, 1.0), (-14.0, 183.0, 1.3), (14.0, 184.0, 1.1), (40.0, 181.0, 1.2),
          (64.0, 177.0, 1.0), (-57.0, 161.0, 0.9), (60.0, 161.0, 1.0), (-30.0, 176.0, 0.8), (50.0, 176.0, 0.9)]
 ROCKS = [(-40.0, 165.0), (30.0, 163.0), (-8.0, 160.0), (-66.0, 170.0), (68.0, 168.0), (8.0, 178.0)]
-PATH = [(-22.0, 166.5), (-12.0, 168.5), (0.0, 169.6), (11.0, 169.0), (22.0, 168.6)]
+PATH = [(-22.0, 166.5), (-12.0, 168.5), (0.0, 169.6), (11.0, 169.0), (17.0, 167.2), (22.0, 164.4)]
 # dải núi tuyết, thêm 20/12/2026: dựng sau mọi thứ ở trên (số hiệu vật che của vùng chỉ lệch từ đây trở đi)
 SQUARE = (0.0, 171.0, 6.0, 4.5)                     # sân lát quanh truyền tống trận: tâm, nửa rộng, nửa sâu
 ARRIVE_PATH = [(4.0, 155.0), (3.6, 159.5), (2.6, 163.5), (1.2, 166.8)]     # trận môn Bắc → sân trận
@@ -44,7 +44,7 @@ PLACES = [
     ("bãi Băng Linh", 6.0, 158.0),
     ("dải tuyết phía tây", -50.0, 168.0),
     ("dải tuyết phía đông", 48.0, 172.0),
-    ("đình ngắm tuyết", 22.0, 167.0),
+    ("đình ngắm tuyết", 22.0, 169.8),
 ]
 
 
@@ -52,7 +52,20 @@ def build(D):
     D.teleport(*TELEPORT)
     D.place("Bia trấn vực", KT.stele, *STELE, None, 0, 1.0)
     D.CLEAR.append(D.rect(22.0, 171.0, 4.5, 4.5))
-    D.place("Đình ngắm tuyết", lambda: KV.pavilion(K.ROOF_TEAL, seed=3), 22.0, 171.5, None, 0, 1.6)
+    D.place("Đình ngắm tuyết", lambda: KV.pavilion(K.ROOF_TEAL, seed=3, door="bậc ngoài", base=(1.3, -1.6, 1.6)), 22.0,
+            171.5, None, 0, 1.6)
+    # sườn tuyết trước đình dốc xuống: bậc đá dài từ mép bệ xuống tới mặt đất. Không phải vật che, để số hiệu của các vật
+    # dựng sau giữ nguyên
+    x, y1, z1 = 22.0, 171.5 - 1.6 * 1.6, D.terrain(22.0, 171.5) + 1.6 * 0.35
+    run = 0.5
+    while z1 - D.terrain(x, y1 - run) > 0.85 * run:
+        run += 0.05
+    y0, z0 = y1 - run, D.terrain(x, y1 - run)
+    D.direct(lambda: T.stair_run("bậc đường đình ngắm tuyết", (x, y0), (0.0, 1.0), run, z0, z1, 2.2, cheek=0.35), x, y0,
+             occlude=False)
+    # dải bậc hết đúng ở mép bệ: lấn vào trong thì tới mép vẫn còn thấp hơn mặt bệ, luật "mép bệ" chặn mất lối vào
+    poly, p0, d, length = D._strip((x, y0), (x, y1), 1.1, 0.3, 0.02)
+    D.RAMPS.append((poly, p0, d, length, z0, z1))
     # đình nghỉ chân dọc đường hậu sơn (phần núi phía nam, nhìn từ trên xuống)
     for k, s in enumerate(s for s in Q.STRUCTURES if s["kind"] == "pavilion"):
         D.CLEAR.append(D.rect(s["x"], s["y"], s["w"] / 2 + 2, s["w"] / 2 + 2))

@@ -25,6 +25,11 @@ Shader "PhamNhanVanDao/AirborneHero"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "SkillRadiance.hlsl"
+            #if !defined(HERO_SPIRIT)
+                // Open world only: the same sun, shadow and grading as the ground (WorldSun.cs). Inactive while _SunSky.w is 0.
+                #include "Assets/Art/TheGioi/SunLight.hlsl"
+                SAMPLER(sampler_point_clamp);
+            #endif
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             #if defined(HERO_SPIRIT)
@@ -147,10 +152,21 @@ Shader "PhamNhanVanDao/AirborneHero"
                 #endif
                 #if !defined(HERO_SPIRIT)
                     // Dressed and airborne poses bypass the scene's 2D lighting.
+                    float3 spill = 0;
                     if (_Preview < .5 && _SectLightCount > 0)
-                        texel.rgb += (texel.rgb * .38h + .052h) * SectRadiance(i.world);
+                        spill = (texel.rgb * .38h + .052h) * SectRadiance(i.world);
+                    // The feet shadow painted in the sheet gives way to the traced one.
+                    float2 px = i.world.xy * SUN_PPU;
+                    float part = _Preview < .5 && _SunSky.w > .5 && SunInside(px) ? SunScene(px).z : 0;
+                    texel.a *= lerp(1, smoothstep(.64, .78, texel.a), part);
+                    float3 plain = texel.rgb * i.tint.rgb;
+                    spill *= i.tint.rgb;
+                    float3 sunny = SunSprite(_MainTex, sampler_point_clamp, i.uv, plain, plain + spill, spill, i.world,
+                        i.position.xy / _ScreenParams.xy);
+                    return half4(_Preview < .5 ? sunny : plain + spill, texel.a * i.tint.a);
+                #else
+                    return texel * i.tint;
                 #endif
-                return texel * i.tint;
             }
             ENDHLSL
         }

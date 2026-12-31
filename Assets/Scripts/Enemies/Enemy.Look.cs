@@ -19,7 +19,7 @@ namespace PhamNhanVanDao.Enemies
         private DayNightCycle sky;
         private Vector3 headAnchor;
         private int order, facing;
-        private float height, stride, flashUntil, fadeFrom, sunlight = 1f, sunNow = 1f, nextSun, top = 1f;
+        private float height, stride, flashUntil, fadeFrom, sunlight = 1f, sunNow = 1f, nextSun, top = 1f, realSun;
         private bool placed;
 
         /// <summary>Điểm trong cảnh ngay trên đầu, để đặt thanh máu và số sát thương.</summary>
@@ -37,6 +37,7 @@ namespace PhamNhanVanDao.Enemies
             warnFill.enabled = warnRing.enabled = false;
             // đứng sau bờ dốc, gốc cây: phần thân bị che hiện thành bóng mờ như nhân vật
             HinhXuyen.Attach(body);
+            WorldSun.Cast(body);
         }
 
         private SpriteRenderer NewSprite(string label, Sprite sprite, Material material)
@@ -87,6 +88,8 @@ namespace PhamNhanVanDao.Enemies
             float hop = kind.Flies ? Altitude() : mood == Mood.Leap && !kind.Steady ? 0.32f * Mathf.Sin(Mathf.Clamp01(Age / LeapSeconds) * Mathf.PI) : 0f;
             Vector3 at = TongMonView.ToView(feet, height + hop + aloft) + new Vector3(0f, Lift, 0f);
             TongMonView.Stand(body.transform, at, Vector3.one);
+            if (hop + aloft < 0.25f)
+                WorldSun.Tread(TongMonView.ToView(feet, height), 0.45f + 0.42f * kind.shadow.x);
             // Thân dài quay về phía camera thì chân gần camera nằm thấp hơn tâm hình. Kéo cả hình lại gần camera vừa đủ
             // để mặt đất phía trước không cắt mất chân (hình nghiêng 30°, mặt đất dốc 60° theo hướng nhìn).
             body.transform.position += new Vector3(0f, 0f, -2.31f * cell.Below);
@@ -192,7 +195,8 @@ namespace PhamNhanVanDao.Enemies
             }
             sunNow = Mathf.MoveTowards(sunNow, sunlight, 2.5f * Time.deltaTime);
             float night = sky != null ? sky.Darkness : 0f;
-            Color tint = Color.Lerp(ShadeTint, Color.white, Mathf.Lerp(sunNow, 1f, night));
+            realSun = WorldSun.WeightAt(TongMonView.ToView(feet, height));
+            Color tint = ShadeInk();
             if (Time.time < flashUntil)
                 tint = Color.Lerp(tint, HurtTint, 0.85f);
             float alpha = Mathf.Clamp01((Time.time - fadeFrom) / 0.7f);
@@ -204,9 +208,13 @@ namespace PhamNhanVanDao.Enemies
             tint.a = alpha * (1f - Mathf.InverseLerp(0.8f, 1f, High)) * Veil();
             body.color = tint;
             Color dark = ShadowColor;
-            dark.a *= alpha * Mathf.Lerp(0.45f, 1f, sunNow) * Mathf.Lerp(1f, 0.5f, night) * (1f - 0.45f * High);
+            dark.a *= alpha * Mathf.Lerp(0.45f, 1f, sunNow) * Mathf.Lerp(1f, 0.5f, night) * (1f - 0.45f * High) * (1f - realSun);
             shadow.color = dark;
         }
+
+        /// <summary>Màu của hình trong bóng râm lúc này; chỗ có nắng và bóng thật (<see cref="WorldSun"/>) thì để trắng.</summary>
+        private Color ShadeInk() => Color.Lerp(ShadeTint, Color.white,
+            Mathf.Lerp(Mathf.Lerp(sunNow, 1f, sky != null ? sky.Darkness : 0f), 1f, realSun));
 
         /// <summary>
         /// Vòng đỏ dưới đất ở chỗ sắp cắn: viền đứng yên, nền đỏ loang từ giữa ra, đầy viền là cắn. Phun nọc thì đầy viền là
@@ -231,6 +239,8 @@ namespace PhamNhanVanDao.Enemies
             Vector3 at = TongMonView.ToView(centre, TongMonView.HeightAt(centre) + 0.04f) + new Vector3(0f, 0f, -0.6f);
             Quaternion flat = TongMonView.GroundRotation * Quaternion.Euler(90f, 0f, 0f);
             float across = radius * 2f / 0.95f;         // mép ngoài của hình vòng nằm ở 0,95 nửa cạnh
+            // cỏ rạp xuống trong vòng, không che mất chỗ sắp bị đánh
+            WorldSun.Flatten(TongMonView.GroundPoint(centre), radius);
             ring.transform.SetPositionAndRotation(at, flat);
             fill.transform.SetPositionAndRotation(at, flat);
             ring.transform.localScale = new Vector3(across, across, 1f);

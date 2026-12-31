@@ -47,7 +47,8 @@ namespace PhamNhanVanDao.World
         private PlayerController player;
         private HeroActionView effects;
         internal Core.WeaponPose Gear => effects?.Pose ?? default;
-        private Material groundedMaterial, airborneMaterial, dressedMaterial;
+        private Material groundedMaterial, airborneMaterial, dressedMaterial, standingMaterial;
+        private bool ownsMaterials;
         private SpriteRenderer body;
         private int? savedOrder;
         private int shadowOrder;
@@ -128,7 +129,7 @@ namespace PhamNhanVanDao.World
 
         /// <summary>Vật liệu sprite nhận sáng của nhân vật lúc đứng thường: hình khác đứng vào cảnh dùng chung thì ban đêm
         /// tối cùng nhân vật.</summary>
-        internal Material SpriteMaterial => groundedMaterial;
+        internal Material SpriteMaterial => standingMaterial;
 
         /// <summary>Nền đặt sẵn trong scene (tông môn); null ở thế giới mở, nơi các vùng nạp dần.</summary>
         public TongMonBackdrop Backdrop => backdrop;
@@ -161,7 +162,8 @@ namespace PhamNhanVanDao.World
             bodyColor = body.color;
             // đứng sau bờ dốc, tảng đá: phần thân bị che hiện thành bóng mờ, không mất hút
             HinhXuyen.Attach(body);
-            groundedMaterial = body.sharedMaterial;
+            groundedMaterial = standingMaterial = body.sharedMaterial;
+            TakeSun();
             dressedMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
             dressedMaterial.SetFloat("_Lift", 0);
             airborneMaterial = new Material(Resources.Load<Shader>("SkillTrial/AirborneHero"));
@@ -196,6 +198,28 @@ namespace PhamNhanVanDao.World
                 .With("Negative", "<Keyboard>/numpadMinus");
         }
 
+        /// <summary>
+        /// Thế giới mở: nhân vật và các hình đứng trong cảnh nhận nắng, bóng, phối màu theo giờ như nền, và đổ bóng
+        /// (<see cref="WorldSun"/>). Ở vùng chưa có lớp ánh sáng thì vật liệu này ra đúng màu của vật liệu cũ.
+        /// </summary>
+        private void TakeSun()
+        {
+            if (backdrop != null)
+                return;
+            var shader = Resources.Load<Shader>("SunSprite");
+            if (shader == null || !shader.isSupported)
+                return;
+            ownsMaterials = true;
+            standingMaterial = new Material(shader) { name = "Hình trong nắng" };
+            groundedMaterial = new Material(shader) { name = "Nhân vật trong nắng" };
+            // hình nhân vật có bóng vẽ sẵn dưới chân (đục chừng 0,6): chỗ có bóng thật thì bỏ, và không tính là thân
+            groundedMaterial.SetFloat("_PaintedShadow", 1f);
+            WorldSun.Cast(body, 0.71f);
+        }
+
+        /// <summary>Cỏ rẽ ra quanh chân nhân vật trong chừng này mét.</summary>
+        private const float FootSpread = 1.05f;
+
         private void OnEnable()
         {
             scrollAction?.Enable();
@@ -226,6 +250,11 @@ namespace PhamNhanVanDao.World
         private void OnDestroy()
         {
             effects?.Dispose();
+            if (ownsMaterials)
+            {
+                Destroy(groundedMaterial);
+                Destroy(standingMaterial);
+            }
             if (airborneMaterial) Destroy(airborneMaterial);
             if (dressedMaterial) Destroy(dressedMaterial);
             scrollAction?.Dispose();
@@ -281,7 +310,12 @@ namespace PhamNhanVanDao.World
             SetScrollLayer(scripture);
             if(scripture) onScreen.x+=HeavenScroll.Body(combat.Age).Shift*Mathf.Sign(combat.Aim.x);
             // Lúc bay cao, vẽ cả người và kiếm ở trước mái. Bóng vẫn nằm ở độ sâu mặt đất.
-            if (action.Riding && action.Altitude >= WallCrossing.Clearance)
+            bool high = action.Riding && action.Altitude >= WallCrossing.Clearance;
+            if (ownsMaterials)
+                WorldSun.FlyAt(high ? onScreen.z : float.NaN);
+            if (ownsMaterials && lift < 0.25f)
+                WorldSun.Tread(floor, FootSpread);
+            if (high)
                 onScreen.z = ForegroundDepth;
 
             // hình đứng thẳng trong cảnh: nghiêng ra sau 30° rồi giãn lại để trên màn hình vẫn đúng cỡ
@@ -351,12 +385,16 @@ namespace PhamNhanVanDao.World
             // vừa dịch chuyển thì đặt ngay độ tối theo chỗ mới
             sun = placed ? Mathf.MoveTowards(sun, lit, Time.deltaTime * 2.5f) : lit;
             float night = sky != null ? sky.Darkness : 0f;
-            float k = Mathf.Lerp(sun, 1f, night);
+            // chỗ có nắng và bóng thật thì không tự tô tối, đốm bóng dưới chân nhạt bớt (đang bay cao thì giữ nguyên)
+            float real = ownsMaterials ? WorldSun.WeightAt(ToView(feet, height)) : 0f;
+            float k = Mathf.Lerp(Mathf.Lerp(sun, 1f, night), 1f, real);
             body.color = bodyColor * Color.Lerp(shadeTint, Color.white, k);
             if (shadowRenderer != null)
             {
                 Color c = shadowColor;
                 c.a *= Mathf.Lerp(1,.68f,player.Actions.Altitude / 2.5f) * Mathf.Lerp(0.45f, 1f, sun) * Mathf.Lerp(1f, 0.5f, night);
+                if (player.Actions.Altitude < WallCrossing.Clearance)
+                    c.a *= Mathf.Lerp(1f, 0.45f, real);
                 shadowRenderer.color = c;
             }
         }

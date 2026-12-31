@@ -53,6 +53,7 @@ LAND_MARGIN = (46.0, 112.0, 46.0, 46.0)     # lưới mặt đất rộng hơn l
 FLOORS = []     # mặt đứng được dựng thẳng (bệ đá, đài trận): (đa giác, z)
 RAMPS = []      # bậc, dốc: (đa giác, điểm đầu, hướng, dài, z đầu, z cuối)
 CLEAR = []      # đa giác không mọc cây, đá, bụi (sân trại, nền đền)
+RAILS = []      # lan can cầu: chỉ chặn trong va chạm xuất ra (late_walk), không tính là vật cản lúc rải cây cỏ
 PAVED = []      # đa giác lát đá (đường, sân trong trại): không mọc cỏ
 YARDS = []      # sân đất nện tô lên mặt đất: (tâm x, tâm y, rộng, cao, bo góc, độ đậm)
 PLACES = []     # chỗ phải đi tới được: (tên, x, y)
@@ -218,8 +219,9 @@ SOFT = ("Cỏ ", "Búi cỏ ", "Dương xỉ ", "Nấm ", "Bụi khô ", "Khóm 
 
 
 # occlude=GHOST: vật thấp nhân vật đứng lên hoặc đi sát (bậc đá trên đường, đài truyền tống trận, luống thuốc, rào):
-# có số hiệu như vật che nên trong Unity "mờ đi" khi đè lên nhân vật, tức thôi ghi độ sâu và nhân vật vẽ đè lên nó; nhưng
-# vẫn có trong lớp B (cảnh phía sau), nên nhìn không thấy nó mờ.
+# không bao giờ mờ, vẫn có trong lớp B (cảnh phía sau). Chúng có số hiệu riêng để pixel_canh.py nhận ra (canh.json, mục
+# thap): số đó không ghi vào O_, độ sâu là độ sâu thật nên che được người đứng sau, riêng mặt bậc, mặt đài lùi về đúng mặt
+# đi lại để không cắt chân người đứng trên (vat_thap).
 GHOST = "ghost"
 
 
@@ -328,6 +330,9 @@ def nature():
                 x = gl.x0 + (i + 0.5 + rnd.uniform(-0.38, 0.38)) * step
                 y = gl.y0 + (j + 0.5 + rnd.uniform(-0.38, 0.38)) * step
                 if rnd.random() >= sample(gl, D, x, y) or taken(tg, busy, x, y):
+                    continue
+                if any(math.hypot(x - cx, y - cy) < r for cx, cy, r in Q.NO_TREES):
+                    new_id(x, y)
                     continue
                 v = rnd.randrange(3)
                 key, fn, (s0, s1) = tree_kind(kind, v)
@@ -493,9 +498,94 @@ def walk():
     why["ngoài vùng mở"] = ~lim
     G["why"] = why
     G["floor"] = floor
+    G["walk_H"] = H
     print(f"[the_gioi] đá chặn {len(rocks)}/{len(TM.ROCK_FOOT)}, ngập {wet.sum() * CELL * CELL:.0f} m², "
           f"bị đất che {hidden.sum() * CELL * CELL:.0f} m²", flush=True)
     return H, free & lim, free, lim
+
+
+# vật to rải tự do, thân đặc mà mẫu không khai báo chỗ chặn: chặn đúng những ô có khối ngang thân nhân vật
+SOLID = ("bộ xương ", "Đầu lâu thú ", "Đống xương ", "Cửa Động ", "Cửa Hầm ")
+SOLID_BODY = (0.35, 1.1)    # khoảng cao của thân (m trên mặt đất) đem so với khối
+STEP_MAX = 0.5              # hai ô kề nhau chênh quá chừng này (m) thì không bước qua được
+
+
+def late_walk(walk):
+    """Chỉnh lưới đi lại lúc xuất, không đụng tới cảnh (cây cỏ, số hiệu vật che vẫn như lúc dựng): sửa độ cao tại chỗ,
+    trả về lưới đi được đã trừ các luật "lan can", "khối đặc" (thêm vào G["why"]).
+    Chỗ bệ, bậc, cầu bị đất vùi thì chân đứng trên mặt đất, đúng thứ nhìn thấy; hai bậc chồng nhau thì lấy bậc trên."""
+    g, H, Ht, why = G["data"], G["walk_H"], G["Ht"], G["why"]
+    GX, GY = np.meshgrid(g.cx, g.cy)
+    top = np.full(H.shape, -1e9)
+    for poly, z in FLOORS:
+        m = g.raster([poly])
+        top[m] = np.maximum(top[m], z)
+    for poly, (sx, sy), (dx, dy), length, z0, z1 in RAMPS:
+        m = g.raster([poly])
+        t = np.clip(((GX - sx) * dx + (GY - sy) * dy) / length, 0.0, 1.0)
+        top[m] = np.maximum(top[m], (z0 + (z1 - z0) * t)[m])
+    m = top > -1e8
+    for kind, poly, *_ in TM.WALK_FLOOR:
+        if kind != "solid":
+            m |= g.raster([poly])
+    H[m] = np.maximum(np.maximum(H, top), Ht)[m]
+    why["lan can"] = TM.fine_raster(g, RAILS)
+    why["khối đặc"] = solid_cells(H, walk)
+    return walk & ~why["lan can"] & ~why["khối đặc"]
+
+
+def solid_cells(H, walk):
+    """Ô đi được mà ngang thân nhân vật (SOLID_BODY) có khối của các vật SOLID. Cắt từng ô bằng một tia đứng và bốn tia
+    ngang, nên vỏ mỏng, xương mảnh cũng không lọt."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    g, (lo, hi) = G["data"], SOLID_BODY
+    out, trees = np.zeros(walk.shape, bool), {}
+    for q in bpy.context.evaluated_depsgraph_get().object_instances:
+        ob = q.object
+        name = (q.parent if q.is_instance and q.parent else ob).original.name
+        if ob.type != "MESH" or not name.startswith(SOLID):
+            continue
+        M = q.matrix_world.copy()
+        box = np.array([tuple(M @ Vector(c)) for c in ob.bound_box])
+        a, b = box.min(0), box.max(0)
+        i0, i1 = max(0, int((a[0] - g.x0) / g.cell)), int((b[0] - g.x0) / g.cell) + 1
+        j0, j1 = max(0, int((a[1] - g.y0) / g.cell)), int((b[1] - g.y0) / g.cell) + 1
+        h = H[j0:j1, i0:i1]
+        js, is_ = np.nonzero(walk[j0:j1, i0:i1] & (h + hi > a[2]) & (h + lo < b[2]))
+        if not len(js):
+            continue
+        key = ob.original.name
+        if key not in trees:
+            me = ob.to_mesh()
+            me.calc_loop_triangles()
+            trees[key] = BVHTree.FromPolygons([v.co.copy() for v in me.vertices],
+                                              [tuple(t.vertices) for t in me.loop_triangles])
+            ob.to_mesh_clear()
+        inv = M.inverted()
+        rot, c = inv.to_3x3(), g.cell
+        for j, i in zip(js + j0, is_ + i0):
+            x, y, z = g.cx[i], g.cy[j], H[j, i]
+            rays = [((x, y, z + hi), (0, 0, lo - hi))]
+            for up in (0.5, 0.9):
+                rays += [((x - c / 2, y, z + up), (c, 0, 0)), ((x, y - c / 2, z + up), (0, c, 0))]
+            for p, d in rays:
+                v = rot @ Vector(d)
+                if trees[key].ray_cast(inv @ Vector(p), v, v.length)[0] is not None:
+                    out[j, i] = True
+                    break
+    return out
+
+
+def drop_cells(H, walk):
+    """Ô cao hơn ô kề bên quá STEP_MAX mà cả hai đều đứng được: hông bậc thềm, mép đài trận nhô khỏi sườn dốc. Chặn ô
+    trên, để không bước hụt xuống hay đi xuyên từ dưới lên; chỗ có bậc thì độ cao đổi dần nên không dính."""
+    out = np.zeros(walk.shape, bool)
+    a, b = (slice(None), slice(None, -1)), (slice(None), slice(1, None))
+    c, d = (slice(None, -1), slice(None)), (slice(1, None), slice(None))
+    for here, there in ((a, b), (b, a), (c, d), (d, c)):
+        out[here] |= walk[here] & walk[there] & (H[here] - H[there] > STEP_MAX)
+    return out
 
 
 SPECK = 16          # cụm chặn vô hình nhỏ từ chừng này ô trở xuống (1 m²) thì lấp
@@ -556,7 +646,8 @@ def looks_walkable():
 def clean_walk(walk, starts):
     """Lưới đi lại cho va chạm trong Unity (vòng biên của chỗ tới được):
     1. lấp cụm chặn nhỏ không thấy được (SPECK_FILL; tới SPECK ô) nằm lọt giữa chỗ đi được: mỗi cụm thành một vòng
-       va chạm nhỏ, nhân vật vấp vào mà không thấy gì;
+       va chạm nhỏ, nhân vật vấp vào mà không thấy gì. Một ô "hụt chân" lẻ loi giữa chỗ đi được (mép đường dốc cắt
+       vào sườn đất, chênh vừa quá STEP_MAX) cũng vậy;
     2. chỉ giữ chỗ chân nhân vật (hộp 0,42 x 0,3 m trong TongMonSetup, tức cần 2 x 2 ô) lọt tới được từ starts: khe hẹp
        hơn chân không còn tính là đi được, va chạm ôm đúng chỗ đi thật.
     Trả về (walk đã lấp, reach)."""
@@ -573,7 +664,10 @@ def clean_walk(walk, starts):
     for dj in range(-4, 5):
         for di in range(-4, 5):
             crowd += _shift(blocked, dj, di)
-    filled = 0
+    near = sum(_shift(blocked, dj, di).astype(np.int32) for dj in (-1, 0, 1) for di in (-1, 0, 1))
+    lone = why.get("hụt chân", np.zeros(walk.shape, bool)) & blocked & (near == 1)
+    walk[lone] = True
+    filled = int(lone.sum())
     for js, is_ in _small_parts(blocked & (crowd <= SPECK), SPECK):
         if not soft[js, is_].all():
             continue
@@ -1244,6 +1338,11 @@ def walk_bridge(a, b, width, name, kind="go", rise=1.2, walk=True, pier=False):
     direct(build, cx, cy)
     if not walk:
         return
+    # lan can hai bên, kể cả hai đầu cầu đã nằm trên bờ: không bước ngang qua được
+    off, thick = (width / 2 + 0.1, 0.13) if kind == "go" else (width / 2 - 0.1, 0.12)
+    for sgn in (-1, 1):
+        s0, s1 = sgn * off - thick, sgn * off + thick
+        RAILS.append([(px - dy * s, py + dx * s) for (px, py), s in ((a, s0), (b, s0), (b, s1), (a, s1))])
     n = 1 if kind == "go" else 8
     for k in range(n):
         t0, t1 = k / n, (k + 1) / n

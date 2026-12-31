@@ -10,20 +10,30 @@ namespace PhamNhanVanDao.EditorTools
     /// ảnh màu, ảnh sau vật che và đèn đêm nén, có mipmap để đẩy camera xa vẫn mịn; mặt nạ chuyển động (M_: nước, thác,
     /// lá) tuyến tính, nén, không mipmap; bản đồ nhìn từ trên xuống cho phím M. Ô nền các vùng của thế giới mở là tranh
     /// pixel (Tools/Blender/pixel_canh.py, chép vào Assets/Art/TheGioi/&lt;vùng&gt;/Tiles): D_, O_ nhập như trên, các lớp còn
-    /// lại giữ nguyên từng điểm, không nén, không mipmap (nén làm lem màu, mã chuyển động trong M_ thì sai hẳn).
+    /// lại giữ nguyên từng điểm, không nén, không mipmap (nén làm lem màu, mã chuyển động trong M_ thì sai hẳn). Lớp ánh sáng G_ (màu không
+    /// bóng nắng), N_ (hướng mặt, số liệu) của Tools/Blender/pixel_sang.py cũng vậy, vùng nào làm rồi mới có. Lớp E_ (độ sâu của
+    /// bậc đá, đá, đài trận nằm sau vật che) nhập như D_, chỉ vài ô có.
     /// </summary>
     internal sealed class TongMonImport : AssetPostprocessor
     {
         internal const string Folder = "Assets/Art/TongMon/";
         internal const string WorldFolder = "Assets/Art/TheGioi/";
 
-        /// <summary>Ảnh màu, đèn, mã chuyển động của một ô nền pixel ngoài thế giới mở.</summary>
+        /// <summary>Ảnh màu, đèn, mã chuyển động, lớp ánh sáng (G_, N_) của một ô nền pixel ngoài thế giới mở.</summary>
         internal static bool IsPixelTile(string path)
         {
             if (!path.StartsWith(WorldFolder, System.StringComparison.Ordinal))
                 return false;
             string name = Path.GetFileName(path);
-            return name.StartsWith("A_") || name.StartsWith("B_") || name.StartsWith("L_") || name.StartsWith("M_");
+            return name.StartsWith("A_") || name.StartsWith("B_") || name.StartsWith("L_") || name.StartsWith("M_") ||
+                   name.StartsWith("G_") || name.StartsWith("N_");
+        }
+
+        /// <summary>Ảnh pixel ghi số liệu chứ không ghi màu (M_ chuyển động, N_ hướng mặt): nhập tuyến tính.</summary>
+        internal static bool IsPixelData(string path)
+        {
+            string name = Path.GetFileName(path);
+            return name.StartsWith("M_") || name.StartsWith("N_");
         }
 
         private void OnPreprocessTexture()
@@ -38,7 +48,7 @@ namespace PhamNhanVanDao.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaSource = TextureImporterAlphaSource.None;
             importer.maxTextureSize = 2048;
-            if (name.StartsWith("D_") || name.StartsWith("O_"))
+            if (name.StartsWith("D_") || name.StartsWith("O_") || name.StartsWith("E_"))
             {
                 importer.sRGBTexture = false;
                 importer.mipmapEnabled = false;
@@ -52,7 +62,7 @@ namespace PhamNhanVanDao.EditorTools
             }
             else if (IsPixelTile(assetPath))
             {
-                importer.sRGBTexture = !name.StartsWith("M_");
+                importer.sRGBTexture = !IsPixelData(assetPath);
                 importer.mipmapEnabled = false;
                 importer.filterMode = FilterMode.Point;
                 importer.anisoLevel = 1;

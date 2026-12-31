@@ -616,6 +616,9 @@ namespace PhamNhanVanDao.World
                 float strength = Mathf.Lerp(0.45f, 0.9f, night);
                 float breath = 0.8f + 0.2f * Mathf.Sin(time * 1.7f);
                 pool.color = new Color(VeilColor.r, VeilColor.g, VeilColor.b, 0.32f * strength * breath);
+                // cỏ rạp quanh chân màn sáng
+                for (int i = 0; i < beamBase.Length; i++)
+                    WorldSun.Tread(beamBase[i] + new Vector3(0f, 0f, 0.5f), 1.2f, false);
                 for (int i = 0; i < beams.Length; i++)
                 {
                     float flicker = 0.65f + 0.35f * Mathf.Sin(time * 2.3f + i * 1.9f);
@@ -625,6 +628,10 @@ namespace PhamNhanVanDao.World
                     beams[i].transform.localScale = new Vector3(0.9f, height, 1f);
                     beams[i].color = new Color(VeilColor.r, VeilColor.g, VeilColor.b, 0.38f * strength * flicker);
                 }
+                // màn sáng hắt lên đất và người đứng gần
+                if (night > 0f)
+                    WorldSun.Shine((beamBase[0] + beamBase[beamBase.Length - 1]) * 0.5f + new Vector3(0f, 1.1f, 0f), VeilColor,
+                        2f * breath, 4f, 0.8f);
                 // đốm sáng bay lên dọc màn rồi tan
                 for (int i = 0; i < Motes; i++)
                 {
